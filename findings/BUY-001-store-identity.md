@@ -1,5 +1,5 @@
 +++
-claim = "The shop item of a car is the field itemId of its family record. 364 of 367 families have one, nearly all their own. An add-on made from a donor keeps the donor's key. A key of its own is accepted only while a mod answers the game's item lookup for it. A row added to the running game's price list gives it any price; a purchase also needs a row in the list of what an item consists of, and with that it is still refused, because the item is missing in the table of what is unlocked for purchase."
+claim = "The shop item of a car is the field itemId of its family record. 364 of 367 families have one, nearly all their own. An add-on made from a donor keeps the donor's key. A key of its own is accepted only while a mod answers the game's item lookup for it. A row added to the running game's price list gives it any price; a purchase also needs a row in the list of what an item consists of and one in the table of what is unlocked for purchase. With all three the game sells the add-on and it is still there after loading; loaded without the mod, the game drops it."
 system = "buying"
 level = "verified"
 build = "1.0.2.1"
@@ -7,7 +7,7 @@ vehicles = ["all 367 stock families"]
 scope = "any vehicle"
 depends_on = ["LOA-008", "WOR-002"]
 affects = []
-unknown = ["Whether an own item can be bought and kept once it also has a row in the table of unlocks", "What happens to an owned add-on when the mod is removed; a public project saw saved items the game doesn't know being dropped (clothes)"]
+unknown = ["Whether a bought add-on can be taken out of the storage and driven; the test save has no garage", "Whether a purchase in one of the game's own shops works the same"]
 
 [[evidence]]
 kind = "game"
@@ -45,6 +45,17 @@ kind = "game"
 experiment = "E071-price-and-buying.md"
 runs = 3
 seen = "by3, by4: with one more row in the loaded list the Furai's own item costs 750,000, 21 other items unchanged, original list put back; bu5: purchase refused with code 1ae73071, no money taken"
+
+[[evidence]]
+kind = "game"
+experiment = "E071-price-and-buying.md"
+runs = 4
+seen = "ub1, ub2: with rows in all three lists the purchase costs exactly the price and puts one car into the storage; uo1, uo2: it is there after a new start; un2, un3: without the mod the game drops it, for good once saved"
+
+[[evidence]]
+kind = "code"
+rva = ["0x2b24f80", "0x93e950", "0x2b261e0", "0x2b25f60"]
+says = "the table of unlocks: add a row, find one, write the rows without mark 0x80 into a save, read them back and skip keys without a row"
 
 [[evidence]]
 kind = "code"
@@ -85,6 +96,10 @@ The key also names a row in each of the 13 language tables of `data.rpf` (row 60
 
 A new key in the family record alone is not enough (E022). The test mod's `item.rs` answers the lookup with a copy of the donor's row under our key; then the game calls it valid (E035).
 
-**A price of its own** (E071): the loaded price file holds the sorted list of costs at +0x30 with its number at +0x38. A mod can put a longer copy there with one more row, the donor's under the new key; it is gone when the game closes. The number can be any. For buying, a second row is missing, see the code evidence; not tried.
+**A price of its own** (E071): the loaded price file holds the sorted list of costs at +0x30 with its number at +0x38. A mod can put a longer copy there with one more row, the donor's under the new key; it is gone when the game closes. The number can be any. 
+
+**Buying** (E071) takes two more rows in the running game, both copies of the donor's: one in the list of items (+0x18, number at +0x20 of the same file) and one in the table of unlocks (pointer at +0xa922f90). The second is added with the game's own function and taken out again (`unlock.rs`). Then the game's own purchase works.
+
+**What players must know:** if they load and save once without the mod, the car is gone and the money isn't given back.
 
 **For producers:** keep the donor's key for now, unless your mod answers the lookup. With the donor's key the add-on counts as the donor in a shop; do not sell it. Saves hold the key, so changing it later touches cars already bought.

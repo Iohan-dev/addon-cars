@@ -1,11 +1,14 @@
 //! A price for an item the game does not know, and one purchase of it with the game's own requests (vehicle-research E071).
-//! PHOENIX_BUY=look|row|buy|owned, for the first pair of PHOENIX_ITEM_AS (item.rs answers the item lookup for it).
+//! PHOENIX_BUY=look|row|buy|owned|keep, for the first pair of PHOENIX_ITEM_AS (item.rs answers the item lookup for it).
 //!   look   reads the list of costs and the player's inventory. Changes nothing.
 //!   row    puts a longer copy of the list in place, with the donor's costs under our key; the game's own list goes back at the end.
 //!          The same for the list of what an item consists of: without a row there the game refuses to sell it (code 1ae73071).
+//!          And a row in the table of unlocks (unlock.rs, code b1362542), which goes out again before the save.
 //!   buy    row, then the purchase and a save.   owned   only looks for the car, after such a save was loaded.
+//!   keep   the same, and saves: to see whether a car the game does not know outlives that.
 //! PHOENIX_PRICE=N names the full price of our row; otherwise it is the donor's.
 //! Layouts of the list and the requests: read in PandaMart 7 (Leering, MIT) and checked in the program; the code is our own.
+use super::unlock;
 use pengvin_mod::{Host, hooks::Natives};
 use std::time::Instant;
 
@@ -65,10 +68,10 @@ fn places(n: usize) -> impl Iterator<Item = u32> {
     [joaat("slotid_vehicle_0"), joaat("slotid_vehicle_1"), joaat("slotid_vehicle_2")].into_iter().take(n)
 }
 
-fn key(row: &[u8]) -> u32 {
+pub fn key(row: &[u8]) -> u32 {
     u32::from_le_bytes([row[0], row[1], row[2], row[3]])
 }
-fn word(b: &[u8], at: usize) -> u64 {
+pub fn word(b: &[u8], at: usize) -> u64 {
     u64::from_le_bytes(b[at..at + 8].try_into().unwrap_or_default())
 }
 
@@ -274,6 +277,9 @@ pub struct Buyer {
     step: u32,
     next: Option<Instant>,
     lent: Vec<Lent>,
+    /// Our row in the table of unlocks, and what stood in the table before.
+    unlocked: Option<unlock::Row>,
+    marks: unlock::Marks,
     others: Vec<(u32, String)>,
     cash: i64,
     cars: Vec<Guid>,
@@ -294,7 +300,7 @@ impl Buyer {
     pub fn new() -> Option<Self> {
         let mode = std::env::var("PHOENIX_BUY").ok()?;
         let (own, donor) = *super::item::wanted(&std::env::var("PHOENIX_ITEM_AS").ok()?).first()?;
-        Some(Self { mode, own, donor, step: 0, next: None, lent: Vec::new(), others: Vec::new(), cash: 0, cars: Vec::new(), bought: [0; 4], bay: None, goal: ([0; 4], 0), until: 0, asked: (0, 0), watch: None, refused: None, waited: 0 })
+        Some(Self { mode, own, donor, step: 0, next: None, lent: Vec::new(), unlocked: None, marks: Vec::new(), others: Vec::new(), cash: 0, cars: Vec::new(), bought: [0; 4], bay: None, goal: ([0; 4], 0), until: 0, asked: (0, 0), watch: None, refused: None, waited: 0 })
     }
 
     /// Where a list is, and a copy of it.
@@ -376,15 +382,26 @@ impl Buyer {
         }
     }
 
+    /// Takes our row out of the table of unlocks, if it is there.
+    fn lock_again(&mut self) -> Option<String> {
+        self.unlocked.take().map(|r| format!("buy unlock row out: {}", r.take_out()))
+    }
+    /// What the table of unlocks says now against the first reading, without our key.
+    fn others_unlocked(&self, host: &Host) -> Result<Vec<(u32, Option<u8>, Option<u8>)>, String> {
+        let now = unlock::marks(host).ok_or("the table of unlocks can't be read")?;
+        Ok(unlock::changes(&self.marks, &now).into_iter().filter(|c| c.0 != self.own).collect())
+    }
+    /// All three lists as they were.
     pub fn back(&mut self) -> Vec<String> {
-        self.lent.drain(..).map(|l| {
+        let row = self.lock_again();
+        row.into_iter().chain(self.lent.drain(..).map(|l| {
             // SAFETY: the two fields written by `lend`, on the script thread; the number first, so that it never goes past the shorter list.
             unsafe {
                 (l.count_at as *mut [u16; 2]).write_volatile(l.count);
                 (l.rows_at as *mut usize).write_volatile(l.rows);
             }
             format!("buy list back: {} rows at {:#x}", l.count[0], l.rows)
-        }).collect()
+        })).collect()
     }
 
     /// One step a second, on the script thread with the world loaded. Lines for the log.
@@ -427,13 +444,19 @@ impl Buyer {
                 }
                 self.others = rows.iter().step_by(rows.len() / 20 + 1).map(|r| key(r)).map(|k| (k, Self::price(host, ask, &rows, k))).collect();
                 self.others.push((donor, Self::price(host, ask, &rows, donor)));
+                self.marks = unlock::marks(host).ok_or("the table of unlocks can't be read")?;
+                let bits = |b: u8| self.marks.iter().filter(|m| m.1 & b != 0).count();
+                say.push(format!("buy unlocks rows={} buyable={} unsaved={} own={:x?} donor={:x?} asked own={:?} donor={:?}", self.marks.len(), bits(unlock::BUYABLE), bits(0x80), unlock::of(&self.marks, own), unlock::of(&self.marks, donor), unlock::buyable(host, own), unlock::buyable(host, donor)));
                 let i = ask.inventory().ok_or("no inventory yet")?;
                 say.push(format!("buy inventory {:x} storage={} cash={:?} cars={} free={}", i.inventory, i.storage.is_some(), i.cash.iter().map(|c| c.count).collect::<Vec<_>>(), i.cars.len(), i.free.as_ref().map_or("none".into(), |b| format!("{:08x} in {:08x}", b.slot, b.property))));
                 say.push(format!("buy garages {:?}", i.garages));
                 for c in &i.cars {
                     say.push(format!("buy car {:08x} at {:08x} of {:08x}{}", c.id, c.slot, c.parent[3], if c.id == own { " OURS" } else { "" }));
                 }
-                if matches!(self.mode.as_str(), "look" | "owned") {
+                if matches!(self.mode.as_str(), "look" | "owned" | "keep") {
+                    if self.mode == "keep" {
+                        say.push(format!("buy save accepted={}", ask.one(SAVE, &[]) & 0xff));
+                    }
                     self.step = u32::MAX;
                     return Ok(());
                 }
@@ -453,6 +476,9 @@ impl Buyer {
                 say.push(format!("buy row added: {} -> {n} rows", count[0]));
                 say.push(format!("buy item row added: {} -> {} rows", m.2[0], m.3.len()));
                 self.lent.push(Lent::lend(m.0, (ITEMS, ITEM_COUNT), m.1, m.2, m.3));
+                let (row, marks) = unlock::Row::add(host, own, donor)?;
+                self.unlocked = Some(row);
+                say.push(format!("buy unlock row added with the marks {marks:02x}"));
             }
             4 => {
                 let (_, _, _, rows) = Self::list(host).ok_or("no list")?;
@@ -462,8 +488,16 @@ impl Buyer {
                 if !changed.is_empty() {
                     return Err("another item's price changed".into());
                 }
+                let other = self.others_unlocked(host)?;
+                let now = unlock::marks(host).ok_or("the table of unlocks can't be read")?;
+                say.push(format!("buy unlocks rows={} own={:x?} asked own={:?} donor={:?} others changed={other:x?}", now.len(), unlock::of(&now, own), unlock::buyable(host, own), unlock::buyable(host, donor)));
+                if !other.is_empty() || unlock::buyable(host, own) != Some(true) {
+                    return Err("the table of unlocks isn't as expected".into());
+                }
                 if self.mode == "row" {
                     say.extend(self.back());
+                    let now = unlock::marks(host).ok_or("the table of unlocks can't be read")?;
+                    say.push(format!("buy end unlocks rows={} as before={} asked own={:?}", now.len(), now == self.marks, unlock::buyable(host, own)));
                     let (_, _, count, rows) = Self::list(host).ok_or("no list")?;
                     let items = Self::rows::<0x40>(host, (ITEMS, ITEM_COUNT)).ok_or("no item list")?.3;
                     say.push(format!("buy end item list as in the file={}", (items.len(), print(items.iter().map(|r| key(r)))) == STOCK_ITEMS));
@@ -545,6 +579,9 @@ impl Buyer {
                 let parked = new.len() == 1 && new[0].id == own && (new[0].parent, new[0].slot) == self.goal;
                 let cash: i64 = i.cash.iter().map(|c| c.count).sum();
                 say.push(format!("buy done parked={parked} new cars={} paid={} cash={cash}", new.len(), self.cash - cash));
+                // Out before the save, which stores every row of the table.
+                say.extend(self.lock_again());
+                say.push(format!("buy unlocks before the save: asked own={:?} others changed={:x?}", unlock::buyable(host, own), self.others_unlocked(host)?));
                 say.push(format!("buy save accepted={}", ask.one(SAVE, &[]) & 0xff));
             }
             _ if self.step == self.until + 25 => {
@@ -584,7 +621,7 @@ mod tests {
         // SAFETY: our own array, written by `lend` through its address.
         let now = || unsafe { [3, 4].map(|i| (base as *const u64).add(i).read_volatile()) };
         assert_eq!((now()[1], now()[0] == old.as_ptr() as u64), (0x7_0003_0003, false));
-        let mut b = Buyer { mode: String::new(), own: 0, donor: 0, step: 0, next: None, lent: vec![l], others: vec![], cash: 0, cars: vec![], bought: [0; 4], bay: None, goal: ([0; 4], 0), until: 0, asked: (0, 0), watch: None, refused: None, waited: 0 };
+        let mut b = Buyer { mode: String::new(), own: 0, donor: 0, step: 0, next: None, lent: vec![l], unlocked: None, marks: vec![], others: vec![], cash: 0, cars: vec![], bought: [0; 4], bay: None, goal: ([0; 4], 0), until: 0, asked: (0, 0), watch: None, refused: None, waited: 0 };
         assert_eq!(b.back().len(), 1);
         assert_eq!(now(), [old.as_ptr() as u64, 0x7_0001_0001], "what follows the number stays");
         assert!(b.back().is_empty());

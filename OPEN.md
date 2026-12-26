@@ -8,7 +8,7 @@ One row per finding with open questions; the questions themselves are in the fin
 
 | Finding | Not known | Effect on production |
 |---|---|---|
-| BUY-001 | whether an own item can be bought and kept once it also has a row in the table of unlocks; what a save does with it when the mod is gone | **Limit:** an item of its own works only while a mod answers the lookup. A price works and the item list is passed (E071); buying is refused until the item also has a row in the table of unlocks, a third list that needs the user's yes |
+| BUY-001 | whether a bought add-on can be taken out of the storage and driven; whether a purchase in one of the game's own shops works the same | **Works in a test (E071):** three rows in memory (price, item, unlock), bought and kept after loading. Next: a save with a garage, then a shop. A player who loads and saves without the mod loses the car |
 | BUY-002, LOA-008 | whether loading a garage hangs when an owned add-on is gone (the program itself copes, E050) | **Risk:** tell players not to store an add-on as an owned car; a story save made while sitting in one is safe (LOA-008) |
 | TRA-004 | how an add-on in a street group drives over a longer way; what a save or a running game does when the entry changes | **Limit:** works in a test with one entry of `data.rpf` changed in memory, which needs the user's word; it then is as common as each other model of its group. The route by script works in parts (TRA-002, TRA-003) |
 | TRA-002, TRA-003 | more than three scripted cars at once; a longer drive watched live | Low gain: three work, and a person has judged the pictures of driver and passenger as good |

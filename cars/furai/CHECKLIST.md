@@ -51,6 +51,7 @@ From the user's drive (22 Dec, evening). Causes: `vfs-port/forge-linux/notes/fur
 - [x] **26. The engine cover's joint was 25 cm off its place in the damage data.** Its hinge lies ahead of the cover, outside the cover's damage cage. The compiler now pulls the cage out to the hinge (`hinge-in-cage.patch`). Four hard crashes on 24 Dec (`fr6`, `fr7`, `fr9`, `fr10`): the cover stays in place, open at most 4 degrees where measured (`fr6`, `fr7`).
 - [ ] **27. Found by the investigation: the Furai has the Vitello's shop item** (`fc4e8c1a`). Fine for driving; before it can be bought it needs a key of its own (BUY-001).
   - **26 Dec (E071):** with rows of its own in both lists, in the running game only, the Furai has its own price of 750,000. Buying is still refused: a third list, what is unlocked for purchase, lacks the car. Your decision.
+  - **26 Dec, evening (E071), your yes to the third list:** the game sells the Furai. In two test runs exactly the price was paid and one Furai stood in the storage, also after loading. Only in tests so far, not in the car you play. Open: taking it out of a garage, and a shop. **If the game saves once without the mod, the bought car is lost.**
 - [x] **28. The far-away model file was ten times as heavy as the Vitello's.** 37,035 vertices, now 14,967 (`far-model.patch`, `FAR` in `furai_fit.py`). Still four times the Vitello's 3,658; coarser body panels would start to show. No holes from 10 to 80 m beside the Vitello (`ft6d`).
 
 For later (the user, 22 Dec):

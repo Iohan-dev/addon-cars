@@ -10,7 +10,7 @@ For a person or an AI agent who knows nothing of how this was found out. Game bu
 
 An add-on car under its own name, spawned by a test mod in offline story mode: it can be entered, driven, crashed, resprayed and lit, with moving doors and lids and windows that break. A stock vehicle, the **donor**, supplies skeleton, collision, damage cage, seating, animations and everything nobody understands yet. Its sounds do not come along: every add-on sounds like the game's general car (SOU-001). You supply the body, its places and its numbers.
 
-Not possible yet, so don't promise it (`OPEN.md`): an engine sound of its own (the sounds of any stock car can be borrowed in a test run, SOU-002), buying in the shop (a mod can make an item of your own valid, but without a price, BUY-001), street traffic (works in a test, as often as each other model of its group, but only with another entry of `data.rpf` changed in memory, TRA-004), motorcycles and lorries with a new body, dials of your own design (a stock car's work in a new dashboard, INS-001), rims of your own that surely turn.
+Not possible yet, so don't promise it (`OPEN.md`): an engine sound of its own (the sounds of any stock car can be borrowed in a test run, SOU-002), buying in the shop (works as a test call with three rows in memory, E071; a shop for players is missing, and the car is lost if the game saves without the mod, BUY-001), street traffic (works in a test, as often as each other model of its group, but only with another entry of `data.rpf` changed in memory, TRA-004), motorcycles and lorries with a new body, dials of your own design (a stock car's work in a new dashboard, INS-001), rims of your own that surely turn.
 
 ## Rules without exception
 

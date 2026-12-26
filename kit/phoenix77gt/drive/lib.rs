@@ -14,6 +14,7 @@ mod dents;
 mod item;
 mod sound;
 mod trunk;
+mod unlock;
 mod views;
 mod wheels;
 

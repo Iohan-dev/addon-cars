@@ -45,8 +45,8 @@ What was tried, in order, including what failed. Numbers like E058 are files in 
 - **Import (E072):** [IMPORT.md](IMPORT.md) and `tools/importcar.py` take a foreign model into the game with all decisions in one text file. An agent that knew only this folder mapped a car it had never seen, and that car spawns, drives, opens its doors and lights its lamps.
 - **Lines without breaks (E073):** the last gap, and breaks in turn signals and brake lines, came from dark holders in front of the lines. A script that looks along the line of sight ([crossings.py](kit/vfs-port/tools/lab/crossings.py)) shows them without the game. Lamps and footwell are now in the car.
 - **Stash bags (E074):** with a bag on the shoulder the trunk offers to stow it, on the port as on a stock car. Earlier tests carried no bag, and the prompt at the bottom right of the picture had been overlooked.
-- **Buying, once more (E071):** with rows in both lists the price is right. The purchase is refused by a third list, the one of what is unlocked.
+- **Buying, once more (E071):** with rows in both lists the price is right. The purchase was refused by a third list, the one of what is unlocked. With a row there too, **the game sold the car:** exact price, one car in the storage, still there after loading. Loaded and saved once without the mod, the car is lost.
 
 ## Next
 
-Buying the car (the third list), and imports onto other donors than the Vitello.
+A shop to buy the car in, taking it out of a garage, and imports onto other donors than the Vitello.

@@ -83,3 +83,43 @@ At most three attempts at a cause.
 - **Price 750,000: passed** (`bi1`, `bi2`), with both rows.
 - **Buying: not possible with two rows.** No money was ever taken and no car made. `bo1`, `bo2`, `bn1` weren't run, since there is nothing to load.
 
+
+# Continued on 26 December, evening: the table of unlocks
+
+- **Approved by the user on 26 December 2026** ("yes, add the furai to the third list"): one row in the running game's table of unlocks, test profile, scratch save, taken out at the end. A fourth list isn't approved.
+- **Read in the program before the first run:** the table has a capacity (power of two), a number of rows and rows of 16 bytes: the key and the address of a record, whose first byte holds the marks. The game's own +0x2b24f80 adds a row (called by +0x93e830 when something is unlocked). No function was found that takes out one row. A save stores every row without mark 0x80; loading skips keys that have no row.
+- **Way, `phoenix77gt/drive/unlock.rs`:** the game's own function adds the row, under the table's own lock; the Vitello's marks are written into it. The messages of +0x93e830 are left out, so nothing counts as newly unlocked. Taking out is our own code: clear the row, close the gap behind it. Its test goes through some thousand tables; with the rule for the gap removed the test fails. The row goes out **before** the save.
+- **Left behind:** the row's record, one byte of the game's pool, stays taken until the game closes.
+- **Limits, written before the first run:**
+
+| Runs | Passed, both | Failed |
+|---|---|---|
+| `ur1`, `ur2`: three rows, nothing bought | the game's own answer to "may the Furai be bought" goes from no to yes and back; it costs 750,000; every other row of the table and the 21 other prices unchanged; at the end all three lists as before | anything else |
+| `ub1`, `ub2`: bought at 10,000 | exactly 10,000 less, exactly one Furai more in the free place of the storage, lists back, no exception | wrong amount, two or none of either |
+| `uo1`, `uo2`: started from the saves of `ub1`, `ub2` | the Furai stands in the same place, cash unchanged | gone, or the game doesn't load |
+| `un1`: the save of `ub1` without our mods | no condition; written down as a risk for players | |
+
+At most three attempts at a cause.
+
+**Added after `un1`, before they ran:** `un1` has no view into the inventory. `un2`: the save of `ub1` with another add-on set (`startup-control`, no Furai, nobody answers for its item); lists the cars, then saves. `un3`: the save of `un2` with the Furai back. No condition for passing; the question is whether a player who removes the mod for a while loses the car.
+
+## Results of 26 December, table of unlocks
+
+`startup-furaiprice`, scratch save with 17,261 in cash. All nine runs ended normally, no exception; `packs.rpf` unchanged (`un1` doesn't compare it itself, the check at the start of the next run does).
+
+| Run | Result |
+|---|---|
+| `ur1`, `ur2` | **passed twice, the same numbers:** the table has 28,028 rows, 24,543 of them with mark 8; the Vitello's marks are `8e`. With our row 28,029 rows, "may the Furai be bought" goes from no to yes, price 750,000. No other row of the table changed, nor the 21 other prices. Afterwards all three lists as before |
+| `ub1`, `ub2` | **passed twice:** the request ends in state 5, code 0. Cash 17,261, then 7,261: exactly 10,000. One Furai more in the free place `1142580e` of the storage. Unlock row out, save accepted, lists back |
+| `uo1`, `uo2` | **passed twice:** after a new start from these saves the Furai stands in the same place, cash 7,261. The prices and the unlock row weren't put in for this; only the item lookup was answered |
+| `un1` | the save loads without our mods, 60 s without a fault |
+| `un2` | **the game drops the car while loading** when nobody answers for its item: one car instead of two, cash still 7,261 |
+| `un3` | saved like that and loaded with the mod again: the car stays gone |
+
+The marks `8e` contain 0x80, which a save leaves out. So our row wouldn't have got into a save anyway; the order stays, because another donor's marks may differ.
+
+## Verdict, table of unlocks
+
+- **Buying: passed.** Three rows in memory are enough: price, item, unlock. `bq1`/`bq2` against `ub1`/`ub2` differ in the third row only.
+- **Risk for players:** loading and saving once without the mod loses the car, and the money isn't given back. A shop mod has to say so.
+- **Not shown:** paying 750,000 (this save can't hold it), taking the bought car out and driving it, a garage, delivery (the save has no garage). Buying ran as a test call, not in a shop a player can use.
