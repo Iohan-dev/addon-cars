@@ -1,0 +1,1893 @@
+structure	offset	field	type	default	set	kinds	range	seven
+CVehicleTypeData	8	modelName	string		327/327	327		7
+CVehicleTypeData	16	itemId	string		16/327	17		=
+CVehicleTypeData	20	Year	i32	-1	295/327	67	-1..2024	6
+CVehicleTypeData	24	6d78782f	string		297/327	176		7
+CVehicleTypeData	28	manufacturerEra	string		273/327	7		4
+CVehicleTypeData	32	27b00dc1	string		277/327	278		7
+CVehicleTypeData	40	txdName	string		101/327	102		3
+CVehicleTypeData	48	txdSet	string		324/327	325		7
+CVehicleTypeData	52	aa3453e6	string		34/327	16		=
+CVehicleTypeData	56	5a770244	string		5/327	6		=
+CVehicleTypeData	64	metaDeps	array of string		327/327	327		7
+CVehicleTypeData	80	vehicleTags	array of string		327/327	128		5
+CVehicleTypeData	96	7a2bd9f6	array of string		225/327	14		2
+CVehicleTypeData	112	ae0171d0	string		327/327	14		=
+CVehicleTypeData	120	b6b97572.233ba569	bool	1	107/327	2		=
+CVehicleTypeData	128	b6b97572.Required	array of string		155/327	52		2
+CVehicleTypeData	144	b6b97572.Blocked	array of string		50/327	11		=
+CVehicleTypeData	160	modShopAvailability	bitset		302/327	4		2
+CVehicleTypeData	168	846735a3	bool		327/327	1		=
+CVehicleTypeData	169	isExclusive	bool		7/327	2		2
+CVehicleTypeData	172	handlingId	string		327/327	324		7
+CVehicleTypeData	176	gameName	string		327/327	312		7
+CVehicleTypeData	180	vehicleMakeName	string		290/327	77		7
+CVehicleTypeData	184	undiscoveredName	string		298/327	19		=
+CVehicleTypeData	188	5ffee3f8	bool		1/327	2		=
+CVehicleTypeData	192	d9f4db60	enum		327/327	1		=
+CVehicleTypeData	196	animConvRoofDictName	string		327/327	11		=
+CVehicleTypeData	200	animConvRoofName	string		327/327	2		=
+CVehicleTypeData	208	animConvRoofWindowsAffected	array of enum		10/327	2		=
+CVehicleTypeData	224	ptfxAssetName	string		327/327	1		=
+CVehicleTypeData	228	8c3e474c	string		3/327	4		2
+CVehicleTypeData	232	b9638a5d	string		308/327	33		=
+CVehicleTypeData	240	22220dd5	string		279/327	280		7
+CVehicleTypeData	248	ab9da146	u32		0/327	1	0..0	=
+CVehicleTypeData	252	audioNameHash	string		0/327	1		=
+CVehicleTypeData	256	layout	string		327/327	135		4
+CVehicleTypeData	260	6cdf7865	string		1/327	2		=
+CVehicleTypeData	264	6b235849	string		83/327	79		5
+CVehicleTypeData	272	557e38ae	array of string		14/327	14		2
+CVehicleTypeData	288	ScenarioLayouts	array of string		6/327	5		=
+CVehicleTypeData	304	ScenarioLayoutTags	array of string		87/327	88		3
+CVehicleTypeData	320	549498fd	string		13/327	14		=
+CVehicleTypeData	324	POVTuningInfo	string		21/327	8		=
+CVehicleTypeData	328	explosionInfo	string		327/327	41		=
+CVehicleTypeData	332	explosionScale	float	1	24/327	17	0.333..1.87	2
+CVehicleTypeData	336	1d2a64a8	string		58/327	57		=
+CVehicleTypeData	340	30eeac0e	string		41/327	34		=
+CVehicleTypeData	344	vfxInfoName	string		327/327	82		3
+CVehicleTypeData	348	9a56b1a9	string		327/327	7		=
+CVehicleTypeData	352	7026d264	bool		12/327	2		=
+CVehicleTypeData	356	8ad4a600	string		0/327	1		=
+CVehicleTypeData	360	7cf1ad39	string		43/327	8		=
+CVehicleTypeData	364	146feb91	string		0/327	1		=
+CVehicleTypeData	368	AllowJoyriding	bool	1	43/327	2		2
+CVehicleTypeData	369	AllowSundayDriving	bool	1	44/327	2		2
+CVehicleTypeData	370	AllowBodyColorMapping	bool	1	0/327	1		=
+CVehicleTypeData	376	34d536b1	array of u64		1/327	2		=
+CVehicleTypeData	392	wheelScale	float		327/327	183	0.05..0.959	7
+CVehicleTypeData	396	wheelScaleRear	float		327/327	180	0.05..0.959609	7
+CVehicleTypeData	400	wheelRimMiddle	float	-1	1/327	2	-1..0.005	=
+CVehicleTypeData	404	dirtLevelMin	float		64/327	3	0..0.7	2
+CVehicleTypeData	408	dirtLevelMax	float		293/327	7	0..1	4
+CVehicleTypeData	412	envEffScaleMin	float		26/327	9	0..0.75	=
+CVehicleTypeData	416	envEffScaleMax	float		327/327	9	0.2..1	=
+CVehicleTypeData	420	envEffScaleMin2	float		18/327	8	0..0.75	=
+CVehicleTypeData	424	envEffScaleMax2	float		327/327	11	0.2..1	=
+CVehicleTypeData	428	damageMapScale	float		327/327	11	0.05..1	2
+CVehicleTypeData	432	damageOffsetScale	float	1	63/327	12	0.1..1	2
+CVehicleTypeData	436	a8a2e5af	float	-0.5	37/327	3	-0.5..0.5	2
+CVehicleTypeData	440	steerWheelMult	float	1.2	327/327	13	0..1	3
+CVehicleTypeData	444	HDTextureDist	float	5	327/327	7	10..50	=
+CVehicleTypeData	448	lodDistances	array of float		327/327	48		5
+CVehicleTypeData	472	identicalModelSpawnDistance	u8		327/327	4	20..80	=
+CVehicleTypeData	473	maxNumOfSameColor	u8	10	26/327	4	1..10	2
+CVehicleTypeData	476	defaultBodyHealth	float	1000	1/327	2	120..1000	=
+CVehicleTypeData	480	73e96448	float		327/327	1	1..1	=
+CVehicleTypeData	484	2e94da4a	bool		21/327	2		=
+CVehicleTypeData	485	314d4ccf	bool		0/327	1		=
+CVehicleTypeData	488	881dbd7a	float	0.9	12/327	8	0.272..0.982	=
+CVehicleTypeData	492	626b7c75	float	1	62/327	31	0.68..1.82	4
+CVehicleTypeData	496	5f385201	float	0.7	0/327	1	0.7..0.7	=
+CVehicleTypeData	500	3b5d8c61	float	2.7	0/327	1	2.7..2.7	=
+CVehicleTypeData	504	pretendOccupantsScale	float	1	9/327	2	1..1.5	=
+CVehicleTypeData	508	visibleSpawnDistScale	float	1	55/327	10	0.9..4	=
+CVehicleTypeData	512	weaponForceMult	float	1	12/327	3	0.8..1	=
+CVehicleTypeData	516	54bdabed	string		0/327	1		=
+CVehicleTypeData	520	frequency	u16		327/327	11	5..100	3
+CVehicleTypeData	524	swankness	enum		327/327	6		4
+CVehicleTypeData	528	a7fde60c	enum		327/327	14		5
+CVehicleTypeData	530	maxNum	u16		327/327	1	999..999	=
+CVehicleTypeData	532	flags	bitset		291/327	80		5
+CVehicleTypeData	560	type	enum		327/327	10		=
+CVehicleTypeData	564	plateType	enum		327/327	4		2
+CVehicleTypeData	568	vehicleClass	enum		327/327	24		3
+CVehicleTypeData	576	5749bd29	string		327/327	326		7
+CVehicleTypeData	584	cfcf6550	array of string		63/327	64		=
+CVehicleTypeData	600	instrumentType	string		277/327	27		5
+CVehicleTypeData	604	wheelType	enum		327/327	8		4
+CVehicleTypeData	608	03e59f06	array of struct		0/327	1		=
+CVehicleTypeData	624	c28c8126	string		12/327	6		=
+CVehicleTypeData	632	8e576dc1	array of struct		2/327	2		=
+CVehicleTypeData	648	doorsWithCollisionWhenClosed	array of enum		69/327	11		2
+CVehicleTypeData	664	driveableDoors	array of enum		1/327	2		=
+CVehicleTypeData	680	cff5bbc3	array of struct		0/327	1		=
+CVehicleTypeData	696	bumpersNeedToCollideWithMap	bool		13/327	2		=
+CVehicleTypeData	697	needsRopeTexture	bool		14/327	2		=
+CVehicleTypeData	698	6bf14d9f	bool		1/327	2		=
+CVehicleTypeData	699	84e570d2	bool		1/327	2		=
+CVehicleTypeData	704	rewards	array of string		0/327	1		=
+CVehicleTypeData	720	90fd77d1	string		155/327	5		2
+CVehicleTypeData	724	NmBraceOverrideSet	string		101/327	6		=
+CVehicleTypeData	736	buoyancySphereOffset	vec3v		13/327	4		=
+CVehicleTypeData	752	buoyancySphereSizeScale	float	1	12/327	4	0.8..1.2	=
+CVehicleTypeData	760	23a30b3e	array of struct		0/327	1		=
+CVehicleTypeData	776	pOverrideRagdollThreshold	struct		6/327	3		=
+CVehicleTypeData	784	minSeatHeight	float	-1	295/327	84	-1..10	6
+CVehicleTypeData	800	4596b300	vec3v		4/327	5		=
+CVehicleTypeData	816	4891df92	float	-1	1/327	2	-1..10	=
+CVehicleTypeData	824	c0be9603	array of string		0/327	1		=
+CVehicleTypeData	848	b7679d5b.dd775777	vec3v		63/327	42		=
+CVehicleTypeData	864	b7679d5b.81257757	vec3v		186/327	88		6
+CVehicleTypeData	880	b7679d5b.cd87395d	vec3v		244/327	214		7
+CVehicleTypeData	896	b7679d5b.d8038b93	array of struct		244/327	196		7
+CVehicleTypeData	912	b7679d5b.9c8047f7	string		0/327	1		=
+CVehicleTypeData	916	b7679d5b.bonnetCameraName	string		274/327	43		4
+CVehicleTypeData	920	b7679d5b.shouldUseCinematicViewMode	bool	1	0/327	1		=
+CVehicleTypeData	921	b7679d5b.18dc7572	bool		51/327	2		=
+CVehicleTypeData	922	b7679d5b.shouldCameraIgnoreExiting	bool		0/327	1		=
+CVehicleTypeData	923	b7679d5b.39fdc4d3	bool		0/327	1		=
+CVehicleTypeData	924	b7679d5b.7f7b7c3d	string		0/327	1		=
+CVehicleTypeData	928	b7679d5b.c5248d51	array of string		0/327	1		=
+CVehicleTypeData	944	b7679d5b.6e9f61cd	array of struct		3/327	4		=
+CVehicleTypeData	960	b7679d5b.VCRArchetype	string		226/327	22		4
+CVehicleTypeData	964	b7679d5b.00a08291	string		225/327	13		5
+CVehicleTypeData	976	cameraDataHash	string		6/327	7		=
+CVehicleTypeData	980	854bd26d	string		0/327	1		=
+CVehicleTypeData	984	5c09aeac	string		0/327	1		=
+CVehicleTypeData	992	9b609a7b	array of vec3v		0/327	1		=
+CVehicleTypeData	1008	5ab48ee6	bool		0/327	1		=
+CVehicleTypeData	1012	93e852cc	float	2	0/327	1	2..2	=
+CVehicleTypeData	1016	10051a2e	bool		0/327	1		=
+CVehicleTypeData	1017	4cdb0753	bool		32/327	2		=
+CVehicleTypeData	1018	29ff70bc	bool		0/327	1		=
+CVehicleTypeData	1019	14ff437b	bool		0/327	1		=
+CVehicleTypeData	1020	e04206c1	float	0.35	0/327	1	0.35..0.35	=
+CVehicleTypeData	1024	943c1040	float		0/327	1	0..0	=
+CVehicleTypeData	1028	d57d5ad6	float	-1	0/327	1	-1..-1	=
+CVehicleTypeData	1032	ef7ff829	float	1	1/327	2	1..2.5	=
+CVehicleTypeData	1040	19dcb493	vec3v		327/327	1		=
+CVehicleTypeData	1056	5bb3aadc	float		0/327	1	0..0	=
+CVehicleTypeData	1060	22e61a2f	float		55/327	9	0..0.97	2
+CVehicleTypeData	1064	3c61157f	float		26/327	5	0..0.7	2
+CVehicleTypeData	1068	37b841d6	string		136/327	9		5
+CVehicleTypeData	1072	99fd84cb	float		2/327	3	-0.15..0	2
+CVehicleTypeData	1076	81eda956	float		1/327	2	-0.09..0	=
+CVehicleTypeData	1088	530a1071	array of vec4v		5/327	6		=
+CVehicleTypeData	1136	1c6b8e03	enum		327/327	2		=
+CVehicleSpecData	8	name	string		367/367	367		
+CVehicleSpecData	12	gameName	string		110/367	101		
+CVehicleSpecData	16	discoverable	bool	1	2/367	2		
+CVehicleSpecData	20	itemId	string		364/367	363		
+CVehicleSpecData	24	vehicleType	string		367/367	327		
+CVehicleSpecData	32	Handling	string		9/367	10		
+CVehicleSpecData	40	usableMods	array of string		367/367	367		
+CVehicleSpecData	56	modSets	array of string		367/367	363		
+CVehicleSpecData	72	aeb6536d	array of string		367/367	30		
+CVehicleSpecData	88	vehicleTags	array of string		367/367	142		
+CVehicleSpecData	104	b6b97572.233ba569	bool	1	52/367	2		
+CVehicleSpecData	112	b6b97572.Required	array of string		129/367	39		
+CVehicleSpecData	128	b6b97572.Blocked	array of string		32/367	5		
+CVehicleSpecData	144	disabledSlots	array of string		367/367	347		
+CVehicleSpecData	160	15f6ea2a	bitset		170/367	12		
+CVehicleSpecData	168	b6bdf2c1	array of string		333/367	318		
+CVehicleSpecData	184	modShopAvailability	bitset		150/367	11		
+CVehicleSpecData	192	distantLights	array of struct		355/367	342		
+CVehicleRecipeData	8	name	string		4772/4772	4772		
+CVehicleRecipeData	12	vehicleSpec	string		4772/4772	364		
+CVehicleRecipeData	16	Handling	string		4642/4772	327		
+CVehicleRecipeData	20	b32a8a1e	string		19/4772	20		
+CVehicleRecipeData	24	vehicleType	string		4772/4772	326		
+CVehicleRecipeData	32	childRecipes	array of string		3570/4772	1644		
+CVehicleRecipeData	48	Slots	array of struct		4683/4772	4293		
+CVehicleRecipeData	64	recipeTags	array of string		4772/4772	1759		
+CVehicleRecipeData	80	b6b97572.233ba569	bool	1	500/4772	2		
+CVehicleRecipeData	88	b6b97572.Required	array of string		1838/4772	203		
+CVehicleRecipeData	104	b6b97572.Blocked	array of string		215/4772	22		
+CVehicleRecipeData	120	3c09356d	bitset		3234/4772	8		
+CVehicleRecipeData	124	colourRedirect	string		805/4772	262		
+CVehicleRecipeData	128	8c866829	array of u32		2246/4772	471		
+CVehicleRecipeData	144	colourIndices	array of u8		0/4772	1		
+CVehicleRecipeData	160	700603c7	array of string		1041/4772	488		
+CVehicleRecipeData	176	45050c95	array of string		106/4772	33		
+CVehicleRecipeData	192	batchLods	array of string		761/4772	181		
+CVehicleRecipeData	208	41eb1126	string		0/4772	1		
+CVehicleRecipeData	212	19616410	string		0/4772	1		
+CVehicleRecipeData	216	11cf00c1	array of u64		1282/4772	1081		
+CVehicleRecipeData	232	a7fde60c	enum		4772/4772	12		
+CVehicleRecipeData	234	numIterations	i16	-1	129/4772	2	-1..100	
+CVehicleRecipeSlot	0	slot	string		23890/23890	415		
+CVehicleRecipeSlot	8	Options	array of struct		23888/23890	9478		
+CVehicleRecipeSlot	24	decks	array of struct		23889/23890	4067		
+CVehicleRecipeSlot	40	dependentRecipes	array of array		3513/23890	1030		
+CVehicleRecipeSlot	56	3c09356d	bitset		4458/23890	7		
+CVehiclePresetData	8	name	string		3879/3879	3879		
+CVehiclePresetData	12	itemId	string		341/3879	331		
+CVehiclePresetData	16	Spec	string		3879/3879	355		
+CVehiclePresetData	20	Handling	string		3879/3879	339		
+CVehiclePresetData	24	b32a8a1e	string		0/3879	1		
+CVehiclePresetData	32	defaultMods	array of string		3879/3879	3846		
+CVehiclePresetData	48	presetTags	array of string		3832/3879	3		
+CVehiclePresetData	64	b6b97572.233ba569	bool	1	7/3879	2		
+CVehiclePresetData	72	b6b97572.Required	array of string		40/3879	15		
+CVehiclePresetData	88	b6b97572.Blocked	array of string		2/3879	3		
+CVehiclePresetData	104	colour	u32		3879/3879	2707	4.27819e+09..4.2949e+09	
+CVehiclePresetData	108	cargoPropset	string		483/3879	333		
+CVehiclePresetData	112	exteriorPropset	string		58/3879	46		
+CVehiclePresetData	120	395485c9	string		880/3879	159		
+CVehiclePresetData	128	2036c1a3	bool		3494/3879	2		
+CVehiclePresetData	129	isEditable	bool		0/3879	1		
+CVehiclePresetData	130	6d65b343	bool		12/3879	2		
+CVehiclePresetData	131	29369f88	bool		36/3879	2		
+CVehiclePresetData	136	11cf00c1	u64		3817/3879	358	0..4.29497e+09	
+CVehicleModData	8	name	string		25536/25536	25536		
+CVehicleModData	12	slot	string		25536/25536	181		
+CVehicleModData	16	itemId	string		13321/25536	9380		
+CVehicleModData	20	brand	string		0/25536	1		
+CVehicleModData	24	category	string		2723/25536	5		
+CVehicleModData	32	7e5d1612	array of string		7937/25536	7710		
+CVehicleModData	48	Features	array of string		23894/25536	20037		
+CVehicleModData	64	modShopAvailability	bitset		11667/25536	28		
+CVehicleModElementData	8	name	string		11610/11610	11610		
+CVehicleModElementData	12	079baba7	string		11192/11610	291		
+CVehicleModElementData	16	hideBones	array of string		3833/11610	780		
+CVehicleModElementData	32	Asset	string		11610/11610	11098		
+CVehicleModElementData	40	lodDistance	u16		11281/11610	1206	0..6000	
+CVehicleModElementData	42	lodScaler	u8	255	7/11610	8	43..255	
+CVehicleModElementData	43	priority	u8		11602/11610	5	0..4	
+CVehicleModElementData	44	flags	bitset		5926/11610	14		
+0522570e	8	97d6cd98.620542aa.towingType	enum		3/3	1		
+0522570e	16	97d6cd98.620542aa.25e3f996	array of enum		3/3	1		
+0522570e	32	97d6cd98.620542aa.964ee4c1	array of string		0/3	1		
+0522570e	48	97d6cd98.620542aa.8c68b91c	array of string		0/3	1		
+0522570e	64	97d6cd98.620542aa.28826952	array of string		0/3	1		
+0522570e	80	97d6cd98.cab4dda3	array of struct		3/3	1		
+0522570e	96	97d6cd98.20395b99	string		3/3	1		
+0522570e	104	97d6cd98.f7e22832	string		3/3	1		
+0522570e	108	97d6cd98.ae5adc32	string		3/3	1		
+0522570e	112	97d6cd98.af1957fe	i32		0/3	1	0..0	
+0522570e	116	97d6cd98.ce4cdd2e	float	10	3/3	1	5..5	
+0522570e	120	97d6cd98.79fddd6c	float	1	3/3	2	0.7..1.8	
+0522570e	124	97d6cd98.00bc3713	float	-1	0/3	1	-1..-1	
+0522570e	128	97d6cd98.8882e344	float	1	1/3	2	1..1.8	
+0522570e	132	97d6cd98.beec4d6c	i32	3000	3/3	1	1000..1000	
+0522570e	136	97d6cd98.f0192c4b	bool		0/3	1		
+0522570e	137	97d6cd98.eda22f89	bool	1	0/3	1		
+0522570e	138	97d6cd98.autoWind	bool	1	0/3	1		
+0522570e	139	97d6cd98.autoUnwind	bool	1	0/3	1		
+0522570e	140	97d6cd98.6cc992a7	bool		0/3	1		
+0522570e	144	97d6cd98.9c20640d	float		2/3	2	0..55	
+0522570e	148	97d6cd98.643d6e1f	float	300	2/3	2	300..800	
+0522570e	152	97d6cd98.3d008c0d	i32	1	0/3	1	1..1	
+0522570e	156	97d6cd98.c5e4489c	float	1	0/3	1	1..1	
+0522570e	160	97d6cd98.0aa6bb66	float	5	0/3	1	5..5	
+0522570e	164	97d6cd98.Tension	float		0/3	1	0..0	
+0522570e	168	97d6cd98.8e7899a7	i32	-1	0/3	1	-1..-1	
+0522570e	172	97d6cd98.b7a0565c	float	-1	2/3	3	-1..0.055	
+0522570e	176	97d6cd98.24f53dcb	array of struct		3/3	2		
+0522570e	192	97d6cd98.4b621302	bitset		2/3	2		
+0671f6ed	8	0cd7c949	bool		0/15	1		
+0671f6ed	12	fee133a4	float	40	14/15	2	0..40	
+0671f6ed	16	3185ea92	float	1	5/15	3	0..1.2	
+0671f6ed	20	7fbbfba3	float		15/15	4	0.17..2	
+0671f6ed	24	e89473b2	float		11/15	7	0..2	
+0671f6ed	28	b704eb89	float		8/15	6	0..1.35	
+0671f6ed	32	fce028cf	float		7/15	5	0..2.6	
+0671f6ed	36	453c1c4e	float	1	4/15	4	1..1.3	
+0671f6ed	40	f8c423f6	float		4/15	5	0..23	
+0671f6ed	44	fb61f2e4	float		4/15	5	0..450	
+0671f6ed	48	3ec94cbf	float		1/15	2	0..1	
+0671f6ed	52	07f86db5	float	1	4/15	5	1..33	
+0671f6ed	56	9038931a	float	-1	15/15	1	0.01..0.01	
+0671f6ed	60	dcbff54d	float	-1	15/15	2	0.5..0.8	
+0671f6ed	64	5jj@	float	-1	15/15	6	0..0.8	
+0671f6ed	68	a0d3ccfa	float	1	15/15	4	0.4..0.65	
+0671f6ed	72	a0a6a4b6	float	-2	15/15	2	-0.8..-0.3	
+0671f6ed	76	505d882b	float	1	0/15	1	1..1	
+0671f6ed	80	cf6d0c30	float	1	15/15	1	0.7..0.7	
+0671f6ed	84	640051b5	float	0.3	15/15	1	4..4	
+0671f6ed	88	d6ac5dd3	float	0.23	0/15	1	0.23..0.23	
+0671f6ed	92	ac0f43bc.5ead216e	float	0.7	0/15	1	0.7..0.7	
+0671f6ed	96	ac0f43bc.fce96e07	float	1	15/15	1	0.8..0.8	
+0671f6ed	100	ac0f43bc.8fb9a39a	float	0.5	0/15	1	0.5..0.5	
+07d563e2	0	3b04de42	enum		57/57	3		
+07d563e2	4	wakeBone	string		55/57	6		
+07d563e2	16	vLocalRot	?24		57/57	1		
+07d563e2	32	vLocalOffset	vec3v		0/57	1		
+07d563e2	48	wakeRadiusX	float	1	0/57	1	1..1	
+07d563e2	52	d6e7d388	float	1	0/57	1	1..1	
+07d563e2	56	wakeStrength	float		0/57	1	0..0	
+07d563e2	60	b06bb79f	float		0/57	1	0..0	
+07d563e2	64	falloffIntensity	float	1	0/57	1	1..1	
+07d563e2	68	wakeLength	float	-0.01	0/57	1	-0.01..-0.01	
+07d563e2	72	wakeDuration	float	-0.01	0/57	1	-0.01..-0.01	
+0d1b158a	8	adb3196e.ffd9860a	array of struct		33/104	6		
+0d1b158a	24	adb3196e.77947651	array of struct		33/104	4		
+0d1b158a	48	36af8efd	vec3v		2/104	3		
+0d1b158a	64	b9699467	vec3v		0/104	1		
+0d1b158a	80	aab9f710	vec3v		1/104	2		
+0d1b158a	96	da0a9e38	vec3v		79/104	43		
+0d1b158a	112	b357a290	vec3v		24/104	22		
+0d1b158a	128	a5b5cb68	vec3v		99/104	6		
+0d1b158a	144	58de258f	vec3v		104/104	6		
+0d1b158a	160	3681e5cd	vec3v		104/104	23		
+0d1b158a	176	31c9838b	float	1	100/104	44	0.08..2	
+0d1b158a	180	87afb109	float	1	23/104	11	0.45..1	
+0d1b158a	184	666c5846	float	1	23/104	8	1..7	
+0d1b158a	188	e264eb09	float	20	21/104	13	7..30	
+0d1b158a	192	d59e36e8	float	1	104/104	54	0.0065..0.9	
+0d1b158a	196	799b1297	float	-1	66/104	6	-1..0.1	
+0d1b158a	200	06caaec3	float		24/104	4	0..0.02	
+0d1b158a	204	748eb34d	float	1	104/104	34	0.05..9.8	
+0d1b158a	208	bc5bc308	float	-1	88/104	39	-1..8.2	
+0d1b158a	212	154b5dde	bool		78/104	2		
+0d1b158a	216	tw7_18_market_01_cloth	float	1	104/104	32	0..0.175	
+0d1b158a	220	3e95bccf	float	-1	3/104	2	-1..0	
+0d1b158a	224	2d464582	vec3v		104/104	37		
+0d1b158a	240	7be5fded	vec3v		104/104	27		
+0d1b158a	256	43ac16bd	bool		13/104	2		
+0d1b158a	260	48fcbdcb	i32		104/104	2	2..3	
+0d1b158a	264	50a03175	float	1	82/104	23	0.05..6	
+0d1b158a	268	9651bbf5	float	1	81/104	22	0.15..13.6	
+0d1b158a	272	9f964553	float	1	77/104	20	0.15..2.5	
+0d1b158a	276	0870aabf	float	0.6	81/104	17	0..1	
+0d1b158a	280	86427720	float	0.6	81/104	15	0..1	
+0d1b158a	284	f82c3d2a	float	1	67/104	10	0..1.05	
+0d1b158a	288	d36e8e98	bool		41/104	2		
+0d1b158a	289	aa3039c0	bool		62/104	2		
+0d1b158a	290	2459ce69	bool		61/104	2		
+0d1b158a	296	4cf1023f	array of string		104/104	1		
+0d1b158a	312	8aca7c45	float		0/104	1	0..0	
+0d1b158a	316	3e855334	float	1	59/104	13	0..5	
+0d1b158a	320	4a75b2b9	float	1	59/104	11	0..10	
+0d1b158a	336	3c5de0b1	vec3v		12/104	4		
+0d1b158a	352	fbf6aa3b	bool		59/104	2		
+0d1b158a	353	8fbc7894	bool		1/104	2		
+0d1b158a	354	336102d4	bool		0/104	1		
+0d1b158a	360	7cbd7252	array of string		60/104	5		
+0d1b158a	376	cc5a3e65.825230aa	float	1	5/104	4	0.4..1	
+0d1b158a	380	cc5a3e65.53c153fd	float	1	5/104	4	0.35..1	
+0d1b158a	384	cc5a3e65.d76f368a	i32	256	37/104	2	256..320	
+0d1b158a	388	cc5a3e65.ff7c43b7.879ebf3f	float	2	36/104	4	0..3	
+0d1b158a	392	cc5a3e65.ff7c43b7.f537047a	float	10	12/104	5	4..12	
+0d1b158a	396	cc5a3e65.ff7c43b7.fMinScale	float		1/104	2	0..0.7	
+0d1b158a	400	cc5a3e65.ff7c43b7.fMaxScale	float	1	36/104	6	0.1..1	
+0d1b158a	404	cc5a3e65.2cee16ac.879ebf3f	float	2	0/104	1	2..2	
+0d1b158a	408	cc5a3e65.2cee16ac.f537047a	float	10	0/104	1	10..10	
+0d1b158a	412	cc5a3e65.2cee16ac.fMinScale	float		0/104	1	0..0	
+0d1b158a	416	cc5a3e65.2cee16ac.fMaxScale	float	1	0/104	1	1..1	
+0d1b158a	420	cc5a3e65.fd26ae75.879ebf3f	float	2	0/104	1	2..2	
+0d1b158a	424	cc5a3e65.fd26ae75.f537047a	float	10	0/104	1	10..10	
+0d1b158a	428	cc5a3e65.fd26ae75.fMinScale	float		0/104	1	0..0	
+0d1b158a	432	cc5a3e65.fd26ae75.fMaxScale	float	1	0/104	1	1..1	
+0d1b158a	440	be47cdaa	array of struct		104/104	80		
+WheelsDownforceHandlingData	8	fDownforceBias	float	0.5	121/125	42	0.345..0.56	
+WheelsDownforceHandlingData	12	0e1eaca5	float	0.9	125/125	1	0.665..0.665	
+WheelsDownforceHandlingData	16	da93e90c	float	0.2	125/125	1	0.035..0.035	
+WheelsDownforceHandlingData	20	fMinDownforceScale	float	0.3	125/125	1	0..0	
+WheelsDownforceHandlingData	24	fMaxDownforceScale	float	1	104/125	6	0.4..1	
+WheelsDownforceHandlingData	28	fMaxSpeed	float	49.6	125/125	2	55..85	
+WheelsDownforceHandlingData	32	fLengthScale	float	1	0/125	1	1..1	
+WheelsDownforceHandlingData	36	af022437	float	1	0/125	1	1..1	
+0f885b79	0	356b2397	string		230/230	6		
+0f885b79	4	63dd450a	float		230/230	6	0.2..0.65	
+11122acc	8	41a63186	float	1	15/15	2	0..10	
+11122acc	12	200bf245	float		1/15	2	0..5	
+11122acc	16	2b81f3ba	float		12/15	10	0..1	
+11122acc	20	cc1ab470	float	55	15/15	9	30..102	
+11122acc	24	ccd28915	float	1	12/15	8	0.8..1.35	
+11fac1e2	8	a79b723c	float	1	1/45	2	1..1.8	
+11fac1e2	12	16f69749	float	0.4	1/45	2	0.3..0.4	
+11fac1e2	16	f8fa055f	float	1	1/45	2	1..1.3	
+11fac1e2	20	51422d74	float	1	32/45	11	0.8..2	
+11fac1e2	24	57f02987	float	1	5/45	4	0.7..2	
+11fac1e2	28	508a8c42	float	1	3/45	4	0.55..1.2	
+11fac1e2	32	dc54e4cc	float	1	7/45	4	1..1.65	
+11fac1e2	36	0690c208	bool	1	0/45	1		
+13647d02	8	5403564b	bool	1	0/5	1		
+13647d02	12	a1f84f80	float	1	5/5	3	0.85..8	
+13647d02	16	626dca9a	float	1	1/5	2	0.75..1	
+13647d02	20	9a22da8b	float	0.4	1/5	2	0.22..0.4	
+13647d02	24	ea1b5f90	float	5	0/5	1	5..5	
+13647d02	28	3d972be0	float	0.025	5/5	1	0..0	
+13647d02	32	ebe74906	float		5/5	3	0.1..0.3	
+175b6eeb	0	4aa61533	float		3193/3546	198	-90..17900	
+175b6eeb	4	38cf7186	float		3233/3546	355	-2.8..1780	
+175b6eeb	8	26d4b581	enum		3546/3546	1		
+175b6eeb	12	c34a95e1	float		0/3546	1	0..0	
+175b6eeb	16	7e830f18	float		0/3546	1	0..0	
+CarHandlingData	8	9a0555c4	float		1/1	1	0.1..0.1	
+CarHandlingData	12	76ab666b	float		1/1	1	0.03..0.03	
+CarHandlingData	16	8c8b3502	float		1/1	1	0.6..0.6	
+1de29048	8	a1a1e59e	string		7/10	3		
+1de29048	12	4d90ea6f	string		7/10	3		
+1de29048	16	c687c0f7	float	1	0/10	1	1..1	
+1de29048	20	8013bc21	float		4/10	3	0..0.5	
+1de29048	24	d6ff89a1	float		4/10	3	0..2000	
+1de29048	28	0df87dbf	float		4/10	2	0..10	
+1de29048	32	14127926	float		4/10	2	0..2	
+1e4d355c	8	02de0326	float		9/9	8	23..60	
+1e4d355c	12	bac3f69a	float		9/9	8	28.8..65	
+1ef0010a	8	b44a2a62	map of string		1/1	1		
+1fcb3b2e	0	type	enum		27/27	1		
+1fcb3b2e	16	centre	vec3v		26/27	27		
+1fcb3b2e	32	Dims	vec3v		27/27	25		
+1fcb3b2e	48	77dd4010	vec3v		2/27	3		
+20fccd1c	8	e7ad9392	array of string		52/52	3		
+20fccd1c	24	dc8f8f27	float	1	52/52	4	1.2..4	
+20fccd1c	28	348856e3	float	0.01	2/52	3	0.01..0.1	
+20fccd1c	32	10533b79	float	0.1	3/52	3	0.1..0.25	
+20fccd1c	36	cargoFriction	float	1	16/52	2	1..2	
+20fccd1c	40	ae10463d	float	0.1	50/52	3	0.1..1	
+20fccd1c	44	68315adc	float	0.4	49/52	5	0.4..1	
+20fccd1c	48	c29d2b8b	bool		10/52	2		
+20fccd1c	49	34081673	bool		26/52	2		
+20fccd1c	52	2ddbdb7d	float	0.2	16/52	8	0.05..0.38	
+20fccd1c	56	2f358f1c	bool		2/52	2		
+20fccd1c	57	63ba6796	bool		20/52	2		
+20fccd1c	60	9009fea1	float	0.1	5/52	2	0.1..0.15	
+20fccd1c	64	bc58600e	float	0.3	1/52	2	0.1..0.3	
+20fccd1c	68	8eabad95	float	2	0/52	1	2..2	
+20fccd1c	72	23301aa8	float	2	0/52	1	2..2	
+20fccd1c	76	e77c5509	float	30	0/52	1	30..30	
+20fccd1c	80	forkliftParams.709124bc	float	-1	1/52	2	-1..0.035	
+20fccd1c	84	forkliftParams.e4915dad	float	0.8	0/52	1	0.8..0.8	
+20fccd1c	88	forkliftParams.7486f777	float	0.1	0/52	1	0.1..0.1	
+20fccd1c	92	forkliftParams.de5a7240	float	0.1	0/52	1	0.1..0.1	
+20fccd1c	96	forkliftParams.894abbcb	float	1	0/52	1	1..1	
+20fccd1c	100	forkliftParams.approachVelocity	float	1.5	0/52	1	1.5..1.5	
+20fccd1c	104	forkliftParams.511c10c8	bool	1	0/52	1		
+20fccd1c	112	74f2948c.02e1217e	string		0/52	1		
+20fccd1c	120	74f2948c.17e99274	array of string		0/52	1		
+20fccd1c	136	74f2948c.ba9800b6	float	20	0/52	1	20..20	
+20fccd1c	140	74f2948c.dbcb509b	float	20	0/52	1	20..20	
+20fccd1c	144	74f2948c.19012807	float	20	0/52	1	20..20	
+20fccd1c	148	74f2948c.03f5e8a6	float	3	52/52	1	-1..-1	
+20fccd1c	152	74f2948c.db3dee5e	float	-1	0/52	1	-1..-1	
+20fccd1c	156	74f2948c.fc986e88	float	20	52/52	2	30..40	
+20fccd1c	160	74f2948c.4701bcd6	float	0.5	52/52	1	0.06..0.06	
+20fccd1c	164	74f2948c.e5d68da2	float	1.4	0/52	1	1.4..1.4	
+20fccd1c	168	74f2948c.4e2bb83b	float		0/52	1	0..0	
+20fccd1c	172	74f2948c.d2351dfe	float	2	0/52	1	2..2	
+20fccd1c	176	74f2948c.be91309a	float	20	52/52	1	500..500	
+20fccd1c	180	74f2948c.66bda06e	float	200000	52/52	1	1500..1500	
+20fccd1c	184	74f2948c.b78fe1cc	i32	5	52/52	1	3..3	
+20fccd1c	188	74f2948c.56f68019	float	1	52/52	1	500..500	
+20fccd1c	192	74f2948c.39abc45e	float	5	52/52	1	0..0	
+20fccd1c	196	74f2948c.c565ac39	i32		0/52	1	0..0	
+20fccd1c	200	74f2948c.b5271f7d	float	0.1	0/52	1	0.1..0.1	
+20fccd1c	204	74f2948c.flags	bitset		52/52	1		
+20fccd1c	208	620542aa.towingType	enum		52/52	1		
+20fccd1c	216	620542aa.25e3f996	array of enum		0/52	1		
+20fccd1c	232	620542aa.964ee4c1	array of string		0/52	1		
+20fccd1c	248	620542aa.8c68b91c	array of string		0/52	1		
+20fccd1c	264	620542aa.28826952	array of string		0/52	1		
+20fccd1c	280	flags	bitset		2/52	2		
+257aaf60	0	d6c146a0	array of string		8/8	5		
+257aaf60	16	cb41ab28	vec3v		0/8	1		
+28eed199	8	1b5a9e6e	float		11/23	6	-1.8..0	
+28eed199	12	9d7e1c33	float		23/23	8	0.2..12	
+28eed199	16	7f18018d	float		0/23	1	0..0	
+28eed199	20	2b1b6d97	float		23/23	9	0.75..11.5	
+28eed199	24	4b619b1a	float		23/23	4	1..5.5	
+28eed199	28	b1c46575	float		0/23	1	0..0	
+28eed199	32	857a332c	float		23/23	4	1..8	
+28eed199	36	995c17b2	float		13/23	3	0..3	
+28eed199	40	a2bf2bae	float		13/23	3	0..3	
+28eed199	44	a163ba01	float		0/23	1	0..0	
+28eed199	48	0a6f7124	float		0/23	1	0..0	
+28eed199	52	676474d4	float		0/23	1	0..0	
+28eed199	56	6e3a8c8f	float		0/23	1	0..0	
+28eed199	60	b14d8b19	float		0/23	1	0..0	
+28eed199	64	f7b0add0	float		0/23	1	0..0	
+28eed199	68	98fb5ae5	float		0/23	1	0..0	
+28eed199	72	55f17fc2	float		0/23	1	0..0	
+28eed199	76	b7daaeea	float		0/23	1	0..0	
+28eed199	80	8bf88df8	float		0/23	1	0..0	
+28eed199	84	41768a7f	float		0/23	1	0..0	
+28eed199	88	1111e66d	float		5/23	2	0..2	
+28eed199	92	7e614fac	float		5/23	2	0..7	
+28eed199	96	ffccb253	float		0/23	1	0..0	
+28eed199	100	27b2b78b	float		0/23	1	0..0	
+28eed199	104	dc99b023	float		0/23	1	0..0	
+28eed199	108	b0287df9	float		0/23	1	0..0	
+28eed199	112	240abff9	float		5/23	2	0..0.2	
+28eed199	116	04ecef22	float		5/23	2	0..1	
+28eed199	120	89588d35	float		0/23	1	0..0	
+28eed199	124	acacaf1e	float		0/23	1	0..0	
+28eed199	128	48c5b6bb	float		0/23	1	0..0	
+28eed199	132	4655ed50	float		5/23	2	0..0.3	
+28eed199	136	c823b66a	float		5/23	2	0..0.2	
+28eed199	140	67e1671f	float		5/23	2	0..0.7	
+2b182d2b	0	engineId	string		360/360	10		
+2b182d2b	4	4edeaf93	string		360/360	6		
+2c71cffb	0	3ba5d55c	enum		16/16	3		
+2c71cffb	4	ca4ba271	string		16/16	10		
+2c71cffb	8	716f285c	float	1	16/16	6	-0.2..0.4	
+2c71cffb	12	bec3312a	float	-1	6/16	4	-1..0.5	
+2c71cffb	16	45181942	float		4/16	2	0..0.25	
+2c71cffb	20	7fe9a6da	float	-1	4/16	3	-1..0.1	
+2c71cffb	24	fMuscleStiffness	float	0.9	3/16	2	0.9..0.95	
+2c71cffb	28	fMuscleAngleStrength	float	15	3/16	3	1..15	
+2c71cffb	32	fMuscleSpeedStrength	float	30	3/16	3	1..30	
+2c71cffb	36	fMinAndMaxMuscleTorque	float	200	4/16	3	100..250	
+2c71cffb	40	d816c86d	float	0.5	2/16	3	0.05..0.5	
+2c71cffb	44	Fn5:	float		4/16	3	0..0.5	
+2c71cffb	48	d648f3a1	float	1	3/16	3	0.8..1.85	
+2c71cffb	52	bContinuousInput	bool		2/16	2		
+2c71cffb	53	bInvertControls	bool		0/16	1		
+2c71cffb	54	32bdbcbb	bool	1	4/16	2		
+2c71cffb	55	36ed82a5	bool		1/16	2		
+BendingPart	0	0abcc7e9	string		44/44	2		
+BendingPart	4	d2c242b2	string		44/44	2		
+BendingPart	8	1eb78c81	string		44/44	2		
+BendingPart	12	114a8b03	float	0.35	44/44	1	0.2..0.2	
+BendingPart	16	01664756	float	0.13	44/44	1	0.5..0.5	
+BendingPart	20	c7049a07	float	0.1	44/44	1	0.05..0.05	
+BendingPart	24	81fafcea	float	7.5	44/44	1	8..8	
+BendingPart	28	cb591eaf	float	-2.2	44/44	1	-1..-1	
+2e6cb6a6	8	53f4bfc9	map of enum		16/16	1		
+32ee0b63	8	d58e85d8	map of string		30/30	1		
+32ee0b63	24	fb8bc80b	map of string		30/30	1		
+34a5584c	8	15547d19	float		5/5	1	0.66..0.66	
+34a5584c	12	4b54a0c0	float		5/5	1	1.5..1.5	
+34a5584c	16	38de5c6c	float		5/5	4	0.0005..0.08	
+34a5584c	20	5a19dcd5	float	2	4/5	4	1.2..2.3	
+34a5584c	24	50dc6a61	float	1	5/5	4	1.05..1.8	
+34a5584c	28	c996bfd6	float	0.75	5/5	3	1..1.35	
+34a5584c	32	d3f40310	float	0.6	5/5	5	0.52..0.95	
+34a5584c	36	eae316a9	float	4.5	2/5	3	4.5..15	
+34a5584c	40	4b621302	bitset		5/5	1		
+36f988cd	0	a591aca3	string		176/176	16		
+36f988cd	4	a62d98b6	string		176/176	16		
+36f988cd	8	f654e2c3	array of string		88/176	9		
+36f988cd	24	3e18a0b4	array of string		88/176	9		
+38598d33	8	36ec6c13	float		11/37	2	0..0.9	
+38598d33	12	9713f1e2	float	-1	1/37	2	-1..12	
+38598d33	16	3521b560	bool	1	1/37	2		
+38598d33	24	db82143a	array of float		37/37	23		
+38598d33	40	00c14ebc	map of string		37/37	1		
+38598d33	56	464ac47f	array of struct		37/37	15		
+38598d33	72	e013a7ab.e3d55c84	float		10/37	8	0..0.09	
+400a266a	8	c0a9083a	float	25	0/20	1	25..25	
+400a266a	12	0913cbec	float	-0.1	12/20	2	-1..-0.1	
+400a266a	16	02212568	float	5	20/20	2	1..20	
+400a266a	32	1c2178b6	vec3v		20/20	2		
+400a266a	48	1bd30d41	float	1	0/20	1	1..1	
+400a266a	56	963353fa	map of string		20/20	1		
+400a266a	72	2d005a87	map of string		20/20	1		
+400a266a	88	d2b56c31	map of string		20/20	1		
+400a266a	104	49a3e086	array of string		3/20	2		
+400a266a	120	29b64a42	array of string		0/20	1		
+ActiveAeroHandlingData	8	SurfacePart	string		2/2	1		
+ActiveAeroHandlingData	12	MountPart	string		2/2	1		
+ActiveAeroHandlingData	16	SurfaceSpeed	float		2/2	2	1.8..2.4	
+ActiveAeroHandlingData	20	MountSpeed	float		2/2	1	1..1	
+ActiveAeroHandlingData	24	5c3acc5e	float	0.1	0/2	1	0.1..0.1	
+ActiveAeroHandlingData	28	SpeedThreshold	float	-1	0/2	1	-1..-1	
+ActiveAeroHandlingData	32	f7654de9	float	-1	2/2	1	23..23	
+ActiveAeroHandlingData	36	e8e8e7c4	float	-1	2/2	1	15..15	
+ActiveAeroHandlingData	40	DragModifier	float		0/2	1	0..0	
+ActiveAeroHandlingData	44	08fe3cf3	float		0/2	1	0..0	
+ActiveAeroHandlingData	48	DownforceModifier	float		0/2	1	0..0	
+495011bb	0	4edeaf93	string		222/222	10		
+495011bb	4	f44aeb4a	enum		222/222	4		
+53902009	0	name	string		1627/1627	60		
+53902009	4	Operation	enum		1627/1627	3		
+53902009	8	float	float		1350/1627	146	-1..999	
+53902009	12	int	i32		0/1627	1	0..0	
+53902009	16	Vec3V	vec3v		1/1627	2		
+53902009	32	enum	string		0/1627	1		
+53902009	36	string	string		55/1627	38		
+53902009	40	addFlags	array of string		0/1627	1		
+53902009	56	removeFlags	array of string		0/1627	1		
+BikeHandlingData	8	46ddad83	float		36/39	31	0..25.3	
+BikeHandlingData	12	9ff86200	float		37/39	31	0..32.5	
+BikeHandlingData	16	927c75aa	float	1	3/39	4	1..2	
+BikeHandlingData	20	f4e53225	float		37/39	24	0..0.92	
+BikeHandlingData	24	e941d209	float		37/39	24	0..0.92	
+BikeHandlingData	28	a21a0a1e	float		39/39	16	0.045..0.2	
+BikeHandlingData	32	01e79443	float		38/39	10	0..1.5	
+BikeHandlingData	36	f7728bac	float		37/39	5	0..20	
+BikeHandlingData	40	0dc12c55	float		28/39	7	0..2.9	
+BikeHandlingData	44	1b5a9e6e	float		0/39	1	0..0	
+BikeHandlingData	48	d46e8cb5	float	0.3	0/39	1	0.3..0.3	
+BikeHandlingData	52	3e9491d6	float	0.1	2/39	2	0.1..0.15	
+BikeHandlingData	56	d4a43f45	float		38/39	8	0..0.48	
+BikeHandlingData	60	1cd9a535	float		38/39	6	-0.42..0	
+BikeHandlingData	64	aec951d2	float		14/39	4	-0.5..0	
+BikeHandlingData	68	c93275bd	float	-1	39/39	4	0.22..1	
+BikeHandlingData	72	1d4441e1	float		38/39	21	0..1600	
+BikeHandlingData	76	02b802a4	float		36/39	23	0..95	
+BikeHandlingData	80	3f8e8152	float		39/39	3	0.2..1.4	
+BikeHandlingData	84	9cf87f4f	float		38/39	6	-0.335452..0	
+BikeHandlingData	88	f0a4a9ee	float		39/39	2	0.3..0.7	
+BikeHandlingData	92	ac01844d	float		12/39	10	0..9.6	
+BikeHandlingData	96	fFullAnimAngleInv	float		0/39	1	0..0	
+BikeHandlingData	100	fBurnoutTorque	float	-3	30/39	5	-5.3..-1.5	
+BikeHandlingData	104	fBurnoutSpeed	float	2	30/39	5	1..2.1	
+BikeHandlingData	108	53801c67	float		0/39	1	0..0	
+BikeHandlingData	112	246e6771	float	46	0/39	1	46..46	
+BikeHandlingData	116	20afc101	float	65	11/39	2	50..65	
+BikeHandlingData	120	603923d1	float	10	0/39	1	10..10	
+BikeHandlingData	124	c88c99b1	float	6	11/39	2	6..7	
+BikeHandlingData	128	54e231e1	float	10	11/39	2	10..22	
+BikeHandlingData	132	aa5ae489	float	10	11/39	2	5..10	
+BikeHandlingData	136	b63585db	float		11/39	2	0..0.3	
+BikeHandlingData	140	cb5b2cd0	float		11/39	2	0..1.35	
+BikeHandlingData	144	d8c42009	float	0.5	0/39	1	0.5..0.5	
+BikeHandlingData	148	de93f253	float	0.7	1/39	2	0.1..0.7	
+BikeHandlingData	152	ebf3dab2	float	1.05	27/39	8	0.8..1.5	
+BikeHandlingData	156	799d75dc	float	5	27/39	8	1.4..5	
+BikeHandlingData	160	d4aa208e	float	5	39/39	3	1.4..3	
+BikeHandlingData	164	9fb24135	float	2	39/39	2	0.55..0.85	
+54e51533	8	d0ca7e24	bool		2/2	1		
+54e51533	9	182862c4	bool		0/2	1		
+54e51533	12	RollThreshold	float	0.75	1/2	2	0.75..1	
+54e51533	16	177e5996	float	1	1/2	2	0.3..1	
+54f1b9db	8	18ce9f2f	float	5	2/2	2	0.65..1.5	
+54f1b9db	12	46c248e6	float	-5	2/2	1	-2..-2	
+54f1b9db	16	9547cc83	float	50	1/2	2	50..1050	
+54f1b9db	20	ceda3a03	float	50	1/2	2	50..250	
+54f1b9db	24	87a24e1e	float	5	0/2	1	5..5	
+556f35f5	16	16dd5949	vec3v		1/1	1		
+59cc72b8	8	fGearboxMaxSpeed	float	100	0/1	1	100..100	
+59cc72b8	16	fGearRatios	array of float		1/1	1		
+59cc72b8	32	fFinalDriveRatio	float	-1	0/1	1	-1..-1	
+59cc72b8	40	f00a4aa7	array of i32		0/1	1		
+5ae3e50a	0	3bbc1c4a.fSpan	float	10	118/122	53	0.5..36.5	
+5ae3e50a	4	3bbc1c4a.cd9d39f9	float	2	116/122	46	0.25..44.5	
+5ae3e50a	8	3bbc1c4a.5bbe20d9	float	2	109/122	41	0.25..39	
+5ae3e50a	16	3bbc1c4a.vBaseOffset	vec3v		107/122	97		
+5ae3e50a	32	3bbc1c4a.vBaseRotation	vec3v		34/122	5		
+5ae3e50a	48	3bbc1c4a.b3e24835	float		11/122	7	0..0.2	
+5ae3e50a	52	3bbc1c4a.68f10068.f808bd65	float	-1	58/122	31	-1..5.6	
+5ae3e50a	56	3bbc1c4a.68f10068.c50a4845	float	-1	10/122	3	-1..0.3	
+5ae3e50a	60	3bbc1c4a.68f10068.17b3ab4f	float		10/122	5	0..1.2	
+5ae3e50a	64	3bbc1c4a.68f10068.959c6b83	float	-1	48/122	23	-1..8	
+5ae3e50a	68	3bbc1c4a.68f10068.a3dea4ae	float	-1	48/122	16	-1..1.2	
+5ae3e50a	72	3bbc1c4a.68f10068.39f71702	float		0/122	1	0..0	
+5ae3e50a	76	3bbc1c4a.68f10068.360d8ec9	float	1	9/122	4	0.54..1	
+5ae3e50a	80	3bbc1c4a.68f10068.9c0bbe82	float	1	0/122	1	1..1	
+5ae3e50a	84	3bbc1c4a.68f10068.8fda1af1	float	-1	0/122	1	-1..-1	
+5ae3e50a	88	3bbc1c4a.68f10068.e9a336e6	float	-1	0/122	1	-1..-1	
+5ae3e50a	92	3bbc1c4a.68f10068.9c929591	float	-1	0/122	1	-1..-1	
+5ae3e50a	96	3bbc1c4a.ac4d9076	float		50/122	34	-1..7	
+5ae3e50a	100	3bbc1c4a.1ecfdf05	float		32/122	23	-11..30	
+5ae3e50a	104	3bbc1c4a.3d5c5d94	float		68/122	31	-5..42	
+5ae3e50a	108	3bbc1c4a.37053f9e	float		19/122	8	-3..2.4	
+5ae3e50a	112	3bbc1c4a.6631d5e8	float	-1	29/122	14	-1..95	
+5ae3e50a	116	3bbc1c4a.fbcfdc89	float	30	29/122	7	3.5..30	
+5ae3e50a	120	3bbc1c4a.57fbeabc	float	10	27/122	7	7..30	
+5ae3e50a	124	3bbc1c4a.84d2f61a	enum		122/122	4		
+5ae3e50a	128	3bbc1c4a.1519e4d7	array of struct		65/122	53		
+5ae3e50a	144	3bbc1c4a.f6d2fa5c.d3ff8c75	float		0/122	1	0..0	
+5ae3e50a	160	3bbc1c4a.f6d2fa5c.dcddce19	vec3v		0/122	1		
+5ae3e50a	176	3bbc1c4a.f6d2fa5c.86caa376	vec3v		0/122	1		
+5ae3e50a	192	3bbc1c4a.79013101	string		122/122	3		
+5ae3e50a	208	3bbc1c4a.fbaf766b.InstanceMetadata	struct		0/122	1		
+5ae3e50a	224	80f31324	array of struct		122/122	18		
+5b559b3f	8	97d6cd98.620542aa.towingType	enum		1/1	1		
+5b559b3f	16	97d6cd98.620542aa.25e3f996	array of enum		0/1	1		
+5b559b3f	32	97d6cd98.620542aa.964ee4c1	array of string		0/1	1		
+5b559b3f	48	97d6cd98.620542aa.8c68b91c	array of string		0/1	1		
+5b559b3f	64	97d6cd98.620542aa.28826952	array of string		0/1	1		
+5b559b3f	80	97d6cd98.cab4dda3	array of struct		1/1	1		
+5b559b3f	96	97d6cd98.20395b99	string		1/1	1		
+5b559b3f	104	97d6cd98.f7e22832	string		1/1	1		
+5b559b3f	108	97d6cd98.ae5adc32	string		1/1	1		
+5b559b3f	112	97d6cd98.af1957fe	i32		0/1	1	0..0	
+5b559b3f	116	97d6cd98.ce4cdd2e	float	10	1/1	1	20..20	
+5b559b3f	120	97d6cd98.79fddd6c	float	1	1/1	1	0.5..0.5	
+5b559b3f	124	97d6cd98.00bc3713	float	-1	0/1	1	-1..-1	
+5b559b3f	128	97d6cd98.8882e344	float	1	1/1	1	5..5	
+5b559b3f	132	97d6cd98.beec4d6c	i32	3000	1/1	1	1000..1000	
+5b559b3f	136	97d6cd98.f0192c4b	bool		0/1	1		
+5b559b3f	137	97d6cd98.eda22f89	bool	1	0/1	1		
+5b559b3f	138	97d6cd98.autoWind	bool	1	0/1	1		
+5b559b3f	139	97d6cd98.autoUnwind	bool	1	0/1	1		
+5b559b3f	140	97d6cd98.6cc992a7	bool		0/1	1		
+5b559b3f	144	97d6cd98.9c20640d	float		0/1	1	0..0	
+5b559b3f	148	97d6cd98.643d6e1f	float	300	1/1	1	200..200	
+5b559b3f	152	97d6cd98.3d008c0d	i32	1	1/1	1	2..2	
+5b559b3f	156	97d6cd98.c5e4489c	float	1	0/1	1	1..1	
+5b559b3f	160	97d6cd98.0aa6bb66	float	5	0/1	1	5..5	
+5b559b3f	164	97d6cd98.Tension	float		1/1	1	0.001..0.001	
+5b559b3f	168	97d6cd98.8e7899a7	i32	-1	1/1	1	0..0	
+5b559b3f	172	97d6cd98.b7a0565c	float	-1	0/1	1	-1..-1	
+5b559b3f	176	97d6cd98.24f53dcb	array of struct		0/1	1		
+5b559b3f	192	97d6cd98.4b621302	bitset		1/1	1		
+5ed163ea	8	LandingGearParts	array of string		9/9	1		
+5ed163ea	24	62a15a7f	array of struct		9/9	1		
+5ed163ea	40	7e7e0b25	float		8/9	3	0..1.57193	
+5ed163ea	44	4a3a57fa	float		8/9	7	0..1.99997	
+5ed163ea	48	dbcd0480	float		8/9	7	-1.83292..1.99997	
+5ed163ea	52	46ab3abd	float		8/9	6	-0.959549..1.99997	
+5ed163ea	56	ff32b352	float	-1	1/9	2	-1..0.1	
+5ed163ea	60	c6a67b2a	string		0/9	1		
+5ed163ea	64	6fa712d2	string		0/9	1		
+614adccd	0	053e5fe7	string		211/211	34		
+614adccd	4	2b2e29ba	string		195/211	11		
+614adccd	8	91859bfa	enum		211/211	4		
+614adccd	12	d2910884	bool		73/211	2		
+614adccd	13	b1440b11	bool	1	16/211	2		
+614adccd	14	d47042e6	bool		11/211	2		
+614adccd	15	a7a3e47e	bool	1	16/211	2		
+614adccd	16	8f5eee33	bool		27/211	2		
+614adccd	20	ea077164	float	0.15	16/211	2	0.15..0.35	
+614adccd	24	56eda2e2	float		11/211	2	0..20	
+614adccd	32	36f988cd	array of struct		22/211	3		
+614adccd	48	e67d2f36.dc41f05d	string		22/211	3		
+614adccd	52	e67d2f36.a755edc4	float		22/211	2	0..0.03	
+614adccd	56	e67d2f36.60908e58	float		11/211	2	-0.3..0	
+614adccd	60	e67d2f36.6891930a	string		11/211	2		
+614adccd	64	e67d2f36.d3fa2bca	float		11/211	2	0..0.2	
+614adccd	68	e67d2f36.17ca8914	string		11/211	2		
+614adccd	72	d94b2adf.2f8fb2ae	array of string		22/211	3		
+614adccd	88	d94b2adf.302da19c	float		22/211	2	0..4	
+614adccd	92	d94b2adf.e1bb574b	float	15	22/211	3	12..40	
+614adccd	96	d94b2adf.808d35c3	enum		211/211	2		
+614adccd	104	3790d1ff.91c5e486	array of string		11/211	2		
+614adccd	120	3790d1ff.0a1fd89b	float	0.35	0/211	1	0.35..0.35	
+614adccd	124	3790d1ff.69a95653	float	0.8	11/211	2	0.6..0.8	
+614adccd	128	3790d1ff.578373c1	float	10	11/211	2	10..14	
+614adccd	132	3790d1ff.ee056648	float	0.2	0/211	1	0.2..0.2	
+62a15a7f	0	partA	string		108/108	6		
+62a15a7f	4	partB	string		108/108	6		
+634dea4c	8	a7494918	array of struct		220/220	197		
+6375c236	8	8d6e8ede	float	0.5	5/5	1	0.8..0.8	
+6375c236	12	e84e5ca7	float	0.63	5/5	1	1.1..1.1	
+6375c236	16	ad97b985	float	0.3	3/5	2	0.3..0.85	
+6375c236	20	73398526	float	0.22	4/5	4	0.22..0.85	
+6375c236	24	a740ed50	float	0.18	4/5	4	0.18..1.1	
+6375c236	28	d417226e	float	0.01	4/5	4	0.01..1.4	
+6375c236	32	bce74070	float		4/5	4	0..5	
+6375c236	36	33c830ff	float	1	3/5	2	0.8..1	
+6375c236	40	f4804fc2	float	1	3/5	2	0.1..1	
+6375c236	44	af2f01ab	float		3/5	3	0..0.25	
+6375c236	48	24696455	float	1	3/5	3	0.6..1	
+6375c236	52	02e24e76	float	0.8	1/5	2	0.8..1.5	
+6375c236	56	11702c6c	float	1	3/5	2	0.9..1	
+6375c236	60	3777a19e	float	0.8	3/5	2	0..0.8	
+6375c236	64	8c9a3a9b	float	1	3/5	2	0.5..1	
+6375c236	68	9f7ac5a5.637505ee	float	1	5/5	1	4..4	
+6375c236	72	9f7ac5a5.cc216940	float		0/5	1	0..0	
+6375c236	76	9f7ac5a5.7847f4ba	float		5/5	1	1.6..1.6	
+6375c236	80	9f7ac5a5.6796f261	float	1	0/5	1	1..1	
+6375c236	84	b932e6d9.637505ee	float	1.5	0/5	1	1.5..1.5	
+6375c236	88	b932e6d9.cc216940	float		0/5	1	0..0	
+6375c236	92	b932e6d9.7847f4ba	float		0/5	1	0..0	
+6375c236	96	b932e6d9.ae8df543	float	2	0/5	1	2..2	
+63ce6a7b	8	d0823785	map of string		21/21	1		
+63ce6a7b	24	7e434cac	map of string		21/21	1		
+63ce6a7b	40	9cf25383	array of string		21/21	2		
+63ce6a7b	56	8e159001	array of string		2/21	3		
+63ce6a7b	72	abc5231c	array of string		5/21	3		
+63ce6a7b	88	13a86b19	array of string		12/21	3		
+648522ca	8	a53449e8	float	1	1/1	1	3..3	
+648522ca	12	036d44e9	string		1/1	1		
+64d0c70d	0	fAngle	float		1070/1136	21	-90..90	
+64d0c70d	4	fCoeff	float		1004/1136	53	-0.56..5	
+65091873	8	da7ef180	float		2/2	2	1.78..4.1	
+65091873	12	12405830	float		2/2	2	1.7..3.3	
+65091873	16	0cea4e69	float		2/2	2	1.15..2	
+65091873	20	aa0be395	float		2/2	2	0.6..1.7	
+65091873	24	0b28743f	float		2/2	2	0.45..1.2	
+65091873	28	0bca6a46	float		1/2	2	0..3.3	
+65091873	32	71f42a19	float		2/2	2	0.4..0.6	
+65091873	36	c648806e	float		2/2	2	0.04..0.4	
+65091873	40	be634747	float		2/2	2	0.13..0.25	
+65091873	44	3e7a17cf	float		2/2	2	0.25..0.46	
+65091873	48	df42c925	float		2/2	2	0.18..0.5	
+65091873	52	9a193444	float		2/2	2	0.3..0.37	
+65091873	56	b0ddc0b1	float		2/2	2	0.3..0.46	
+65091873	60	7dbc2c34	float		2/2	1	0.12..0.12	
+65091873	64	134e5d1a	float		2/2	2	0.06..0.11	
+65091873	68	e5d479cf	float		2/2	2	0.03..0.05	
+65091873	72	cdaca14e	float		2/2	2	0.14..4	
+65091873	76	0831b1a8	float		2/2	2	0.08..1.2	
+65091873	80	cc5c0c46	float		2/2	2	0.58..0.8	
+65091873	84	f163c035	float		1/2	2	0..0.09	
+65091873	88	540548d7	float		2/2	2	0.275..0.49	
+65091873	92	692049fa	float		2/2	2	0.4..0.65	
+65091873	96	63c6d20d	float		2/2	2	0.6..0.65	
+65091873	100	b528660b	float		2/2	2	0.5..0.85	
+65091873	104	64691fdd	float		0/2	1	0..0	
+65091873	108	8049fc66	float		2/2	2	1.38..1.45	
+65091873	112	6dee2a7e	float		2/2	2	7.14..8	
+65091873	116	1d9b0cd2	float		0/2	1	0..0	
+65091873	120	bd54564e	float		2/2	1	0.2..0.2	
+65091873	124	58d96403	float		2/2	1	0.5..0.5	
+65091873	128	b848c4d0	float		2/2	1	1.2..1.2	
+65091873	132	371b3e51	float		2/2	1	2.2..2.2	
+65091873	136	5abf8ef7	float		2/2	1	1..1	
+65091873	140	cc1be246	float		2/2	2	1.55..1.6	
+65091873	144	461e7576	float		2/2	1	2.1..2.1	
+65091873	148	652b4e10	float		2/2	2	1..2	
+65091873	152	137b3dee	float		2/2	1	1..1	
+65091873	156	c0b4d134	float		2/2	2	0.85..1.2	
+65091873	160	fb1da11b	float		2/2	2	1..1.4	
+65091873	164	2db36bc6	float		2/2	2	0.6..0.7	
+65091873	168	8f5de12d	float		2/2	2	0.85..1	
+65091873	172	529a3772	float		2/2	2	1..1.2	
+65091873	176	f6e7e60f	float		2/2	1	2.2..2.2	
+65091873	180	2ee7baad	float		2/2	2	0.5..1.5	
+65091873	184	33f2f9c1	i32		2/2	2	1..2	
+65091873	188	099df54e	bool		1/2	2		
+6bbb5d79	8	e315a8cd	float	1	1/2	2	0.1..1	
+6bbb5d79	16	8dd35023	array of string		2/2	2		
+6bbb5d79	32	db9dc63a.fada0c06	float		2/2	2	1.25..1.4	
+6bbb5d79	36	db9dc63a.171bb8da	float		2/2	2	0.035..0.065	
+6bbb5d79	40	db9dc63a.04c73d97	float	1	0/2	1	1..1	
+6bbb5d79	44	db9dc63a.b168be56	float		2/2	1	0.2..0.2	
+6bbb5d79	48	db9dc63a.3c242a84	float		2/2	2	-3..-1.1	
+6bbb5d79	52	db9dc63a.ef60980d	float		2/2	2	0.0005..0.001	
+6bbb5d79	56	db9dc63a.5e51e778	float		2/2	2	0.004..0.016	
+6bbb5d79	60	db9dc63a.fRollMult	float		2/2	2	0.2..0.6	
+6bbb5d79	64	db9dc63a.0a493abd	float		2/2	2	0.01..0.012	
+6bbb5d79	68	db9dc63a.9c2809cd	float		2/2	2	0.15..0.4	
+6bbb5d79	72	db9dc63a.8a771501	float		2/2	2	0.004..0.015	
+6bbb5d79	76	db9dc63a.4083ccf1	float		2/2	2	0.6..0.7	
+6bbb5d79	80	db9dc63a.75f852ee	float		2/2	1	2.5..2.5	
+6bbb5d79	84	db9dc63a.1dcc598e	float		2/2	1	2.5..2.5	
+6bbb5d79	88	db9dc63a.17f5fd16	float		1/2	2	0..0.1	
+6bbb5d79	92	db9dc63a.a5e64e6e	float		2/2	1	1..1	
+6bbb5d79	96	db9dc63a.d95566b6	float		0/2	1	0..0	
+6bbb5d79	100	db9dc63a.fTurbulenceMult	float	1	0/2	1	1..1	
+6bbb5d79	104	db9dc63a.a59eb6d9	float		2/2	1	0.05..0.05	
+6bbb5d79	112	db9dc63a.8c62960a	vec3v		2/2	2		
+6bbb5d79	128	db9dc63a.7fd5e37a	vec3v		2/2	2		
+6bbb5d79	144	db9dc63a.2ef9ac48	float		1/2	2	0..0.1	
+6bbb5d79	148	db9dc63a.a8506edd	float		2/2	1	1..1	
+6bbb5d79	152	db9dc63a.e75282a2	float		0/2	1	0..0	
+6bbb5d79	156	db9dc63a.7846d27d	float	0.5	0/2	1	0.5..0.5	
+6bbb5d79	160	db9dc63a.bd920241	float	4	1/2	2	4..15	
+6bbb5d79	164	db9dc63a.c181ab46	float	0.2	1/2	2	0.2..1.8	
+6bbb5d79	168	db9dc63a.9c0d3988	array of string		1/2	2		
+6bbb5d79	184	db9dc63a.9df9f15f	float	0.3	0/2	1	0.3..0.3	
+6d93d6a0	8	97d6cd98.620542aa.towingType	enum		2/2	1		
+6d93d6a0	16	97d6cd98.620542aa.25e3f996	array of enum		2/2	2		
+6d93d6a0	32	97d6cd98.620542aa.964ee4c1	array of string		0/2	1		
+6d93d6a0	48	97d6cd98.620542aa.8c68b91c	array of string		0/2	1		
+6d93d6a0	64	97d6cd98.620542aa.28826952	array of string		0/2	1		
+6d93d6a0	80	97d6cd98.cab4dda3	array of struct		2/2	2		
+6d93d6a0	96	97d6cd98.20395b99	string		2/2	1		
+6d93d6a0	104	97d6cd98.f7e22832	string		2/2	1		
+6d93d6a0	108	97d6cd98.ae5adc32	string		2/2	1		
+6d93d6a0	112	97d6cd98.af1957fe	i32		0/2	1	0..0	
+6d93d6a0	116	97d6cd98.ce4cdd2e	float	10	2/2	1	20..20	
+6d93d6a0	120	97d6cd98.79fddd6c	float	1	2/2	1	1.5..1.5	
+6d93d6a0	124	97d6cd98.00bc3713	float	-1	0/2	1	-1..-1	
+6d93d6a0	128	97d6cd98.8882e344	float	1	2/2	1	10..10	
+6d93d6a0	132	97d6cd98.beec4d6c	i32	3000	2/2	1	5000..5000	
+6d93d6a0	136	97d6cd98.f0192c4b	bool		0/2	1		
+6d93d6a0	137	97d6cd98.eda22f89	bool	1	0/2	1		
+6d93d6a0	138	97d6cd98.autoWind	bool	1	0/2	1		
+6d93d6a0	139	97d6cd98.autoUnwind	bool	1	0/2	1		
+6d93d6a0	140	97d6cd98.6cc992a7	bool		0/2	1		
+6d93d6a0	144	97d6cd98.9c20640d	float		0/2	1	0..0	
+6d93d6a0	148	97d6cd98.643d6e1f	float	300	0/2	1	300..300	
+6d93d6a0	152	97d6cd98.3d008c0d	i32	1	0/2	1	1..1	
+6d93d6a0	156	97d6cd98.c5e4489c	float	1	2/2	1	3..3	
+6d93d6a0	160	97d6cd98.0aa6bb66	float	5	0/2	1	5..5	
+6d93d6a0	164	97d6cd98.Tension	float		2/2	1	0.001..0.001	
+6d93d6a0	168	97d6cd98.8e7899a7	i32	-1	2/2	1	0..0	
+6d93d6a0	172	97d6cd98.b7a0565c	float	-1	0/2	1	-1..-1	
+6d93d6a0	176	97d6cd98.24f53dcb	array of struct		2/2	2		
+6d93d6a0	192	97d6cd98.4b621302	bitset		0/2	1		
+6dd43925	8	620542aa.towingType	enum		10/10	3		
+6dd43925	16	620542aa.25e3f996	array of enum		8/10	5		
+6dd43925	32	620542aa.964ee4c1	array of string		8/10	8		
+6dd43925	48	620542aa.8c68b91c	array of string		4/10	5		
+6dd43925	64	620542aa.28826952	array of string		2/10	2		
+6dd43925	80	95f68d3f	array of string		8/10	6		
+6dd43925	96	a26ec163	i32		0/10	1	0..0	
+6dd43925	100	b259e336	i32		9/10	3	0..2	
+6dd43925	104	d205005c	bool		5/10	2		
+6dd43925	105	8a9d5e94	bool		3/10	2		
+6dd43925	106	92fc6822	bool	1	0/10	1		
+6dd43925	107	e27bee37	bool		1/10	2		
+6dd43925	108	afde2987	float	1000	0/10	1	1000..1000	
+6dd43925	112	01583a42	bool		1/10	2		
+6dd43925	113	2e56f93c	bool		3/10	2		
+6dd43925	114	e2994173	bool	1	1/10	2		
+6dd43925	115	68a21f18	bool		5/10	2		
+6dd43925	128	dcde526f	array of struct		8/10	6		
+6e26f39d	0	Axles	bitset		118/118	3		
+6e26f39d	8	Fields	array of struct		118/118	88		
+DrivetrainHandlingData	8	151369aa	float		0/278	1	0..0	
+DrivetrainHandlingData	12	4de6b6a5	float		0/278	1	0..0	
+DrivetrainHandlingData	16	44febc76	enum		278/278	2		
+DrivetrainHandlingData	20	6f4437ab	float	1	247/278	25	0.55..2.2	
+DrivetrainHandlingData	24	50fee6c4	float	1	248/278	28	1..5	
+DrivetrainHandlingData	28	91eb9d8b	float		2/278	3	0..0.05	
+DrivetrainHandlingData	32	837ab9c8	float	0.05	253/278	16	0..0.226	
+DrivetrainHandlingData	36	cdb4d0b9	float	0.5	249/278	43	0.5..100	
+DrivetrainHandlingData	40	0d90486e	float	4	243/278	49	0.95..100	
+DrivetrainHandlingData	44	90b105f5	float	0.2	249/278	7	0..0.25	
+DrivetrainHandlingData	48	da10417c	float	3	245/278	3	1..3	
+DrivetrainHandlingData	52	3e403b3c	float	0.3	247/278	4	0.3..0.6	
+DrivetrainHandlingData	56	33c2204f	float	0.75	11/278	3	0.75..0.99	
+DrivetrainHandlingData	60	116e4545	float	0.95	234/278	31	0.098..0.95	
+DrivetrainHandlingData	64	94f73490	float		248/278	10	0..0.9	
+DrivetrainHandlingData	68	a09aa589	float		0/278	1	0..0	
+DrivetrainHandlingData	72	f4825837	float	1.2	0/278	1	1.2..1.2	
+DrivetrainHandlingData	76	e3474432	float	-1	248/278	2	-1..0	
+DrivetrainHandlingData	80	630d3ab6	float	0.25	247/278	2	0.17..0.25	
+DrivetrainHandlingData	84	cd3a36a5	float	0.4	264/278	84	0.24..0.7	
+DrivetrainHandlingData	88	45b3e19e	float	0.5	247/278	2	0.33..0.5	
+DrivetrainHandlingData	92	138d6563	float	0.85	241/278	35	0.805..0.975	
+DrivetrainHandlingData	96	50a21068	float	0.9	0/278	1	0.9..0.9	
+DrivetrainHandlingData	100	f3882348	float		0/278	1	0..0	
+DrivetrainHandlingData	104	e04cccd3	float	0.01	0/278	1	0.01..0.01	
+DrivetrainHandlingData	108	8714a694	float	0.8	0/278	1	0.8..0.8	
+DrivetrainHandlingData	112	81f82d80	float	0.95	0/278	1	0.95..0.95	
+DrivetrainHandlingData	116	97489747	float	1.75	0/278	1	1.75..1.75	
+DrivetrainHandlingData	120	7da8b4b1	float	1.2	247/278	2	1.2..1.375	
+DrivetrainHandlingData	124	5c8717d7	float	0.75	247/278	2	0.75..1	
+DrivetrainHandlingData	128	dfff1519	float		1/278	2	0..0.45	
+DrivetrainHandlingData	132	70ac2122	float		247/278	61	0..0.6	
+DrivetrainHandlingData	136	2247b8d5	float		247/278	28	0..0.65	
+DrivetrainHandlingData	140	9562ee7a	float	0.2	0/278	1	0.2..0.2	
+DrivetrainHandlingData	144	efab750c	float	0.15	247/278	2	0.15..1.75	
+DrivetrainHandlingData	148	6641ab8b	float	0.35	1/278	2	0..0.35	
+DrivetrainHandlingData	152	3aef1384	float	1	4/278	2	0..1	
+DrivetrainHandlingData	156	fGearboxMaxSpeed	float	100	251/278	180	4.2..133	
+DrivetrainHandlingData	160	5c9ab192	float	1	219/278	12	0.35..1	
+DrivetrainHandlingData	164	fSpeedLimiter	float	-1	0/278	1	-1..-1	
+DrivetrainHandlingData	168	fReverseSpeedLimiter	float	-1	0/278	1	-1..-1	
+DrivetrainHandlingData	172	fDriveBiasFront	float		0/278	1	0..0	
+DrivetrainHandlingData	176	fDriveBiasRear	float		0/278	1	0..0	
+DrivetrainHandlingData	180	72ac9598	bool		0/278	1		
+DrivetrainHandlingData	181	bElectric	bool		8/278	2		
+DrivetrainHandlingData	184	fGearRatios	array of float		275/278	214		
+DrivetrainHandlingData	200	3fe74a32	array of float		248/278	3		
+DrivetrainHandlingData	216	fFinalDriveRatio	float	-1	0/278	1	-1..-1	
+DrivetrainHandlingData	224	f00a4aa7	array of i32		3/278	3		
+DrivetrainHandlingData	240	4b621302	bitset		183/278	4		
+FuelHandlingData	8	fPetrolTankVolume	float		104/109	18	0..500000	
+FuelHandlingData	12	80593873	float	-1	1/109	2	-1..0.06	
+FuelHandlingData	16	38214419	float	-1	1/109	2	-1..0.0035	
+FuelHandlingData	20	0f5cd580	float	-1	105/109	12	-1..72000	
+FuelHandlingData	24	b70ae02a	float	-1	105/109	11	-1..78400	
+FuelHandlingData	28	ac03e8ef	float		94/109	10	0..0.25	
+FuelHandlingData	32	0c46538f	float		105/109	10	0..0.4	
+FuelHandlingData	36	2006c5cf	float	0.01	1/109	2	0.01..0.25	
+FuelHandlingData	40	4b621302	bitset		0/109	1		
+VehicleDamageHandlingData	8	fCollisionDamageMult	float	1	7/10	2	0.7..1	
+VehicleDamageHandlingData	12	fWeaponDamageMult	float	1	7/10	2	1..1.5	
+VehicleDamageHandlingData	16	fDeformationDamageMult	float	1	7/10	2	0.7..1	
+VehicleDamageHandlingData	20	fEngineDamageMult	float	1	7/10	2	1..1.5	
+VehicleDamageHandlingData	24	2ac59259	float	1	2/10	2	0.2..1	
+VehicleDamageHandlingData	28	3f4bacd4	float	0.5	0/10	1	0.5..0.5	
+VehicleDamageHandlingData	32	4b621302	bitset		6/10	2		
+AeroHandlingData	8	c1377a3e	float		22/40	16	0..38000	
+AeroHandlingData	16	fa6e5733	vec3v		22/40	21		
+AeroHandlingData	32	742b81dd.f808bd65	float	-1	37/40	18	-1..6.4	
+AeroHandlingData	36	742b81dd.c50a4845	float	-1	0/40	1	-1..-1	
+AeroHandlingData	40	742b81dd.17b3ab4f	float		0/40	1	0..0	
+AeroHandlingData	44	742b81dd.959c6b83	float	-1	37/40	9	-1..1	
+AeroHandlingData	48	742b81dd.a3dea4ae	float	-1	37/40	8	-1..1	
+AeroHandlingData	52	742b81dd.39f71702	float		9/40	9	-0.15..0.7	
+AeroHandlingData	56	742b81dd.360d8ec9	float	1	0/40	1	1..1	
+AeroHandlingData	60	742b81dd.9c0bbe82	float	1	0/40	1	1..1	
+AeroHandlingData	64	742b81dd.8fda1af1	float	-1	5/40	4	-1..0.75	
+AeroHandlingData	68	742b81dd.e9a336e6	float	-1	5/40	3	-1..0.5	
+AeroHandlingData	72	742b81dd.9c929591	float	-1	5/40	4	-1..0.5	
+AeroHandlingData	80	1655646a	array of struct		37/40	5		
+AeroHandlingData	96	e084f3b9	array of struct		33/40	32		
+AeroHandlingData	112	5d47ee85	bool		10/40	2		
+AeroHandlingData	116	ec2d8475.ba2e149c	float	1.2	9/40	10	1.2..2.45	
+AeroHandlingData	120	ec2d8475.a6de4881	float	1	9/40	8	1..1.85	
+AeroHandlingData	124	ec2d8475.1c5dd578	float	1.5	9/40	10	0.1..1.5	
+AeroHandlingData	128	ec2d8475.329e4770	float	0.5	7/40	7	0.4..8	
+AeroHandlingData	132	ec2d8475.1c303ead	float	20	8/40	7	20..33	
+AeroHandlingData	136	ec2d8475.70a28302	float	40	9/40	8	40..100	
+AeroHandlingData	140	ec2d8475.ce459168	float		6/40	5	0..0.94	
+AeroHandlingData	144	ec2d8475.14d902de	float		2/40	3	0..40	
+AeroHandlingData	148	ec2d8475.69ba1619	float		4/40	2	0..1.5	
+AeroHandlingData	152	ec2d8475.9c294111	float		4/40	2	0..3	
+AeroHandlingData	156	ec2d8475.ea3e94c4	float		4/40	2	0..11	
+AeroHandlingData	160	ec2d8475.6347337c	float		4/40	2	0..7	
+AeroHandlingData	168	Rotors.RotorInstances	array of struct		25/40	21		
+AeroHandlingData	184	Rotors.RotorDefinitions	array of struct		25/40	24		
+AeroHandlingData	200	3995574d.d484fca5	array of vec3v		11/40	8		
+AeroHandlingData	216	3995574d.2b368c60	array of string		11/40	3		
+AeroHandlingData	232	a9be669b	array of struct		40/40	5		
+AeroHandlingData	248	b6abc4eb	float	1	0/40	1	1..1	
+BoatHandlingData	16	1a4d6231	vec3v		14/14	4		
+BoatHandlingData	32	10f05b11	bool		11/14	2		
+BoatHandlingData	36	3c259fff	float		3/14	4	0..3	
+BoatHandlingData	40	45629eca	float		11/14	8	0..1	
+BoatHandlingData	44	73257a4f	float		11/14	6	0..1	
+BoatHandlingData	48	4d23bf5f	float	1	1/14	2	0..1	
+BoatHandlingData	52	2ba5bd25	bool		1/14	2		
+BoatHandlingData	53	3f9536bc	bool		0/14	1		
+BoatHandlingData	54	57812e16	bool	1	2/14	2		
+BoatHandlingData	55	254ba1fc	bool		1/14	2		
+BoatHandlingData	56	019209b3	float		1/14	2	0..0.1	
+BoatHandlingData	60	35c44f15	float		1/14	2	0..7	
+BoatHandlingData	64	31942e4f	float		1/14	2	0..2.5	
+79996626	8	97d6cd98.620542aa.towingType	enum		2/2	1		
+79996626	16	97d6cd98.620542aa.25e3f996	array of enum		2/2	2		
+79996626	32	97d6cd98.620542aa.964ee4c1	array of string		0/2	1		
+79996626	48	97d6cd98.620542aa.8c68b91c	array of string		0/2	1		
+79996626	64	97d6cd98.620542aa.28826952	array of string		0/2	1		
+79996626	80	97d6cd98.cab4dda3	array of struct		2/2	1		
+79996626	96	97d6cd98.20395b99	string		2/2	1		
+79996626	104	97d6cd98.f7e22832	string		2/2	1		
+79996626	108	97d6cd98.ae5adc32	string		2/2	1		
+79996626	112	97d6cd98.af1957fe	i32		0/2	1	0..0	
+79996626	116	97d6cd98.ce4cdd2e	float	10	2/2	1	20..20	
+79996626	120	97d6cd98.79fddd6c	float	1	2/2	1	0.01..0.01	
+79996626	124	97d6cd98.00bc3713	float	-1	2/2	1	0.05..0.05	
+79996626	128	97d6cd98.8882e344	float	1	2/2	1	0.01..0.01	
+79996626	132	97d6cd98.beec4d6c	i32	3000	2/2	1	1500..1500	
+79996626	136	97d6cd98.f0192c4b	bool		0/2	1		
+79996626	137	97d6cd98.eda22f89	bool	1	0/2	1		
+79996626	138	97d6cd98.autoWind	bool	1	0/2	1		
+79996626	139	97d6cd98.autoUnwind	bool	1	0/2	1		
+79996626	140	97d6cd98.6cc992a7	bool		2/2	1		
+79996626	144	97d6cd98.9c20640d	float		0/2	1	0..0	
+79996626	148	97d6cd98.643d6e1f	float	300	2/2	1	500..500	
+79996626	152	97d6cd98.3d008c0d	i32	1	0/2	1	1..1	
+79996626	156	97d6cd98.c5e4489c	float	1	0/2	1	1..1	
+79996626	160	97d6cd98.0aa6bb66	float	5	0/2	1	5..5	
+79996626	164	97d6cd98.Tension	float		0/2	1	0..0	
+79996626	168	97d6cd98.8e7899a7	i32	-1	0/2	1	-1..-1	
+79996626	172	97d6cd98.b7a0565c	float	-1	0/2	1	-1..-1	
+79996626	176	97d6cd98.24f53dcb	array of struct		2/2	2		
+79996626	192	97d6cd98.4b621302	bitset		0/2	1		
+7b10e1be	0	0c71d325	enum		10/10	6		
+7b10e1be	4	31784f50	float		0/10	1	0..0	
+7b10e1be	8	505d10fe	float		0/10	1	0..0	
+7b10e1be	12	c957ba27	float	-1	10/10	3	10..40	
+7b10e1be	16	d2cb3f31	float	-1	10/10	1	7..7	
+7b10e1be	20	928d281e	float	-1	10/10	3	50..90	
+7b10e1be	24	2485168f	float		0/10	1	0..0	
+7b10e1be	28	c513e284	float		10/10	1	6..6	
+7b10e1be	32	dcdb6215	float		10/10	1	4..4	
+7b10e1be	36	8496e123	float		10/10	1	5..5	
+7b10e1be	40	c2e06271	float		10/10	1	3.5..3.5	
+7b10e1be	44	bc6dda07	float		8/10	3	0..1.8	
+7b10e1be	48	be8e1c2e	float	1	6/10	3	0.8..1.2	
+7b10e1be	52	5efcaf3b	float	3	8/10	2	3..5	
+7b10e1be	56	298fae89	float	0.5	4/10	2	0.5..2.5	
+7b10e1be	60	ff1c4627	float	500000	0/10	1	500000..500000	
+82173b9e	8	4dbed1e5.0c71d325	enum		238/238	13		
+82173b9e	16	4dbed1e5.cf786d77	map of string		238/238	1		
+82173b9e	32	4dbed1e5.eed91c82.fb486498	float	-1	0/238	1	-1..-1	
+82173b9e	36	4dbed1e5.eed91c82.c7476adf	float	-1	0/238	1	-1..-1	
+82173b9e	40	4dbed1e5.eed91c82.4e313dbd	float	-1	0/238	1	-1..-1	
+82173b9e	44	4dbed1e5.eed91c82.1d07cc27	float	-1	0/238	1	-1..-1	
+82173b9e	48	4dbed1e5.eed91c82.4b18110c	bool		0/238	1		
+84032b5d	8	79ece5a9.0ab20296	float	30	3/4	4	8..30	
+84032b5d	12	79ece5a9.5bfa4680	float	30	4/4	4	23..50	
+84032b5d	16	79ece5a9.09d41271	float		4/4	3	7..16	
+84032b5d	20	79ece5a9.2a61bfbb	float		3/4	2	0..2	
+84032b5d	24	79ece5a9.d2d6aa0e	float	25	3/4	4	25..55	
+84032b5d	28	79ece5a9.2a00af10	float	70	4/4	3	100..150	
+84032b5d	32	79ece5a9.dd418f26	float	0.2	4/4	4	0.04..1.95	
+84032b5d	36	79ece5a9.41c85019	float	0.2	4/4	4	0.01..0.86	
+84032b5d	40	79ece5a9.71953d92	float		3/4	4	0..150	
+84032b5d	44	79ece5a9.c76ff4e8	float		3/4	4	0..3.4	
+84032b5d	48	79ece5a9.74d9030d	float	4	3/4	3	0.7..4	
+84032b5d	52	79ece5a9.77cfafe5	float	0.1	4/4	3	0.2..0.5	
+84032b5d	56	79ece5a9.2ce28b5f	float	0.3	3/4	2	0.3..2	
+84032b5d	60	79ece5a9.61b1a178	float	20	3/4	2	2..20	
+84032b5d	64	79ece5a9.6f1a0520	float	0.1	1/4	2	0..0.1	
+84032b5d	68	79ece5a9.65b0bb98	bool	1	1/4	2		
+84032b5d	72	08f816f3.43c4086b	float	5	4/4	3	3.6..12.2	
+84032b5d	76	08f816f3.09e1bfef	float	5	4/4	3	3.6..16.8	
+84032b5d	80	08f816f3.637505ee	float	0.5	4/4	3	0.32..0.48	
+84032b5d	84	08f816f3.cc216940	float		0/4	1	0..0	
+84032b5d	88	08f816f3.7847f4ba	float		4/4	3	0.03..0.056	
+84032b5d	92	08f816f3.aefdf704	float	2	4/4	3	1.85..3.5	
+84032b5d	96	08f816f3.8a5f36c1	float	-1	3/4	2	-1.85..-1	
+84032b5d	100	08f816f3.f84fdfe9	float		4/4	3	2.5..4	
+84032b5d	104	08f816f3.de178d39	float		4/4	3	5..8	
+84032b5d	108	08f816f3.76dd9a4e	float		4/4	2	4..6	
+84032b5d	112	9f7ac5a5.637505ee	float	1	4/4	2	1.4..4	
+84032b5d	116	9f7ac5a5.cc216940	float		0/4	1	0..0	
+84032b5d	120	9f7ac5a5.7847f4ba	float		4/4	2	0.9..1.6	
+84032b5d	124	9f7ac5a5.6796f261	float	1	1/4	2	1..3.5	
+RotorDefinition	0	9b465fc7	i32	2	18/36	6	2..8	
+RotorDefinition	4	f6c49eb0	float	100	6/36	3	10..100	
+RotorDefinition	8	0ce2d39d	float	0.5	0/36	1	0.5..0.5	
+RotorDefinition	12	d16c351e	float	10	36/36	19	0.058..11.3	
+RotorDefinition	16	e56678b5	float	2	36/36	14	0.019..0.7	
+RotorDefinition	20	30254cdb	float		11/36	10	0..16.8	
+RotorDefinition	24	bfa17a1a	float		11/36	11	0..11.5	
+RotorDefinition	28	6c708638	float	-1	11/36	10	-1..42	
+RotorDefinition	32	74e486b1	float	-1	11/36	11	-1..42	
+RotorDefinition	36	4e324400	float	1	9/36	6	0.65..1	
+RotorDefinition	40	d5316b06	float		9/36	5	0..45	
+RotorDefinition	44	ddbd3349	float		9/36	5	0..20	
+RotorDefinition	48	65ac6d41	float	1	9/36	2	0.1..1	
+RotorDefinition	56	f30b4b59.ControlType	enum		36/36	2		
+RotorDefinition	60	f30b4b59.5138f133	float		15/36	14	0..7	
+RotorDefinition	64	f30b4b59.0d77d76d	float		22/36	18	0..8.5	
+RotorDefinition	68	f30b4b59.0574aa1c	float		10/36	11	-9.75..0	
+RotorDefinition	72	f30b4b59.a1f6381d	float	-1	1/36	2	-1..50	
+RotorDefinition	80	f30b4b59.e28a5ebe	array of struct		9/36	7		
+RotorDefinition	96	f30b4b59.393c7a7e.fMinPitchAngle	float		1/36	2	0..7	
+RotorDefinition	100	f30b4b59.393c7a7e.fMaxPitchAngle	float		1/36	2	0..28	
+RotorDefinition	104	f30b4b59.393c7a7e.b1a90c0d	float		1/36	2	0..55	
+RotorDefinition	108	f30b4b59.393c7a7e.f8d9e0d0	float		0/36	1	0..0	
+RotorDefinition	112	7476cfc1.ControlType	enum		36/36	2		
+RotorDefinition	116	7476cfc1.92b6553f	float	1	11/36	9	0.8..2.5	
+RotorDefinition	120	d87665d6.ControlType	enum		36/36	2		
+RotorDefinition	124	d87665d6.92b6553f	float	1	10/36	9	0.65..1.5	
+RotorDefinition	128	5784ba18.30254cdb	float		0/36	1	0..0	
+RotorDefinition	132	5784ba18.bfa17a1a	float		0/36	1	0..0	
+EngineHandlingData	16	fTorqueCurve.InstanceMetadata	struct		327/328	233		
+EngineHandlingData	24	fEngineInertia	float	0.1	310/328	103	0.01..30	
+EngineHandlingData	28	a7b57fd9	float	100	268/328	86	5.8..1200	
+EngineHandlingData	32	fEngineTorqueMultiplier	float	1	301/328	206	0.7..18500	
+EngineHandlingData	36	3da87b81	float	0.01	1/328	2	-1..0.01	
+EngineHandlingData	40	8e004f15	float		250/328	2	0..1	
+EngineHandlingData	44	17c18a65	float		199/328	99	0..21800	
+EngineHandlingData	48	ad124509	float		0/328	1	0..0	
+EngineHandlingData	52	3dd36f76	float		199/328	99	0..21800	
+EngineHandlingData	56	38b48fb5	float		0/328	1	0..0	
+EngineHandlingData	60	344d7cd9	float	1	0/328	1	1..1	
+EngineHandlingData	64	00ff89f5	float		0/328	1	0..0	
+EngineHandlingData	68	e0f88ebf	float		0/328	1	0..0	
+EngineHandlingData	72	fOilVolume	float		258/328	3	0..5	
+EngineHandlingData	76	c5ba8be5	float	0.5	0/328	1	0.5..0.5	
+EngineHandlingData	80	eb41a671	float		0/328	1	0..0	
+EngineHandlingData	84	8500390d	float		0/328	1	0..0	
+EngineHandlingData	88	72360ca7	float		0/328	1	0..0	
+EngineHandlingData	92	fd8eeed9	float		0/328	1	0..0	
+EngineHandlingData	96	f933d3c2	float		0/328	1	0..0	
+EngineHandlingData	100	3458118d	float		250/328	3	0..0.5	
+EngineHandlingData	104	ee5379bf	float		0/328	1	0..0	
+EngineHandlingData	108	8fbf8517	float		0/328	1	0..0	
+EngineHandlingData	112	067521ac	float		0/328	1	0..0	
+EngineHandlingData	116	761fabf4	float		0/328	1	0..0	
+EngineHandlingData	120	2ba57aa9	float		0/328	1	0..0	
+EngineHandlingData	124	d1111e74	float		0/328	1	0..0	
+EngineHandlingData	128	46c9ccbc	float		0/328	1	0..0	
+EngineHandlingData	132	34201cef	float		0/328	1	0..0	
+EngineHandlingData	136	71686fe3	float		0/328	1	0..0	
+EngineHandlingData	140	2248938f	float		0/328	1	0..0	
+EngineHandlingData	144	323b4aeb	float		0/328	1	0..0	
+EngineHandlingData	148	25f2384d	float		0/328	1	0..0	
+EngineHandlingData	152	06b6225b	float	0.5	0/328	1	0.5..0.5	
+EngineHandlingData	156	ac78c296	float	1	0/328	1	1..1	
+EngineHandlingData	160	67344909	float	0.1	2/328	2	0.1..10	
+EngineHandlingData	164	f3bc1e63	float	0.4	2/328	2	0.4..11	
+EngineHandlingData	168	2baa57e6	float		2/328	2	0..5	
+EngineHandlingData	172	2456ae5c	float	10	2/328	2	6..10	
+EngineHandlingData	176	3054248a	float	0.1	46/328	3	0.09..0.8	
+EngineHandlingData	180	89a3bff9	float	0.9	46/328	3	0.09..1	
+EngineHandlingData	184	3ea47734	float	1	221/328	2	1..1.8	
+EngineHandlingData	188	48c7da45	float	0.65	318/328	37	-1.6..1.65	
+EngineHandlingData	192	42467b42	bool		0/328	1		
+EngineHandlingData	200	EngineInstances	array of struct		318/328	10		
+EngineHandlingData	216	bcf702d5.6e8326e9	float	0.08	24/328	13	0.08..0.65	
+EngineHandlingData	220	bcf702d5.4f195369	float	0.05	18/328	8	0.05..0.22	
+EngineHandlingData	224	bcf702d5.4a8af93d	float	0.08	24/328	11	0.065..0.65	
+EngineHandlingData	228	bcf702d5.bc195e3c	float	0.05	18/328	8	0.05..0.18	
+EngineHandlingData	232	bcf702d5.8f837f45	float	0.005	6/328	2	0.005..0.008	
+EngineHandlingData	236	bcf702d5.444c286b	float	0.16	6/328	3	0.16..0.25	
+EngineHandlingData	240	bcf702d5.16309169	float	0.24	18/328	2	0.24..0.4	
+EngineHandlingData	244	bcf702d5.d0f8a97e	float	0.03	0/328	1	0.03..0.03	
+EngineHandlingData	248	bcf702d5.cfc239e4	float		6/328	7	0..0.145	
+EngineHandlingData	252	bcf702d5.645d8fd5	float		6/328	6	0..0.09	
+EngineHandlingData	256	bcf702d5.acc7b4f3	float		7/328	7	0..0.4	
+EngineHandlingData	260	bcf702d5.465c2785	float		6/328	6	0..0.18	
+EngineHandlingData	264	bcf702d5.913a52a2	float		6/328	7	0..0.05	
+EngineHandlingData	268	bcf702d5.d0461424	float	0.4	18/328	5	0..0.4	
+EngineHandlingData	272	bcf702d5.ffc4b470	float	0.5	11/328	6	0.25..0.6	
+EngineHandlingData	276	bcf702d5.ca582eba	float	-1	15/328	6	-1..0.4	
+EngineHandlingData	280	bcf702d5.40d9636d	float	-1	15/328	5	-1..0.25	
+EngineHandlingData	284	bcf702d5.c70a5743	float	-1	2/328	3	-1..0.6	
+EngineHandlingData	288	bcf702d5.10f3ec4a	float	-1	1/328	2	-1..1	
+EngineHandlingData	292	bcf702d5.fc495c29	float	0.1	2/328	2	0.1..0.5	
+EngineHandlingData	296	bcf702d5.0e47515c	float	0.4	2/328	2	0.4..0.5	
+EngineHandlingData	300	bcf702d5.cd38a4ec	bool		16/328	2		
+EngineHandlingData	301	bcf702d5.ced1458b	bool		5/328	2		
+EngineHandlingData	304	bcf702d5.fPeakEngineTorque	float	10000	4/328	5	6500..43000	
+EngineHandlingData	308	bcf702d5.4d6377b1	float	1	5/328	4	0.925..1.8	
+EngineHandlingData	312	bcf702d5.e8419b19	float	1	5/328	4	0.65..1.2	
+EngineHandlingData	316	91bb00d6.bc548e07	float	1	18/328	2	1..3.75	
+EngineHandlingData	320	91bb00d6.210bc5bb	float	0.45	30/328	3	0.45..1.75	
+EngineHandlingData	324	91bb00d6.1ff6ebbe	float	0.75	12/328	2	0.6..0.75	
+EngineHandlingData	328	91bb00d6.699c84e3	float	0.2	18/328	2	0.1..0.2	
+EngineHandlingData	332	91bb00d6.8b0518ee	float	0.15	18/328	2	0.15..0.5	
+EngineHandlingData	336	91bb00d6.51187ffd	float	0.05	0/328	1	0.05..0.05	
+EngineHandlingData	340	91bb00d6.90969708	float	0.1	37/328	2	0.1..0.3	
+EngineHandlingData	344	91bb00d6.a19526c8	float	0.05	0/328	1	0.05..0.05	
+89f47a47	0	d85d3980	float		14/32	6	0..35	
+89f47a47	4	04d2fa4a	float		32/32	14	-20..40	
+8ae467a0	0	1eb78c81	string		186/186	13		
+8ae467a0	4	4edeaf93	string		76/186	9		
+8ae467a0	8	e387ad0a	array of struct		134/186	9		
+8ae467a0	24	8fccce34	array of struct		112/186	13		
+8e179807	16	EngineParams.b3ff0457	array of string		38/46	5		
+8e179807	32	EngineParams.f05c1b97	float	100	44/46	33	0..100	
+8e179807	36	EngineParams.39a1213f	float	0.2	38/46	13	0.15..0.85	
+8e179807	40	EngineParams.228a0658	float	0.25	37/46	14	0.15..0.75	
+8e179807	44	EngineParams.cdb83b1b	enum		46/46	2		
+8e179807	48	EngineParams.80bd5d75	float	0.2	29/46	16	0.1..3	
+8e179807	52	EngineParams.3a27c4d9	float	10	23/46	15	10..1000	
+8e179807	56	EngineParams.3243b7b4	float	1	29/46	19	0.25..2	
+8e179807	60	EngineParams.e620641a	bool	1	0/46	1		
+8e179807	64	EngineParams.337c0b5c	vec3v		46/46	1		
+8e179807	80	EngineParams.ab3e2060	vec3v		46/46	1		
+8e179807	96	EngineParams.56cba642	float	25	0/46	1	25..25	
+8e179807	112	ThrottleParams.21b32cc3	float	1	27/46	7	0.5..1	
+8e179807	116	ThrottleParams.95a88c8d	float	5	23/46	7	2.5..15	
+8e179807	120	ThrottleParams.f1c08c9e	float	20	27/46	7	10..35	
+8e179807	124	ThrottleParams.d5011ecd	float	1	27/46	9	1..20	
+8e179807	128	ThrottleParams.db299f79	float	5	25/46	9	3..20	
+8e179807	132	ThrustParams.bab9b060	float		25/46	23	-1.48..0.135	
+8e179807	136	ThrustParams.2ffa5c02	float		1/46	2	-1.18..0	
+8e179807	140	ThrustParams.b7af87e5	float	1	25/46	14	0.2..1	
+8e179807	144	ThrustParams.e71f9359	float	1	27/46	10	0.3..1	
+8e179807	148	ThrustParams.01e6906d	float	5	23/46	7	2.5..15	
+8e179807	152	ThrustParams.bb8e931b	float	20	27/46	7	10..35	
+8e179807	156	ThrustParams.0e56a5d0	float	1	27/46	9	1..20	
+8e179807	160	ThrustParams.f537bf18	float	5	25/46	9	3..20	
+8e179807	164	ThrustParams.02dbe8ef	bool		38/46	2		
+8e179807	168	ThrustParams.eb307b3a	float	1	1/46	2	0.7..1	
+8e179807	172	ThrustParams.c8dd06b5	float		1/46	2	-0.85..0	
+8e179807	176	ThrustParams.3a0bb9cf	float		0/46	1	0..0	
+8e179807	180	ThrustParams.ac92fca1	float		0/46	1	0..0	
+8e179807	184	ThrustParams.e9801374	float	1	21/46	6	0..1	
+8e179807	188	SteerParams.190dc3ad	float		40/46	24	0..0.82	
+8e179807	192	SteerParams.6d599701	float	25	44/46	29	0..25	
+8e179807	196	SteerParams.a2766841	float	-1	27/46	21	-1..2.75	
+8e179807	200	SteerParams.2d12b2a9	float	360	44/46	2	135..360	
+8e179807	204	SteerParams.b7d4f948	float	180	44/46	2	135..180	
+8e179807	208	SteerParams.4ebf4eea	float	0.5	26/46	11	0..0.8	
+8e179807	212	SteerParams.d26403b0	float	0.1	28/46	8	0..0.3	
+8e179807	216	SteerParams.087b7a94	float		30/46	8	0..0.35	
+8e179807	220	SteerParams.91e10ee1	float		30/46	11	0..0.8	
+8e179807	224	SteerParams.c59d8c29	float	0.1	27/46	15	0..0.65	
+8e179807	228	SteerParams.79f8bf1a	float	2	1/46	2	2..3	
+8e179807	232	SteerParams.2160a5fe	float	1	8/46	8	0.6..1.7	
+8e179807	236	SteerParams.a1338cd6	float		0/46	1	0..0	
+8e179807	240	SteerParams.4c0e5894	float	0.1	38/46	18	0..0.6	
+8e179807	244	SteerParams.4b1e312e	float	0.1	0/46	1	0.1..0.1	
+8e179807	248	SteerParams.058bae8e	float		0/46	1	0..0	
+8e179807	252	SteerParams.cfdfde37	float	0.1	38/46	17	0..1.2	
+8e179807	256	SteerParams.6a593ce8	float	0.8	8/46	7	0..0.8	
+8e179807	260	SteerParams.0c48efb1	float	1	7/46	6	0..1	
+8e179807	264	RudderParams.8d0ea107	float		44/46	30	0..4.2	
+8e179807	268	RudderParams.c8190110	float	1	34/46	18	-0.7..1.4	
+8e179807	272	34c430a2.1b34303e	float		44/46	7	0..1	
+8e179807	276	34c430a2.812def07	float	0.5	2/46	3	0.45..0.6	
+8e179807	280	e9a4eb96.7f3395b8	float		11/46	6	-1000..0.2	
+8e179807	284	e9a4eb96.95f9cf67	float		42/46	10	0..1	
+8e179807	288	KeelParams.e3a2b42d	bool		29/46	2		
+8e179807	292	KeelParams.78fae71a	float	0.75	29/46	16	0.45..0.75	
+8e179807	296	KeelParams.b01e2926	float		29/46	21	0..0.56	
+8e179807	300	KeelParams.dd6714ab	float	0.1	29/46	12	0.1..0.9	
+8e179807	304	KeelParams.ace74b9a	float	0.1	29/46	22	0.1..0.9	
+8e179807	308	KeelParams.6c75f9c6	i32	2	29/46	7	2..11	
+8e179807	312	KeelParams.a74b9b2b	float	1	28/46	24	0.25..10	
+8e179807	316	6bbf8965.5de0ab97	bool		30/46	2		
+8e179807	317	6bbf8965.77bedef0	bool		27/46	2		
+8e179807	320	6bbf8965.a191d5e9	float		28/46	8	0..0.15	
+8e179807	324	6bbf8965.dbbf4a43	float	1	28/46	10	0.35..1	
+8e179807	328	6bbf8965.9d7677bb	float		28/46	23	0..8	
+8e179807	332	6bbf8965.c2444156	float	35	28/46	21	0..35	
+8e179807	336	6bbf8965.6f879c4a	float	3	28/46	9	0.1..3	
+8e179807	340	ImpellerParams.80a2646f	bool		5/46	2		
+8e179807	344	ImpellerParams.1554a6f6	float		5/46	4	0..0.85	
+8e179807	348	ImpellerParams.64302ef8	float		5/46	6	0..0.12	
+8e179807	352	JetskiParams.ab77c897	bool		4/46	2		
+8e179807	353	JetskiParams.08aca857	bool		0/46	1		
+8e179807	356	JetskiParams.90ad5897	float		0/46	1	0..0	
+8e179807	360	JetskiParams.4a3d868f	float	30	0/46	1	30..30	
+8e179807	364	JetskiParams.3c725590	float		4/46	4	0..1.2	
+8e179807	368	JetskiParams.105b309a	float		4/46	5	0..0.455	
+8e179807	372	JetskiParams.628216a6	float	1	0/46	1	1..1	
+8e179807	376	JetskiParams.24307e0a	float	1500	3/46	4	1500..2500	
+8e179807	380	JetskiParams.509bad9d	float	850	3/46	2	0..850	
+8e179807	384	JetskiParams.577977a2	float	1	0/46	1	1..1	
+8e179807	388	JetskiParams.3800060b	float	450	3/46	3	300..450	
+8e179807	392	JetskiParams.29dc7dad	float	1	3/46	4	1..4.25	
+8e179807	396	JetskiParams.d7531500	float		3/46	4	0..0.39	
+8e179807	400	JetskiParams.f290e2a2	float	2	3/46	4	2..5.6	
+8e179807	416	JetskiParams.25a7e1c4	vec3v		3/46	4		
+8e179807	432	TrimParams.1fde1d3b	float		34/46	21	-8..6	
+8e179807	436	TrimParams.04cb09bf	float		27/46	20	-1.75..2	
+8e179807	440	TrimParams.197236ca	float		27/46	6	0..0.35	
+8e179807	444	TrimParams.a9de7bf8	float	1	26/46	8	0.6..1	
+8e179807	448	TrimParams.26efab5c	float		27/46	14	-1.25..9.5	
+8e179807	452	TrimParams.9dfab59e	float		34/46	16	0..5	
+8e179807	456	TrimParams.5ecda689	float		34/46	20	-12..0	
+8e179807	460	TrimParams.e2132c25	float	30	0/46	1	30..30	
+8e179807	464	cc227a83.59e9e9af	bool	1	1/46	2		
+8e179807	468	cc227a83.04698dfd	float		1/46	2	0..0.1	
+8e179807	472	StrafeParams.ead09667	float	2	1/46	2	2..5	
+8e179807	476	StrafeParams.969f6935	float	8	0/46	1	8..8	
+8e179807	480	StrafeParams.e8f203dc	float	-0.7	0/46	1	-0.7..-0.7	
+8e179807	484	StrafeParams.cd902808	float	1	1/46	2	1..1.5	
+8e179807	488	StrafeParams.ede2c8f9	float	2	1/46	2	2..2.5	
+8e179807	496	9e12c2ce.5403564b	bool	1	0/46	1		
+8e179807	512	9e12c2ce.a4db0adc	vec3v		46/46	2		
+8e179807	528	9e12c2ce.b11429ae	float		1/46	2	0..0.6	
+8e179807	532	9e12c2ce.85289373	float	1	1/46	2	1..1.5	
+8e179807	536	9e12c2ce.d06aa134	float	1	0/46	1	1..1	
+8e179807	544	ffac925f.c5aa9fe0	bool		4/46	2		
+8e179807	560	ffac925f.abf48bae	vec3v		46/46	1		
+8e179807	576	ffac925f.93264d12	float	0.05	0/46	1	0.05..0.05	
+8e179807	580	ffac925f.d70992b3	float	1	0/46	1	1..1	
+8e179807	592	ffac925f.94ad3b41	vec3v		46/46	1		
+8e179807	608	ffac925f.3ffdf4c4	vec3v		46/46	1		
+8e179807	624	ffac925f.8db0708b	float	0.05	0/46	1	0.05..0.05	
+8e179807	628	ffac925f.8ea71450	float	0.2	0/46	1	0.2..0.2	
+8e179807	632	ffac925f.579e3983	float	0.2	0/46	1	0.2..0.2	
+8e179807	636	ffac925f.ba1ad782	float	15	4/46	2	15..16	
+8e179807	640	ffac925f.4a9752fa	float	160	4/46	2	160..380	
+8e179807	644	ffac925f.6f245df4	float	0.15	4/46	2	0.15..0.29	
+8e179807	656	FloodingParams.e757f21c	float	0.05	0/46	1	0.05..0.05	
+8e179807	660	FloodingParams.5a34dd5a	float	0.05	0/46	1	0.05..0.05	
+8e179807	664	FloodingParams.13763b3f	float	0.8	0/46	1	0.8..0.8	
+8e179807	668	FloodingParams.0a41a2cc	bool		38/46	2		
+8e179807	672	FloodingParams.8f7d05d9	float	0.3	0/46	1	0.3..0.3	
+8e179807	676	FloodingParams.83e699cc	float	0.8	0/46	1	0.8..0.8	
+8e179807	688	FloodingParams.cf8bcd1f	vec3v		46/46	1		
+8e179807	704	FloodingParams.fec83318	vec3v		46/46	1		
+8e179807	720	FloodingParams.a27c51ca	vec3v		46/46	3		
+8e179807	736	FloodingParams.e9674ca3	float	1	0/46	1	1..1	
+8e179807	740	FloodingParams.55ecc8b1	float	0.5	5/46	3	0.1..0.8	
+8e179807	744	FloodingParams.d0330cb3	float	1	4/46	2	0..1	
+8e179807	752	FloodingParams.a268b5a4	vec3v		46/46	1		
+8e179807	768	FloodingParams.827b1b09	float	1	38/46	2	1..4	
+8e179807	784	fcb6881d.b43d23b0	vec3v		46/46	3		
+8e179807	800	fcb6881d.d9057659	vec3v		23/46	24		
+8e179807	816	fa68afb7	bool	1	7/46	2		
+8e179807	817	4ee59429	bool	1	4/46	2		
+8e179807	820	8373f9a2	float	0.25	0/46	1	0.25..0.25	
+8e179807	824	9e1cafdf	bool		0/46	1		
+8e179807	828	38a974be	float		45/46	4	0..0.822469	
+8e179807	832	37251304	float	1	5/46	3	0..1	
+8e179807	836	0a84f7cb	bool		37/46	2		
+8e179807	840	44790753	array of struct		2/46	3		
+8e179807	856	24a8c473	array of string		39/46	5		
+8e179807	872	bce11956	array of string		38/46	2		
+8e179807	888	e7968944	array of string		38/46	2		
+8e179807	904	48a4f19d	array of string		38/46	9		
+8e40fa15	8	9063921b	bool	1	1/1	1		
+CHandlingEntry	8	HandlingName	string		1097/1097	1096		7
+CHandlingEntry	12	ParentName	string		624/1097	196		7
+CHandlingEntry	16	HandlingData	array of struct		1034/1097	201		3
+92bab2a9	0	f65042f4	enum		2/2	1		
+92bab2a9	4	9ff8a618	enum		2/2	1		
+92bab2a9	8	3f7fc0c1	enum		2/2	1		
+92bab2a9	16	84fdca1a	vec3v		2/2	2		
+92bab2a9	32	61db1008	vec3v		2/2	2		
+92bab2a9	48	78410673	vec3v		2/2	2		
+92bab2a9	64	cb3e9e49	vec3v		2/2	2		
+92eead1f	0	struct	string		271/271	7		
+92eead1f	8	ad8a7ab5	array of struct		0/271	1		
+92eead1f	24	Fields	array of struct		271/271	151		
+RotorInstance	0	6d629b08	vec3v		52/52	38		
+RotorInstance	16	13b2281c	vec3v		25/52	4		
+RotorInstance	32	vTilt	vec3v		1/52	2		
+RotorInstance	48	rotorBone	string		52/52	6		
+97ea49b0	8	e3f6100f	map of string		181/181	1		
+986df8d9	8	620542aa.towingType	enum		8/8	4		
+986df8d9	16	620542aa.25e3f996	array of enum		8/8	5		
+986df8d9	32	620542aa.964ee4c1	array of string		0/8	1		
+986df8d9	48	620542aa.8c68b91c	array of string		0/8	1		
+986df8d9	64	620542aa.28826952	array of string		0/8	1		
+986df8d9	80	attachBoneId	string		8/8	1		
+986df8d9	96	cb41ab28	vec3v		0/8	1		
+986df8d9	112	beec4d6c	i32	3000	0/8	1	3000..3000	
+986df8d9	116	302796bd	float	5	0/8	1	5..5	
+986df8d9	120	be8700da	float	0.4	0/8	1	0.4..0.4	
+986df8d9	128	0f7dfcb1	array of struct		8/8	8		
+a63c3811	8	5403564b	bool	1	6/9	2		
+a63c3811	9	e603e5b0	bool		7/9	2		
+a63c3811	10	209276d5	bool		2/9	2		
+a63c3811	16	Bones	array of string		9/9	2		
+aba6ff99	8	d321de8c	array of struct		8/8	7		
+aba6ff99	24	bf35092e	bool	1	3/8	2		
+aba6ff99	28	983e84b8	enum		8/8	5		
+aba6ff99	32	acc0b4f4.716f285c	float	0.7	2/8	3	-0.5..0.7	
+aba6ff99	36	acc0b4f4.bec3312a	float	-1	0/8	1	-1..-1	
+aba6ff99	40	acc0b4f4.fMuscleStiffness	float	0.9	3/8	3	0.7..0.99	
+aba6ff99	44	acc0b4f4.fMuscleAngleStrength	float	15	3/8	2	10..15	
+aba6ff99	48	acc0b4f4.fMuscleSpeedStrength	float	30	3/8	3	15..30	
+aba6ff99	52	acc0b4f4.fMinAndMaxMuscleTorque	float	200	3/8	3	50..200	
+aba6ff99	56	2845e1c0.attachmentBoneId	string		2/8	2		
+aba6ff99	60	2845e1c0.a9995086	float	-1	0/8	1	-1..-1	
+aba6ff99	64	2845e1c0.d85bd199	bool		1/8	2		
+aba6ff99	68	d0c3248d.attachmentBoneId	string		2/8	2		
+aba6ff99	72	d0c3248d.d052a86a	float	1	2/8	2	1..2.5	
+aba6ff99	76	5c25eba0.attachmentBoneId	string		0/8	1		
+ac3e2823	8	a7ea0908	float		5/5	2	2..2.2	
+ac3e2823	12	87d50505	float		5/5	4	8..10	
+ac3e2823	16	b9cd1196	float		5/5	4	8..10	
+ac3e2823	20	4c1051d0	float		5/5	5	9.8..12.2	
+ac3e2823	24	259c2b3a	float		5/5	4	12.4..14.8	
+ac3e2823	28	8da168b3	float		5/5	5	13.8..19.2	
+ac3e2823	32	48f18e0b	float	1	5/5	2	0.4..0.5	
+ac3e2823	36	44901b7b	float	1	5/5	3	0.5..0.7	
+ac3e2823	40	ee3cb02c	float	1	5/5	3	0.6..0.8	
+ac3e2823	44	915949b7	float	1	4/5	3	0.7..1	
+ac3e2823	48	7a612358	float	10	1/5	2	10..35	
+ac3e2823	52	cf1d0ab9	float	25	1/5	2	25..30	
+ac3e2823	56	4f59315f	float	30	5/5	2	65..70	
+ac3e2823	60	f51e2faf	float	0.1	3/5	3	0.05..0.12	
+ac3e2823	64	d5785787	float	0.5	5/5	3	0.15..0.33	
+ChassisHandlingData	8	fMass	float	1	388/388	224	0.3..400000	
+ChassisHandlingData	12	fInitialDragCoeff	float	1e-05	384/388	71	0..0.035	
+ChassisHandlingData	16	caab66d0	float		1/388	2	0..1e-06	
+ChassisHandlingData	20	54fe5761	float	1	20/388	4	0.5..9	
+ChassisHandlingData	24	dddd9a88	float	1	1/388	2	0.6..1	
+ChassisHandlingData	28	c8338427	float	0.2	0/388	1	0.2..0.2	
+ChassisHandlingData	32	CentreOfMassOffset	vec3v		343/388	322		
+ChassisHandlingData	48	InertiaMultiplier	vec3v		388/388	278		
+ChassisHandlingData	64	fc208aa4	vec3v		0/388	1		
+ChassisHandlingData	80	LinearC	vec3v		388/388	9		
+ChassisHandlingData	96	LinearV	vec3v		388/388	19		
+ChassisHandlingData	112	AngularC	vec3v		388/388	3		
+ChassisHandlingData	128	AngularV	vec3v		388/388	31		
+ChassisHandlingData	144	AngularV2	vec3v		388/388	26		
+ChassisHandlingData	160	4b621302	bitset		18/388	5		
+ChassisHandlingData	164	da2511fa	string		40/388	2		
+ChassisHandlingData	168	77a1ed1e	float		0/388	1	0..0	
+ChassisHandlingData	172	dc9c7689	float		0/388	1	0..0	
+ChassisHandlingData	176	45ddfc38	float		0/388	1	0..0	
+ChassisHandlingData	180	db168067	float		74/388	15	0..0.5	
+ChassisHandlingData	184	6107aa32	float	0.25	73/388	15	0..0.65	
+ChassisHandlingData	188	edea4b9e	float	0.5	114/388	19	0.17..0.8	
+ChassisHandlingData	192	bd12da18	float	7	39/388	3	0.1..7	
+ChassisHandlingData	196	d1d7a83b	float	7	39/388	3	3..14.5	
+b67900de	0	attachBoneId	string		229/1694	3		
+b67900de	4	attachPos	enum		1694/1694	7		
+b67900de	16	cb41ab28	vec3v		1445/1694	540		
+b67900de	32	attachRotationOffset	vec3v		1024/1694	6		
+b67900de	48	5e7fc31c	vec3v		301/1694	263		
+b67900de	64	3ad60d9f	string		415/1694	3		
+bcdaf021	0	vLocalOffset	vec3v		18/225	11		
+bcdaf021	16	3c6824bf	vec3v		2/225	2		
+bcdaf021	32	b66487a0	bool		101/225	2		
+bcdaf021	33	4a016124	bool		32/225	2		
+bcdaf021	36	1eb78c81	string		168/225	14		
+bcdaf021	40	fbb715a5	string		0/225	1		
+SuspensionInfo	0	d1efba37	float		17/603	11	0..0.77	
+SuspensionInfo	4	fSuspensionForceMaxScale	float	1	24/603	9	0.1..1.5	
+SuspensionInfo	8	fSuspensionCompDamp	float		603/603	94	0.0275..2	
+SuspensionInfo	12	fSuspensionReboundDamp	float		603/603	124	0.06625..4	
+SuspensionInfo	16	73a9346f	float	-1	0/603	1	-1..-1	
+SuspensionInfo	20	6354536f	float	-1	0/603	1	-1..-1	
+SuspensionInfo	24	SpringForceScales	array of vec2v		546/603	379		
+SuspensionInfo	40	6d1accf8	bool		0/603	1		
+SuspensionInfo	48	24bc2c69	array of vec2v		0/603	1		
+SuspensionInfo	64	95212383	bool	1	0/603	1		
+SuspensionInfo	72	96074b7f	array of vec2v		0/603	1		
+SuspensionInfo	88	b0b3d27f	bool	1	0/603	1		
+SuspensionInfo	92	d9ee7f35	float		21/603	7	0..8	
+SuspensionInfo	96	5f6dd5d5	float		424/603	26	0..35	
+SuspensionInfo	100	835619be	float		21/603	4	0..1.55	
+SuspensionInfo	104	e232d630	float		497/603	10	0..2	
+SuspensionInfo	108	5a972cc0	float		67/603	5	0..0.99	
+SuspensionInfo	112	e05b630d	float		67/603	5	-0.8..0	
+SuspensionInfo	116	ab31eb87	float		10/603	4	0..0.8	
+SuspensionInfo	120	b497e9ac	float		10/603	4	-0.8..0	
+SuspensionInfo	124	SOCGravity	float		10/603	6	0..3.5	
+SuspensionInfo	128	5503ca75	float		67/603	5	0..9.8	
+SuspensionInfo	132	72f66180	float		10/603	4	0..8	
+SuspensionInfo	136	18fb8cee	float		10/603	4	0..14.8	
+SuspensionInfo	140	fSuspensionUpperLimit	float		601/603	47	0..0.42	
+SuspensionInfo	144	fSuspensionLowerLimit	float		603/603	34	-0.32..-0.01	
+SuspensionInfo	148	b11e95da	float	-10	0/603	1	-10..-10	
+SuspensionInfo	152	e8c54717	bool		0/603	1		
+SuspensionInfo	156	fSuspensionRaise	float		127/603	11	0..0.05	
+SuspensionInfo	160	47b8ba84	float		4/603	3	0..0.05	
+SuspensionInfo	164	f9694457	float	1	2/603	2	1..3	
+SuspensionInfo	168	7d7d7861	float	2	3/603	3	1.25..4	
+SuspensionInfo	172	fAntiRollBarForce	float		51/603	24	0..1	
+SuspensionInfo	176	fRollCentreHeight	float		13/603	6	0..0.8	
+SuspensionInfo	180	fRollCentreHeightPercentage	float	-1	576/603	173	-1..15	
+SuspensionInfo	184	4a8380ae	float	-1	584/603	125	-1..5	
+SuspensionInfo	188	fBumpStopStiffness	float		4/603	3	0..3	
+SuspensionInfo	192	1b159d14	float	0.03	4/603	2	0.03..0.1	
+SuspensionInfo	196	b328c73f	float		2/603	2	0..0.1	
+SuspensionInfo	200	e8790661	float	1	75/603	12	0..1.2	
+SuspensionInfo	204	43e5067e	float	1	186/603	3	0..1.8	
+SuspensionInfo	208	e5e433b6	float	1	2/603	2	0.015..1	
+SuspensionInfo	212	7efea5a0	enum		603/603	3		
+SuspensionInfo	216	Axles	bitset		588/603	8		
+SuspensionInfo	224	Wheels	array of string		15/603	8		
+be077c50	0	f44aeb4a	enum		99/99	5		
+be077c50	4	33da4dab	float		65/99	37	-0.8..18.5	
+be077c50	8	82685abb	float		33/99	21	-1.5..17	
+be077c50	12	dd53b920	float		25/99	20	0..27	
+be077c50	16	d864361c	float		25/99	11	0..1.5	
+be077c50	20	8768bd9c	float	-1	34/99	31	-1..17.2	
+be077c50	24	871055b5	float	-1	27/99	26	-1..47.5	
+be077c50	28	1016f081	float	-1	23/99	22	-1..21	
+be077c50	32	38bcce42	float		5/99	5	0..0.95	
+be077c50	36	42020a2c	float	1	3/99	4	0.1..1	
+be077c50	40	22f6dc1b	bool		24/99	2		
+be098d79	0	03fc135b	float	-1	5/130	4	-1..0.4	
+be098d79	4	92a3ad3b	float	-1	0/130	1	-1..-1	
+be098d79	8	dd81f840	float	-1	12/130	8	-1..2	
+be098d79	12	5d514102	float	-1	0/130	1	-1..-1	
+be098d79	16	03a6d2b9	float	-1	16/130	13	-1..1.5	
+be098d79	20	b0b16366	bool	1	18/130	2		
+be098d79	32	20266472	vec3v		28/130	21		
+be098d79	48	1c7e11a3	vec3v		35/130	26		
+be098d79	64	756c07be	float		130/130	33	0.019..0.53	
+be098d79	68	e37b789c	float		19/130	10	-1..1.75	
+be098d79	72	01719605	float		20/130	10	0..1.6	
+be098d79	76	f97f98a1	bool		14/130	2		
+be098d79	77	42ac0c29	bool		15/130	2		
+be098d79	78	537839c9	bool		3/130	2		
+be098d79	79	729f9651	bool		3/130	2		
+be098d79	80	e1ed9d01.7bd78624	enum		130/130	3		
+be098d79	84	e1ed9d01.5b717e9b	bool	1	86/130	2		
+be098d79	88	e1ed9d01.2dc147f8	float		15/130	6	-0.12..0.125	
+be098d79	92	e1ed9d01.c7ba3cc7	float	180	36/130	9	90..180	
+be098d79	96	e1ed9d01.c25ba95f	float	9	108/130	33	3.25..60.5	
+be098d79	100	e1ed9d01.5d5aa9c9	float		127/130	35	0..0.8	
+be098d79	104	e1ed9d01.cb79b01c	float	1	52/130	7	0.3..1	
+be098d79	108	4d46a823.7bd78624	enum		130/130	3		
+be098d79	112	4d46a823.5b717e9b	bool	1	66/130	2		
+be098d79	116	4d46a823.2dc147f8	float		16/130	3	0..0.5	
+be098d79	120	4d46a823.c7ba3cc7	float	180	16/130	3	90..180	
+be098d79	124	4d46a823.c25ba95f	float	9	71/130	12	7.5..40	
+be098d79	128	4d46a823.5d5aa9c9	float		86/130	18	0..0.8	
+be098d79	132	4d46a823.cb79b01c	float	1	69/130	5	0.2..1	
+be098d79	136	4b93bc48.7bd78624	enum		130/130	2		
+be098d79	140	4b93bc48.5b717e9b	bool	1	41/130	2		
+be098d79	144	4b93bc48.2dc147f8	float		10/130	4	0..0.9	
+be098d79	148	4b93bc48.c7ba3cc7	float	180	0/130	1	180..180	
+be098d79	152	4b93bc48.c25ba95f	float	9	0/130	1	9..9	
+be098d79	156	4b93bc48.5d5aa9c9	float		70/130	14	0..0.6	
+be098d79	160	4b93bc48.cb79b01c	float	1	68/130	13	0.01..1	
+be098d79	164	d4d7707a.7bd78624	enum		130/130	3		
+be098d79	168	d4d7707a.5b717e9b	bool	1	47/130	2		
+be098d79	172	d4d7707a.2dc147f8	float		8/130	2	0..0.9	
+be098d79	176	d4d7707a.c7ba3cc7	float	180	2/130	2	80..180	
+be098d79	180	d4d7707a.c25ba95f	float	9	6/130	5	9..25	
+be098d79	184	d4d7707a.5d5aa9c9	float		72/130	16	0..0.6	
+be098d79	188	d4d7707a.cb79b01c	float	1	66/130	13	0.05..1	
+be098d79	192	f8580887	float		85/130	34	0..0.5	
+be098d79	200	2a759f11	array of struct		130/130	14		
+be098d79	216	8ee39483	array of struct		24/130	25		
+be098d79	240	c2f407b2	vec3v		130/130	3		
+c182020b	0	HandlingEntries	array of struct		1/1	1		
+SuspensionHandlingData	8	a7494918	array of struct		308/308	294		
+SuspensionHandlingData	24	3355ed14	map of string		308/308	1		
+SuspensionHandlingData	40	3d56d331	float	1	0/308	1	1..1	
+SuspensionHandlingData	44	91904e3d	float	1	0/308	1	1..1	
+SuspensionHandlingData	48	94c87538	float	1	0/308	1	1..1	
+SuspensionHandlingData	52	830cd632	float	1	0/308	1	1..1	
+SuspensionHandlingData	56	216e9ca3	float		242/308	2	0..0.8	
+SuspensionHandlingData	60	90ae6802	float	1	242/308	2	0.04..1	
+SuspensionHandlingData	64	4b621302	bitset		23/308	4		
+ccf2259c	0	TyreName	string		486/486	23		
+ccf2259c	4	Axles	bitset		486/486	3		
+ccf2259c	8	TyrePressure	float	30	0/486	1	30..30	
+ccf2259c	12	32588bab	float	-0.01	0/486	1	-0.01..-0.01	
+ccf2259c	16	451794d9	float	-0.01	0/486	1	-0.01..-0.01	
+ccf2259c	20	27a83e8f	float	-0.01	0/486	1	-0.01..-0.01	
+ccf2259c	24	f31c71eb	float	-0.01	0/486	1	-0.01..-0.01	
+ccf2259c	28	fTractionPeak	float		2/486	2	0..1.62	
+ccf2259c	32	fTractionSliding	float		2/486	2	0..1.62	
+ccf2259c	36	fRoadTractionPeak	float		452/486	119	0..3.2	
+ccf2259c	40	fRoadTractionSliding	float		452/486	106	0..3.4	
+ccf2259c	44	fOffRoadTractionPeak	float		111/486	31	0..2.1	
+ccf2259c	48	fOffRoadTractionSliding	float		111/486	29	0..2.1	
+cdaff092	8	Name	string		329/329	131		
+cdaff092	16	d8cbe729	guid		329/329	1		
+cdaff092	24	7bd614f0	enum		329/329	2		
+cdaff092	32	b96faa79	array of struct		329/329	225		
+PlanePart	0	ca4ba271	string		442/442	24		
+PlanePart	4	4edeaf93	string		352/442	17		
+PlanePart	8	70a49508	bool		44/442	2		
+d14bd400	0	Axles	bitset		220/220	3		
+d14bd400	8	Fields	array of struct		220/220	95		
+d3218697	0	d5978d38	vec3v		4/131	4		
+d3218697	16	08b86141	array of string		131/131	12		
+d3218697	32	36e7da8d	array of string		17/131	9		
+d60b2cf7	8	WheelTyreData	array of struct		117/117	102		
+TrainHandlingData	8	35d26be0	float		4/4	2	0.008..0.18	
+TrainHandlingData	16	16dd0bf5	array of string		2/4	2		
+TrainHandlingData	32	9a0d4ea9	array of string		2/4	2		
+TrainHandlingData	48	3951932a	array of enum		0/4	1		
+e682d75e	8	c9558c24	float	0.1	1/1	1	0..0	
+e682d75e	12	frictionOverride	float	-1	1/1	1	0.7..0.7	
+e682d75e	16	localizationRatio	float	0.4	1/1	1	0.3..0.3	
+e6ce26ea	8	d3ae52cd	array of struct		174/174	122		
+eae53d4d	16	9eedc254.fa931a52	float	1	0/2	1	1..1	
+eae53d4d	20	9eedc254.1521ebec	float	1	1/2	2	1..1.1	
+eae53d4d	24	9eedc254.1a63d97b	float	1	0/2	1	1..1	
+eae53d4d	28	9eedc254.62aa0940	float	1	0/2	1	1..1	
+eae53d4d	32	9eedc254.ffa15c70	float		0/2	1	0..0	
+eae53d4d	36	9eedc254.f666dbc0	float		0/2	1	0..0	
+eae53d4d	40	9eedc254.94a12b0a	float		0/2	1	0..0	
+eae53d4d	44	9eedc254.8db0bba2	float		0/2	1	0..0	
+eae53d4d	56	9bc153eb.fa931a52	float	1	0/2	1	1..1	
+eae53d4d	60	9bc153eb.1521ebec	float	1	0/2	1	1..1	
+eae53d4d	64	9bc153eb.1a63d97b	float	1	0/2	1	1..1	
+eae53d4d	68	9bc153eb.62aa0940	float	1	0/2	1	1..1	
+eae53d4d	72	9bc153eb.ffa15c70	float		0/2	1	0..0	
+eae53d4d	76	9bc153eb.f666dbc0	float		0/2	1	0..0	
+eae53d4d	80	9bc153eb.94a12b0a	float		0/2	1	0..0	
+eae53d4d	84	9bc153eb.8db0bba2	float		0/2	1	0..0	
+WheelsHandlingData	8	fSteeringLock	float		296/336	92	0..1	
+WheelsHandlingData	12	fSteeringLockInv	float		0/336	1	0..0	
+WheelsHandlingData	16	ace520b0	float	30	0/336	1	30..30	
+WheelsHandlingData	20	42a57295	float	1	314/336	38	0.15..1	
+WheelsHandlingData	24	b5ae0094	float	-1	317/336	39	-1..1	
+WheelsHandlingData	28	9d79dcce	float	0.8	274/336	4	0.25..0.8	
+WheelsHandlingData	32	5e1e1ad9	float	-1	274/336	4	-1..0.8	
+WheelsHandlingData	36	2d12b2a9	float	360	271/336	2	135..360	
+WheelsHandlingData	40	b7d4f948	float	180	271/336	2	135..180	
+WheelsHandlingData	44	638462ae	float	1	4/336	4	0..1	
+WheelsHandlingData	48	d1e587f0	float	-1	309/336	39	-1..0.48	
+WheelsHandlingData	52	4931249c	float	-1	299/336	2	-1..0	
+WheelsHandlingData	56	5fff140c	float	1	6/336	2	0.6..1	
+WheelsHandlingData	60	a33c557c	float		298/336	2	0..1	
+WheelsHandlingData	64	fc27beea	float		299/336	2	0..1	
+WheelsHandlingData	68	e5e8c090	float	20	299/336	2	1..20	
+WheelsHandlingData	72	5e5479a9	float	30	299/336	2	30..80	
+WheelsHandlingData	76	c9e13880	float	0.1	296/336	2	0.1..0.2	
+WheelsHandlingData	80	03957dd4	float	0.85	0/336	1	0.85..0.85	
+WheelsHandlingData	84	32456443	float	0.025	28/336	2	0.025..0.0435	
+WheelsHandlingData	88	34ff3900	float	0.1	0/336	1	0.1..0.1	
+WheelsHandlingData	92	b30f6e26	float	0.005	0/336	1	0.005..0.005	
+WheelsHandlingData	96	fDriveBias	float		144/336	22	-1..1	
+WheelsHandlingData	100	fDriveBiasFront	float		0/336	1	0..0	
+WheelsHandlingData	104	fDriveBiasRear	float		0/336	1	0..0	
+WheelsHandlingData	108	e43aef0e.8a8bbb97	float		5/336	2	0..0.2	
+WheelsHandlingData	112	e43aef0e.0688baf8	float		117/336	8	0..0.75	
+WheelsHandlingData	116	e43aef0e.42b73db6	float		117/336	8	0..1	
+WheelsHandlingData	120	e43aef0e.e30880c6	float		126/336	2	0..1	
+WheelsHandlingData	124	e43aef0e.dcabf5c1	float		0/336	1	0..0	
+WheelsHandlingData	128	e43aef0e.d430cae1	bool		0/336	1		
+WheelsHandlingData	129	e43aef0e.d8f49a37	bool		0/336	1		
+WheelsHandlingData	130	e43aef0e.d97e9159	bool		0/336	1		
+WheelsHandlingData	132	93f0d90a.8a8bbb97	float		4/336	3	0..0.2	
+WheelsHandlingData	136	93f0d90a.0688baf8	float		209/336	9	0..0.7	
+WheelsHandlingData	140	93f0d90a.42b73db6	float		209/336	7	0..1	
+WheelsHandlingData	144	93f0d90a.e30880c6	float		218/336	2	0..1	
+WheelsHandlingData	148	93f0d90a.dcabf5c1	float		0/336	1	0..0	
+WheelsHandlingData	152	93f0d90a.d430cae1	bool		14/336	2		
+WheelsHandlingData	153	93f0d90a.d8f49a37	bool		0/336	1		
+WheelsHandlingData	154	93f0d90a.d97e9159	bool		0/336	1		
+WheelsHandlingData	156	dd53a106.8a8bbb97	float		1/336	2	0..0.1	
+WheelsHandlingData	160	dd53a106.0688baf8	float		0/336	1	0..0	
+WheelsHandlingData	164	dd53a106.42b73db6	float		0/336	1	0..0	
+WheelsHandlingData	168	dd53a106.e30880c6	float		0/336	1	0..0	
+WheelsHandlingData	172	dd53a106.dcabf5c1	float		0/336	1	0..0	
+WheelsHandlingData	176	dd53a106.d430cae1	bool		88/336	2		
+WheelsHandlingData	177	dd53a106.d8f49a37	bool		0/336	1		
+WheelsHandlingData	178	dd53a106.d97e9159	bool		0/336	1		
+WheelsHandlingData	180	fBrakeForce	float		297/336	93	0..5	
+WheelsHandlingData	184	fBrakeBias	float		277/336	84	0..1	
+WheelsHandlingData	188	74354ad0	float		2/336	3	0..0.62	
+WheelsHandlingData	192	833d631f	float	0.2	1/336	2	0.2..0.4	
+WheelsHandlingData	196	1ff038ec	float	0.9	1/336	2	0.8..0.9	
+WheelsHandlingData	200	12420318	float		2/336	3	0..90.5	
+WheelsHandlingData	204	fHandBrakeForce	float		289/336	70	0..1.95	
+WheelsHandlingData	208	c3355261	float	-1	42/336	4	-1..1	
+WheelsHandlingData	212	0fbfadfe	float		8/336	2	0..1	
+WheelsHandlingData	216	6c3f0dc8	float	1	260/336	52	0..1.5	
+WheelsHandlingData	220	2c3d3ae9	float	0.5	85/336	24	0..0.9	
+WheelsHandlingData	224	124df1d8	float	0.08	311/336	8	0.035..0.3	
+WheelsHandlingData	228	34d93951	float	0.08	311/336	9	0.025..0.15	
+WheelsHandlingData	232	903b3cfb	float	4	294/336	3	1..4	
+WheelsHandlingData	236	ca4b5b08	float	15	294/336	3	3..15	
+WheelsHandlingData	240	e1790da6	float	25	294/336	4	5..25	
+WheelsHandlingData	244	a2da0875	float	0.15	311/336	2	0.15..10	
+WheelsHandlingData	248	4edbe517	float	0.01	1/336	2	0..0.01	
+WheelsHandlingData	252	80bf2500	bool		9/336	2		
+WheelsHandlingData	256	fTractionBias	float	0.5	255/336	112	0.33..0.8	
+WheelsHandlingData	260	73555ca1	float		32/336	11	0..1	
+WheelsHandlingData	264	fLowSpeedTractionLossMult	float		248/336	80	0..3	
+WheelsHandlingData	268	b5b7e078	float	1	299/336	3	1..8	
+WheelsHandlingData	272	149d9a09	float	1	0/336	1	1..1	
+WheelsHandlingData	276	241b25de	float		114/336	9	0..1	
+WheelsHandlingData	280	2fcd2e01	float	5	299/336	2	0.8..5	
+WheelsHandlingData	284	77010666	float	5	299/336	3	0.9..5	
+WheelsHandlingData	288	c351b5a2	float	0.15	303/336	8	0..0.16	
+WheelsHandlingData	292	c7c2731a	float	0.5	300/336	13	0..0.7	
+WheelsHandlingData	296	3329f87c	float		38/336	2	0..2.75	
+WheelsHandlingData	300	0dda8933	float	1	281/336	2	0..1	
+WheelsHandlingData	304	145e2104	float	1	0/336	1	1..1	
+WheelsHandlingData	308	2591dfca	float	1	9/336	2	0.1..1	
+WheelsHandlingData	312	ee8c16a8	float	1	9/336	2	1..3	
+WheelsHandlingData	316	1f3c880c	float	0.5	1/336	2	0.5..0.75	
+WheelsHandlingData	320	c63799a3	float	0.38	3/336	2	0.1..0.38	
+WheelsHandlingData	324	4d6e4419	float	0.3	0/336	1	0.3..0.3	
+WheelsHandlingData	328	8f50878d	float	0.3	1/336	2	0.3..0.75	
+WheelsHandlingData	332	6e0946e9	float	70	0/336	1	70..70	
+WheelsHandlingData	336	6de4e3b7	float	0.55	1/336	2	0.55..0.75	
+WheelsHandlingData	340	aac9c80c	float	0.38	3/336	2	0.1..0.38	
+WheelsHandlingData	344	9b535b36	float	0.3	0/336	1	0.3..0.3	
+WheelsHandlingData	348	ec183dba	float	0.3	1/336	2	0.3..0.75	
+WheelsHandlingData	352	436f4d17	float	70	0/336	1	70..70	
+WheelsHandlingData	356	6425a0d0	float	1	38/336	3	0.75..1	
+WheelsHandlingData	360	1ab65c3f	float	3	0/336	1	3..3	
+WheelsHandlingData	364	1c0a9083	float	1	0/336	1	1..1	
+WheelsHandlingData	368	b82a844a	float	1	0/336	1	1..1	
+WheelsHandlingData	372	30e38559	float	1	256/336	2	1..2	
+WheelsHandlingData	376	7c3a14e9	float	4.5	7/336	3	0.0188..4.5	
+WheelsHandlingData	380	541f1506	float	7.2	7/336	4	1.58..11	
+WheelsHandlingData	384	35baea56	float	0.25	39/336	2	0..0.25	
+WheelsHandlingData	388	287edb26	float	0.07	39/336	2	0.07..0.1	
+WheelsHandlingData	392	39a50fe0	float	30	276/336	27	3..440	
+WheelsHandlingData	396	fWheelOffset	float		0/336	1	0..0	
+WheelsHandlingData	400	e7906bf3	float		0/336	1	0..0	
+WheelsHandlingData	404	fRearToeScale	float		0/336	1	0..0	
+WheelsHandlingData	408	496902d0	float		0/336	1	0..0	
+WheelsHandlingData	412	fFrontToe	float		0/336	1	0..0	
+WheelsHandlingData	416	fRearToe	float		256/336	2	0..0.001	
+WheelsHandlingData	420	730669f6	float	1	0/336	1	1..1	
+WheelsHandlingData	424	969faf0d	float	1	0/336	1	1..1	
+WheelsHandlingData	428	12caeffa	float	1	0/336	1	1..1	
+WheelsHandlingData	432	bba0d1a5	bool		0/336	1		
+WheelsHandlingData	436	2fdfe818	float		2/336	3	-11.3526..0	
+WheelsHandlingData	440	3355ed14	map of string		336/336	1		
+WheelsHandlingData	456	7c2b3c5e.7d52f71a	array of string		334/336	2		
+WheelsHandlingData	472	7c2b3c5e.c3fca99d	string		334/336	2		
+WheelsHandlingData	476	7c2b3c5e.dbb07d19	string		334/336	2		
+WheelsHandlingData	480	7c2b3c5e.32eded91	string		334/336	2		
+WheelsHandlingData	484	7c2b3c5e.d50c19aa	string		334/336	2		
+WheelsHandlingData	488	7c2b3c5e.df466fba	string		334/336	2		
+WheelsHandlingData	492	7c2b3c5e.cd208b89	string		334/336	2		
+WheelsHandlingData	496	7c2b3c5e.5de87e41	string		334/336	2		
+WheelsHandlingData	500	7c2b3c5e.b3fb8ad1	string		334/336	2		
+WheelsHandlingData	504	WheelTyreData	array of struct		292/336	245		
+WheelsHandlingData	520	4b621302	bitset		330/336	25		
+FlyingHandlingData	8	PlaneParts.f5b9f3ef	float	-1	22/33	8	-1..15000	
+FlyingHandlingData	12	PlaneParts.2b14101d	float	-1	22/33	7	-1..20000	
+FlyingHandlingData	16	PlaneParts.6e00e352	float	-1	21/33	7	-1..15000	
+FlyingHandlingData	20	PlaneParts.d10b7701	float		0/33	1	0..0	
+FlyingHandlingData	24	PlaneParts.Ailerons	array of struct		22/33	2		
+FlyingHandlingData	40	PlaneParts.Elevators	array of struct		22/33	2		
+FlyingHandlingData	56	PlaneParts.Rudders	array of struct		22/33	2		
+FlyingHandlingData	72	PlaneParts.SpeedBrakes	array of struct		22/33	2		
+FlyingHandlingData	88	PlaneParts.Flaps	array of struct		22/33	2		
+FlyingHandlingData	104	PlaneParts.Wings	array of struct		22/33	2		
+FlyingHandlingData	120	PlaneParts.650bf17e	array of struct		22/33	3		
+FlyingHandlingData	136	PlaneParts.e4c669de.ca4ba271	string		22/33	2		
+FlyingHandlingData	140	PlaneParts.e4c669de.4edeaf93	string		0/33	1		
+FlyingHandlingData	144	PlaneParts.e4c669de.70a49508	bool		0/33	1		
+FlyingHandlingData	152	FoldingParts	array of struct		0/33	1		
+FlyingHandlingData	168	BendingParts	array of struct		22/33	2		
+FlyingHandlingData	184	4b621302	bitset		12/33	2		
+FlyingHandlingData	192	db9dc63a.fada0c06	float		22/33	14	0..2.248	
+FlyingHandlingData	196	db9dc63a.171bb8da	float		21/33	12	0..0.0002	
+FlyingHandlingData	200	db9dc63a.04c73d97	float	1	0/33	1	1..1	
+FlyingHandlingData	204	db9dc63a.b168be56	float		0/33	1	0..0	
+FlyingHandlingData	208	db9dc63a.3c242a84	float		21/33	3	-0.0002..0	
+FlyingHandlingData	212	db9dc63a.ef60980d	float		21/33	3	0..0.002	
+FlyingHandlingData	216	db9dc63a.5e51e778	float		22/33	2	0..0.013	
+FlyingHandlingData	220	db9dc63a.fRollMult	float		21/33	4	0..0.0255	
+FlyingHandlingData	224	db9dc63a.0a493abd	float		21/33	2	0..0.0004	
+FlyingHandlingData	228	db9dc63a.9c2809cd	float		21/33	4	0..0.0015	
+FlyingHandlingData	232	db9dc63a.8a771501	float		21/33	4	0..0.0014	
+FlyingHandlingData	236	db9dc63a.4083ccf1	float		22/33	4	0..0.00025	
+FlyingHandlingData	240	db9dc63a.75f852ee	float		22/33	5	0..10	
+FlyingHandlingData	244	db9dc63a.1dcc598e	float		22/33	5	0..10	
+FlyingHandlingData	248	db9dc63a.17f5fd16	float		28/33	5	0..0.1	
+FlyingHandlingData	252	db9dc63a.a5e64e6e	float		33/33	3	0.95..1	
+FlyingHandlingData	256	db9dc63a.d95566b6	float		32/33	8	0..0.5	
+FlyingHandlingData	260	db9dc63a.fTurbulenceMult	float	1	3/33	4	0.5..10	
+FlyingHandlingData	264	db9dc63a.a59eb6d9	float		33/33	11	0.002..0.075	
+FlyingHandlingData	272	db9dc63a.8c62960a	vec3v		33/33	7		
+FlyingHandlingData	288	db9dc63a.7fd5e37a	vec3v		33/33	7		
+FlyingHandlingData	304	db9dc63a.2ef9ac48	float		22/33	2	0..0.1	
+FlyingHandlingData	308	db9dc63a.a8506edd	float		22/33	2	0..3	
+FlyingHandlingData	312	db9dc63a.e75282a2	float		22/33	2	0..6	
+FlyingHandlingData	316	db9dc63a.7846d27d	float	0.5	12/33	6	0.3..2.3	
+FlyingHandlingData	320	db9dc63a.bd920241	float	4	11/33	5	4..60	
+FlyingHandlingData	324	db9dc63a.c181ab46	float	0.2	12/33	2	0.2..1.8	
+FlyingHandlingData	328	db9dc63a.9c0d3988	array of string		11/33	3		
+FlyingHandlingData	344	db9dc63a.9df9f15f	float	0.3	11/33	2	0.3..0.9	
+fafc3de9	0	0c71d325	enum		14/14	4		
+fafc3de9	4	03045eb0	float	1	14/14	6	0.7..10	
+fafc3de9	8	scanRadius	float		0/14	1	0..0	
+fafc3de9	12	attachRadius	float	1	8/14	5	0.55..3	
+fafc3de9	16	e3b2fa3b	float	2.5	14/14	2	1..5	
+fafc3de9	20	allowCollision	bool		14/14	1		
+fafc3de9	21	4daa5ffc	bool	1	1/14	2		
+fafc3de9	32	6f2cb9c0	vec3v		14/14	5		
+fafc3de9	48	b445e652	vec3v		14/14	6		
+fafc3de9	64	e3e97f97	float		0/14	1	0..0	
+fafc3de9	68	40d9fd1a	float	1	4/14	4	0.12..1	
+fafc3de9	72	647eb5be	float		14/14	4	0.2..1	
+fafc3de9	76	957b329e	float	1	13/14	5	0..2.5	
+fbb11574	8	eaa10611	map of enum		1/1	1		
+CVehicleLayoutInfo	8	Name	string		147/147	147		
+CVehicleLayoutInfo	16	Seats	array of struct		140/147	135		
+CVehicleLayoutInfo	32	EntryPoints	array of struct		146/147	142		
+CVehicleLayoutInfo	48	8576d8ad	map of string		147/147	1		
+CVehicleLayoutInfo	72	LayoutFlags	bitset		97/147	38		
+CVehicleLayoutInfo	80	b27bc8ee	string		147/147	18		
+CVehicleLayoutInfo	84	b59eacab	string		0/147	1		
+CVehicleLayoutInfo	88	4e754293	string		55/147	20		
+CVehicleLayoutInfo	92	06c9a3ea	string		4/147	5		
+CVehicleLayoutInfo	96	d7c89c5c	string		52/147	9		
+CVehicleLayoutInfo	100	73f7a55a	float	1	9/147	3	1..2.5	
+CVehicleLayoutInfo	112	aebfb7bc	vec3v		15/147	14		
+CVehicleLayoutInfo	128	Features.FeatureMap	map of string		147/147	1		
+CVehicleSeatInfo	8	Name	string		319/319	319		
+CVehicleSeatInfo	16	SeatBoneName	string		298/319	57		
+CVehicleSeatInfo	20	SeatRootBoneName	string		5/319	4		
+CVehicleSeatInfo	24	DoorBoneName	string		145/319	6		
+CVehicleSeatInfo	28	96c43f6e	string		268/319	42		
+CVehicleSeatInfo	32	52cf38c9	array of string		0/319	1		
+CVehicleSeatInfo	48	SeatFlags	bitset		294/319	42		
+CVehicleSeatInfo	56	11c04604.BlockAll	bool		30/319	2		
+CVehicleSeatInfo	57	11c04604.4e17d1e9	bool		0/319	1		
+CVehicleSeatInfo	58	11c04604.d8af91e7	bool		0/319	1		
+CVehicleSeatInfo	59	11c04604.86bdd348	bool		0/319	1		
+CVehicleSeatInfo	60	11c04604.92e8d0d9	bool		0/319	1		
+CVehicleSeatInfo	64	11c04604.Allowed.4d48411d	array of string		3/319	2		
+CVehicleSeatInfo	80	11c04604.Allowed.Exceptions	array of string		0/319	1		
+CVehicleSeatInfo	96	11c04604.Allowed.6f0ec177	array of string		0/319	1		
+CVehicleSeatInfo	112	11c04604.Blocked.4d48411d	array of string		0/319	1		
+CVehicleSeatInfo	128	11c04604.Blocked.Exceptions	array of string		0/319	1		
+CVehicleSeatInfo	144	11c04604.Blocked.6f0ec177	array of string		0/319	1		
+CVehicleSeatInfo	160	11c04604.347b5ea3	float	-1	0/319	1	-1..-1	
+CVehicleSeatInfo	168	11c04604.e966f0ae	struct		12/319	4		
+CVehicleSeatInfo	176	68a4174f	struct		0/319	1		
+CVehicleSeatInfo	184	92e4233d	enum		319/319	3		
+CVehicleSeatInfo	192	a9f738ce	array of string		28/319	27		
+CVehicleSeatAnimInfo	8	Name	string		411/411	411		
+CVehicleSeatAnimInfo	16	ArcheType	string		411/411	314		
+CVehicleSeatAnimInfo	20	MeleeDataHash	string		110/411	10		
+CVehicleSeatAnimInfo	24	LowLODIdleAnim	string		403/411	171		
+CVehicleSeatAnimInfo	28	SeatAnimFlags	bitset		337/411	83		
+CVehicleSeatAnimInfo	36	adad963c	float	0.1	63/411	4	0.03..0.1	
+CVehicleSeatAnimInfo	40	66e927b8	string		100/411	20		
+CVehicleSeatAnimInfo	44	d57c75f7	enum		411/411	2		
+CVehicleSeatAnimInfo	48	a6e59cb7	vec3v		24/411	25		
+CVehicleSeatAnimInfo	64	976aa8bf	float		15/411	6	-1.5708..3.14159	
+CVehicleSeatAnimInfo	80	c7445020	vec3v		74/411	68		
+CVehicleSeatAnimInfo	96	4065b891	float		36/411	13	-3.142..3.1416	
+CVehicleSeatAnimInfo	112	d04cd986	vec4v		56/411	11		
+CVehicleSeatAnimInfo	128	ab321a59	string		0/411	1		
+CVehicleSeatAnimInfo	132	42ab2685	string		50/411	4		
+CVehicleSeatAnimInfo	136	WindowId	enum		411/411	2		
+CVehicleSeatAnimInfo	144	6aad3320	map of string		411/411	1		
+CVehicleSeatAnimInfo	168	Features.FeatureMap	map of string		411/411	1		
+CVehicleEntryPointInfo	8	Name	string		689/689	689		
+CVehicleEntryPointInfo	16	DoorBoneName	string		247/689	13		
+CVehicleEntryPointInfo	20	SecondDoorBoneName	string		53/689	14		
+CVehicleEntryPointInfo	24	DoorHandleBoneName	string		163/689	9		
+CVehicleEntryPointInfo	28	e8533e39	string		13/689	3		
+CVehicleEntryPointInfo	32	WindowId	enum		689/689	6		
+CVehicleEntryPointInfo	36	VehicleSide	enum		689/689	4		
+CVehicleEntryPointInfo	40	50b496a7	string		6/689	7		
+CVehicleEntryPointInfo	44	22abacb0	string		334/689	198		
+CVehicleEntryPointInfo	48	4b621302	bitset		218/689	23		
+CVehicleEntryPointInfo	52	EntryType	enum		689/689	11		
+CVehicleEntryPointInfo	56	bf0cfde5	array of string		30/689	19		
+CVehicleEntryPointInfo	72	a9f738ce	array of string		31/689	10		
+CVehicleEntryPointAnimInfo	8	Name	string		757/757	757		
+CVehicleEntryPointAnimInfo	16	373d0c49	string		64/757	35		
+CVehicleEntryPointAnimInfo	32	EntryTranslation	vec3v		662/757	546		
+CVehicleEntryPointAnimInfo	48	EntryHeadingChange	float		586/757	31	-3.14..3.14	
+CVehicleEntryPointAnimInfo	52	0747df78	float	-1	14/757	4	-1..3	
+CVehicleEntryPointAnimInfo	56	f6e2b6b2	float	-1	0/757	1	-1..-1	
+CVehicleEntryPointAnimInfo	60	64c8b910	float		36/757	15	0..7.7	
+CVehicleEntryPointAnimInfo	64	OpenDoorHeadingChange	float		0/757	1	0..0	
+CVehicleEntryPointAnimInfo	68	8f5f8e5d	float		12/757	4	0..2	
+CVehicleEntryPointAnimInfo	72	OpenDoorTranslation	vec2f		75/757	37		
+CVehicleEntryPointAnimInfo	80	JackingTranslation	vec2f		5/757	5		
+CVehicleEntryPointAnimInfo	88	EntryPointFlags	bitset		579/757	50		
+CVehicleEntryPointAnimInfo	112	6579c805	vec3v		0/757	1		
+CVehicleEntryPointAnimInfo	128	febf48d1	vec3v		0/757	1		
+CVehicleEntryPointAnimInfo	144	a3597236	array of string		0/757	1		
+CVehicleEntryPointAnimInfo	160	cc00d189	struct		141/757	2		
+CVehicleEntryPointAnimInfo	168	ea613f80	string		433/757	19		
+CVehicleEntryPointAnimInfo	176	Features.FeatureMap	map of string		757/757	1		
+CVehicleExtraPointsInfo	8	Name	string		237/237	237		
+CVehicleExtraPointsInfo	16	4b621302	bitset		4/237	2		
+CVehicleExtraPointsInfo	24	ExtraVehiclePoints	array of struct		232/237	206		

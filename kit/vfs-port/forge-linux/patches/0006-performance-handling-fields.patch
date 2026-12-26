@@ -1,0 +1,123 @@
+diff --git a/compiler/handling_catalog.py b/compiler/handling_catalog.py
+index 2a7b461..565a71c 100644
+--- a/compiler/handling_catalog.py
++++ b/compiler/handling_catalog.py
+@@ -62,7 +62,16 @@ FIELDS = {
+     "fMass": (65,8,1660,1200,2100),
+     "fBrakeForce": (86,180,0.375,0.1875,0.75),
+     "fSteeringLock": (86,8,0.725,0.35,0.725),
++    # Layout from the LSCH field table (tag, type and offset match). Bounds
++    # stay inside the stock range for 1.0.2.1 road cars; effects unverified.
++    "fEngineTorqueMultiplier": (93,32,453,300,650),
++    "fGearboxMaxSpeed": (111,156,60,50,90),
++    "fMaxDownforceScale": (112,24,0.85,0.4,1.0),
++    # Per tyre record (block 8, stride 52), reached through 86 +504.
++    "fRoadTractionPeak": (8,36,1.49,1.2,2.7),
++    "fRoadTractionSliding": (8,40,1.2,1.0,2.2),
+ }
++TYRE = 52
+ 
+ 
+ def validate(values,private):
+@@ -74,9 +83,18 @@ def validate(values,private):
+         low,high=FIELDS[field][-2:]
+         if not low<=value<=high:
+             raise ValueError(f"{field} must be between {low} and {high}")
++    peak=values.get("fRoadTractionPeak",FIELDS["fRoadTractionPeak"][2])
++    if values.get("fRoadTractionSliding",0)>peak:
++        raise ValueError("fRoadTractionSliding must not exceed fRoadTractionPeak")
+     return values
+ 
+ 
++def patch(block,start,offset,default,value,field):
++    if block[start+offset:start+offset+4]!=struct.pack("<f",default):
++        raise ValueError("Unexpected template coefficient for "+field)
++    struct.pack_into("<f",block,start+offset,value)
++
++
+ def extend(stock,names,overrides=None,*,donors=None):
+     names=tuple(names)
+     overrides=overrides or {}
+@@ -136,12 +154,25 @@ def extend(stock,names,overrides=None,*,donors=None):
+                             if pool[axle_start+offset:axle_start+offset+4]!=struct.pack("<f",default):
+                                 raise ValueError("Unexpected axle default for "+field)
+                             struct.pack_into("<f",pool,axle_start+offset,value)
++            tyres={f:v for f,v in values.items() if FIELDS[f][0]==8}
++            if index==86 and tyres:
++                ref,count,capacity=struct.unpack_from("<QHH",block,start+504)
++                pool=blocks[8]
++                src=ref>>20
++                if ((ref&0xfffff,count,capacity)!=(8,2,2) or src%TYRE or
++                        len(pool)%TYRE or src+count*TYRE>len(pool)):
++                    raise ValueError("Invalid tyre array")
++                dest=len(pool)
++                pool.extend(pool[src:src+count*TYRE])
++                struct.pack_into("<Q",block,start+504,8|(dest<<20))
++                for tyre in range(dest,dest+count*TYRE,TYRE):
++                    for field,value in tyres.items():
++                        _,offset,default,_,_=FIELDS[field]
++                        patch(pool,tyre,offset,default,value,field)
+             for field,value in values.items():
+                 target,offset,default,_,_=FIELDS[field]
+                 if index==target:
+-                    if block[start+offset:start+offset+4]!=struct.pack("<f",default):
+-                        raise ValueError("Unexpected template coefficient for "+field)
+-                    struct.pack_into("<f",block,start+offset,value)
++                    patch(block,start,offset,default,value,field)
+         if set(x&0xfffff for x in struct.unpack_from("<8Q",refs,len(refs)-64))!=set(STRIDES):
+             raise ValueError("Incomplete handling child set")
+         table.extend(struct.pack('<Q',79|(len(profiles)<<20)))
+diff --git a/tests/test_handling_catalog.py b/tests/test_handling_catalog.py
+index 395526f..96ee45e 100644
+--- a/tests/test_handling_catalog.py
++++ b/tests/test_handling_catalog.py
+@@ -34,6 +34,49 @@ class HandlingCatalog(unittest.TestCase):
+                 with self.assertRaisesRegex(ValueError,"preset mismatch"):
+                     validate_presets(bad,name)
+ 
++    def test_tyre_grip_order(self):
++        h.validate({"fRoadTractionPeak":2.6,"fRoadTractionSliding":2.1},True)
++        with self.assertRaisesRegex(ValueError,"must not exceed"):
++            h.validate({"fRoadTractionPeak":1.3,"fRoadTractionSliding":1.5},True)
++        with self.assertRaisesRegex(ValueError,"must not exceed"):
++            h.validate({"fRoadTractionSliding":1.6},True)
++
++    def test_local_performance_fields(self):
++        if not os.environ.get("FORGE_TEST_DATA_ARCHIVE"):
++            self.skipTest("set FORGE_TEST_DATA_ARCHIVE to an authorized data.rpf")
++        stock=h.original(Path(os.environ["FORGE_TEST_DATA_ARCHIVE"]).resolve(strict=True))
++        original=h.split(stock)
++        values={"fEngineTorqueMultiplier":480,"fGearboxMaxSpeed":76,"fMaxDownforceScale":1.0,
++                "fRoadTractionPeak":2.6,"fRoadTractionSliding":2.1}
++        result=h.split(h.extend(stock,["test_fast","test_plain"],{"test_fast":values}))
++        for index in (7,8,79,*h.STRIDES):
++            self.assertTrue(result[index].startswith(original[index]))
++        self.assertEqual(len(result[8]),len(original[8])+2*h.TYRE)
++        def read(blocks,name):
++            keys=[struct.unpack_from("<I",blocks[79],i*72+8)[0] for i in range(len(blocks[79])//72)]
++            ptr=struct.unpack_from("<Q",blocks[79],keys.index(h.hash32(name))*72+24)[0]
++            out={}
++            for ref in struct.unpack_from("<8Q",blocks[7],ptr>>20):
++                block,start=ref&0xfffff,ref>>20
++                for field,(target,offset,*_ ) in h.FIELDS.items():
++                    if target==block:
++                        out[field]=struct.unpack_from("<f",blocks[block],start+offset)[0]
++                if block==86:
++                    tyre,count,_=struct.unpack_from("<QHH",blocks[86],start+504)
++                    out["tyre_start"]=tyre>>20
++                    for k in range(count):
++                        at=(tyre>>20)+k*h.TYRE
++                        for field in ("fRoadTractionPeak","fRoadTractionSliding"):
++                            out.setdefault(field,set()).add(round(struct.unpack_from("<f",blocks[8],at+h.FIELDS[field][1])[0],4))
++            return out
++        fast,plain,stock_phoenix=read(result,"test_fast"),read(result,"test_plain"),read(original,"phoenix")
++        self.assertEqual(read(result,"phoenix"),stock_phoenix)
++        self.assertEqual(plain,stock_phoenix)
++        self.assertEqual(fast["tyre_start"],len(original[8]))
++        for field,value in values.items():
++            got=fast[field]
++            self.assertEqual(got,{value}) if isinstance(got,set) else self.assertAlmostEqual(got,value,places=5)
++
+     def test_wrong_version(self):
+         with self.assertRaises(ValueError):
+             h.extend(b"unsupported", ["test_car"])

@@ -1,0 +1,11 @@
+# Pictures that may be published: SHA-256 and what it shows. Our own Phoenix GT, drawn by our scripts or Blender. No picture of the game.
+9dca5322378179e42b6d0570f378f2da672fbcd9432b3bbbe896de27804c6481  art/blender-preview.png
+718744309748d78efd0ab965e11871273220faad5f0d77117847b7a59e3d8da1  art/club.png
+529881853d2ddfca0d61f44b696df031fffaf5c80bbd7f6a0df3e0b838cd22a2  art/cockpit.png
+21279132879dca9eab1cd647ce43cdf3a50aa003c779466536279cc507ee8f2c  art/factory.png
+833d52ce9878ec550c5fe459edc41132cad58f4457da3a066237243a991cd111  art/graphite.png
+7b8233a8b16d50a99abeee4ba68ba1272eb8b83426a3e41e01f77248e1d3dc1a  art/inspection.png
+75ccdfa24389fdcbc70c186ea6881a7c07ca19cc00888754762a6a74e7ad94cd  art/trunk.png
+73196da2f7e503221b1f70b45f7476cf9378e849a2167d7dd77db32237903c5c  showroom/palmshift.png
+00975b4d7f6903e00539e68b1c06e61655e8b797ef5cdae0c7eb6ea4b2425bae  showroom/pandamart.png
+932a76a462281ae108b2022c373c5dd2fc2a6d9d5acbd46d6545e7f42cfa18a0  showroom/pandamart.webp

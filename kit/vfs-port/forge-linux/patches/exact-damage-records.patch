@@ -1,0 +1,520 @@
+diff --git a/compiler/complex_drawable.py b/compiler/complex_drawable.py
+index 0c2a45e..2742b70 100644
+--- a/compiler/complex_drawable.py
++++ b/compiler/complex_drawable.py
+@@ -222,10 +222,14 @@ def parts(doc,data,config,reference,grid,lamps=None,led_slots=None,*,panel_secti
+ 
+ 
+ class DrawableWriter:
++    channels={}
++    exact=None  # ExactRecords of the level being written, for donors with a crash lattice
++
+     def __init__(self,f,slot_base,*,section=0):
+         self.f=f;self.slot_base=slot_base
+         self.deformation=None
+         self.joint_deformation={}
++        self.deformation_misses={}
+         self.digests=set()
+         self.level=f.ptr(f.draw+80)
+         self.model=f.ptr(f.ptr(self.level))
+@@ -262,7 +266,9 @@ class DrawableWriter:
+             tangent.extend(struct.pack("<I",tangent_word(frame)))
+         joint_width=max(self.channels[8][1],2 if bone>255 else 1)
+         payload={2:normal,11:tangent,8:bone.to_bytes(joint_width,"little")*count}
+-        if bone in self.joint_deformation:
++        if self.exact is not None:
++            payload[17]=self.exact.transfer(bone,pts)
++        elif bone in self.joint_deformation:
+             from donor_deformation import transfer
+             payload[17]=transfer(self.joint_deformation,bone,pts)
+         elif self.deformation is not None:
+@@ -358,6 +364,15 @@ class DrawableWriter:
+         preserve=config.get("retain_donor_windows",False)
+         if donor=="deviant" and not preserve:
+             raise ValueError("Deviant requires retained donor glass")
++        cage,cover=None,{}
++        # Retained donor sections keep their stock records, and the preflight compares ours with those.
++        if self.channels.get(17,())[:3]==(33,8,0x42) and not preserve:
++            from donor_deformation import ExactRecords, donor_cage, panel_points
++            cage=donor_cage(donor)
++            if cage and config.get("panels"):
++                cover=panel_points(doc,data,config,reference)
++                for joint,points in cover.items():
++                    cage.cover(joint,points)
+         if config.get("panels"):
+             from panels import alignment, JOINTS, mapping, read_groups
+             joints=mapping(skeleton,read_groups(f,skeleton),donor)
+@@ -365,9 +380,12 @@ class DrawableWriter:
+                 from door_hinges import LIDS, frames, retarget
+                 targets=frames(config,scene_instances(doc,config,reference,placement_only=True))
+                 retarget(f,skeleton,joints,targets,
+-                         {role:spec["angle"] for role,spec in config["door_hinges"].items() if "angle" in spec},donor)
++                         {role:spec["angle"] for role,spec in config["door_hinges"].items() if "angle" in spec},donor,cover)
+                 for role,frame in targets.items():
+                     joints[JOINTS[role]].update(pivot=frame[3,:3],turned=role in LIDS and frame[0,0]<0)
++            elif cover:
++                from damage_lattice import settle
++                settle(f,skeleton,cover=cover)
+         bones={b["name"]:b["index"] for b in reference["drawable"]["skeleton"]}
+         windows=read_windows(f.v)
+         if preserve or config.get("panels"):
+@@ -393,6 +411,7 @@ class DrawableWriter:
+                 # bind_windows may split glass onto its own joints. Only replace
+                 # the chassis and selected panel records on this path.
+                 self.joint_deformation = {}
++                self.exact = ExactRecords(cage,f,lod,skeleton) if cage else None
+                 if config.get("panels") and not preserve:
+                     self.joint_deformation = bindings(f, lod, donor, skeleton, panel_roles=config["panels"])
+                 if steering is not None and "steeringwheel" in bones and 17 in self.channels:
+@@ -406,6 +425,9 @@ class DrawableWriter:
+                     encoded.extend(extra[lod])
+                 else:
+                     encoded,slots=bind_windows(items,f,self.slot_base,bones,windows,encode if lod==0 else self.encode_section,donor)
++                if self.exact is not None:
++                    for joint,rows in self.exact.misses.items():
++                        self.deformation_misses.setdefault(joint,[]).extend(rows)
+                 level,lo,hi,bounds=self.level_data(encoded,include_root=preserve)
+                 sections={}
+                 if config.get("panels"):
+diff --git a/compiler/damage_lattice.py b/compiler/damage_lattice.py
+index 4fa70ae..a11be37 100644
+--- a/compiler/damage_lattice.py
++++ b/compiler/damage_lattice.py
+@@ -77,6 +77,83 @@ class Lattice:
+                 break
+         return best
+ 
++    def locate_many(self, body, points):
++        """`locate` for many points at once: records (N, 4) and distances (N,)."""
++        points = np.asarray(points, dtype=float).reshape(-1, 3)
++        unique, inverse = np.unique(points.round(6), axis=0, return_inverse=True)
++        first, count = self.owners[body][5], self.owners[body][4]
++        corners = self.nodes[self.cells[first:first+count]].astype(float)
++        records, misses = np.zeros((len(unique), 4), "<u2"), np.full(len(unique), np.inf)
++        for at in range(0, len(unique), 20000):
++            batch = slice(at, at+20000)
++            here = unique[batch]
++            low, high = corners.min(1), corners.max(1)
++            # A place in a cell is inside its box, so a cell whose box is farther than the best cannot win.
++            away = np.linalg.norm(np.maximum(0, np.maximum(low-here[:, None], here[:, None]-high)), axis=2)
++            order = np.argsort(away, axis=1, kind="stable")
++            for rank in range(count):
++                cell = order[:, rank]
++                todo = np.flatnonzero((away[np.arange(len(here)), cell] < misses[batch]-1e-5) & (misses[batch] >= 5e-5))
++                if not len(todo):
++                    continue
++                t = self._inside(corners[cell[todo]], here[todo])
++                found = np.c_[cell[todo]+first, np.rint(t*65535)].astype("<u2")
++                weight = np.where(CORNERS, found[:, None, 1:]/65535, 1-found[:, None, 1:]/65535).prod(2)
++                miss = np.linalg.norm((weight[:, :, None]*corners[cell[todo]]).sum(1)-here[todo], axis=1)
++                better = miss < misses[at+todo]-1e-5
++                records[at+todo[better]], misses[at+todo[better]] = found[better], miss[better]
++        return records[inverse.ravel()], misses[inverse.ravel()]
++
++    @staticmethod
++    def _inside(corners, points):
++        """Fractions of each point in its own cell, kept inside the cell (as in `locate`)."""
++        t = np.full((len(points), 3), .5)
++        sign = np.where(CORNERS, 1., -1.)
++        for _ in range(25):
++            part = np.where(CORNERS, t[:, None], 1-t[:, None])
++            error = points-(part.prod(2)[:, :, None]*corners).sum(1)
++            slope = np.stack([((sign[:, k]*np.delete(part, k, axis=2).prod(2))[:, :, None]*corners).sum(1) for k in range(3)], 1)
++            normal = slope@slope.transpose(0, 2, 1)+1e-9*np.eye(3)
++            step = np.clip(t+np.linalg.solve(normal, (slope@error[:, :, None]))[:, :, 0], 0, 1)
++            if np.abs(step-t).max() < 1e-7:
++                return step
++            t = step
++        return t
++
++    def cover(self, joint, points, margin=.05):
++        """Grow a panel's cages until they hold these points. What hung in them stays inside."""
++        points = np.asarray(points, dtype=float).reshape(-1, 3)
++        for body in self.owners[1:]:
++            if body[6] != joint:
++                continue
++            rows = slice(body[3], body[3]+body[2])
++            nodes = self.nodes[rows].astype(float)
++            cells = self.cells[body[5]:body[5]+body[4]].astype(int)-body[3]
++            low, high = nodes.min(0), nodes.max(0)
++            # Panel cages are one sheet of cells: find the side that is its thickness.
++            blocks = nodes[cells].reshape(-1, 2, 2, 2, 3)
++            sides = [np.diff(blocks, axis=k+1).reshape(-1, 3) for k in range(3)]
++            thin = min(range(3), key=lambda k: np.linalg.norm(sides[k], axis=1).mean())
++            axis = int(np.abs(sides[thin]).mean(0).argmax())
++            faces = np.moveaxis(cells.reshape(-1, 2, 2, 2), thin+1, 1).reshape(-1, 2, 4)
++            faces = np.array([f if nodes[f[0], axis].mean() < nodes[f[1], axis].mean() else f[::-1] for f in faces])
++            sheet = not np.intersect1d(faces[:, 0], faces[:, 1]).size
++            new_low, new_high = np.minimum(low, points.min(0)-margin), np.maximum(high, points.max(0)+margin)
++            if sheet:  # stretching would lift a curved sheet off its content; push its faces instead
++                new_low[axis], new_high[axis] = low[axis], high[axis]
++            nodes = (nodes-low)/(high-low)*(new_high-new_low)+new_low
++            if sheet:
++                plane = [k for k in range(3) if k != axis]
++                floor, roof = np.full(len(nodes), np.inf), np.full(len(nodes), -np.inf)
++                for below, above in faces:
++                    corners = nodes[np.r_[below, above]][:, plane]
++                    near = ((points[:, plane] >= corners.min(0)-margin) & (points[:, plane] <= corners.max(0)+margin)).all(1)
++                    if near.any():
++                        floor[below] = np.minimum(floor[below], points[near, axis].min()-margin)
++                        roof[above] = np.maximum(roof[above], points[near, axis].max()+margin)
++                nodes[:, axis] = np.maximum(np.minimum(nodes[:, axis], floor), roof)
++            self.nodes[rows] = nodes
++
+     def body_of(self, cell):
+         return next(i for i, b in enumerate(self.owners) if b[5] <= cell < b[5]+b[4])
+ 
+@@ -90,11 +167,13 @@ def bind_matrices(fragment):
+     return np.linalg.inv(m)
+ 
+ 
+-def settle(fragment, bones, moved=(), *, cages=None, children=()):
++def settle(fragment, bones, moved=(), *, cages=None, children=(), cover=None):
+     """Write new records after joints moved; the skeleton must already hold the new places.
+ 
+     moved: joints that took their part (cage body) with them. cages: joints whose cage goes with
+-    another joint instead. children: (collision child, joint) pairs whose shape moved with the joint. Gives the largest distance to a cage, by joint name.
++    another joint instead. children: (collision child, joint) pairs whose shape moved with the joint.
++    cover: points of a new panel, by the joint that owns its cage; see Lattice.cover. Gives the largest
++    distance to a cage, by joint name.
+     """
+     if not struct.unpack_from("<Q", fragment.v, 160)[0]:
+         return {}
+@@ -117,6 +196,14 @@ def settle(fragment, bones, moved=(), *, cages=None, children=()):
+                 body = cage.body_of(records[row, 0])
+                 if cage.owners[body][6] != joint:
+                     hulls.append((at+8*row, body, carry(cage.place(records[row]), joint)))
++    grown = {body for body, row in enumerate(cage.owners) if row[6] in (cover or {})}
++    if grown:
++        for at, records in cage.hulls:
++            for row, record in enumerate(records):
++                if record[0] < len(cage.cells) and cage.body_of(record[0]) in grown:
++                    hulls.append((at+8*row, cage.body_of(record[0]), cage.place(record)))
++        for joint, points in cover.items():
++            cage.cover(joint, points)
+     for body in cage.owners[1:]:
+         if body[6] in change:
+             rows = slice(body[3], body[3]+body[2])
+diff --git a/compiler/donor_deformation.py b/compiler/donor_deformation.py
+index d9e13f7..0239783 100644
+--- a/compiler/donor_deformation.py
++++ b/compiler/donor_deformation.py
+@@ -1,4 +1,8 @@
+-"""Transfer opaque slot 17 records for fitted 1.0.2.1 shells.
++"""Slot 17 records for fitted 1.0.2.1 shells: where each vertex sits in the crash lattice.
++
++Eight bytes: a cell of the lattice and three 16-bit fractions in it, or 0x8000|joint for a vertex that
++only follows its joint (damage_lattice.py). `ExactRecords` computes them for a donor whose base file has
++a lattice. The nearest-vertex `transfer` remains for the others:
+ 
+ The first donor vertex can belong to a door. Its record is unsuitable as a
+ default for unrelated parts. Keep all eight bytes together and only sample
+@@ -111,3 +115,71 @@ def transfer(samples, bone, points):
+             distance += (batch[:, None, axis] - source[:, axis])**2
+         result[i:i+len(batch)] = values[distance.argmin(axis=1)]
+     return result.tobytes()
++
++
++class ExactRecords:
++    """Records that hold each vertex at its own place, in the cage the donor uses for that joint."""
++
++    def __init__(self, cage, fragment, lod, skeleton):
++        from damage_lattice import NONE, RIGID
++        self.cage, self.rigid, self.bodies = cage, set(), {}
++        self.misses = {}
++        samples = list(rigid_samples(fragment, lod))
++        ids = np.concatenate([row[0] for row in samples]) if samples else np.empty(0, int)
++        cells = np.concatenate([row[2] for row in samples]) & 0xffff if samples else np.empty(0, int)
++        used = {}
++        for joint in np.unique(ids).tolist():
++            cell = cells[ids == joint].astype(int)
++            soft = cell[cell < RIGID]
++            used[joint] = cage.body_of(np.bincount(soft).argmax()) if len(soft)*2 > len(cell) else None
++        owners = {}
++        for body, row in enumerate(cage.owners):
++            owners[row[6]] = body  # a panel's second cage carries its mesh
++        for b in skeleton:
++            joint = b["index"]
++            if joint in used:
++                body = used[joint]
++            elif joint in owners:
++                body = owners[joint]
++            else:
++                body = int(cage.joints[joint, 0]) if cage.joints[joint, 2] != NONE else None
++            self.bodies[joint] = body
++
++    def transfer(self, joint, points):
++        body = self.bodies[joint]
++        if body is None:
++            return np.full(len(points), 0x8000 | joint, "<u8").tobytes()
++        rows, miss = self.cage.locate_many(body, points)
++        self.misses.setdefault(joint, []).append(miss)
++        return rows.astype("<u2").tobytes()
++
++
++def donor_cage(donor):
++    """The donor's lattice, from its base file (the only tier that has one), or None."""
++    from damage_lattice import Lattice
++    from reference_data import reference
++    from reference_fragment import ReferenceFragment
++    fragment = ReferenceFragment(reference(donor+".zft")[0])
++    return Lattice(fragment) if word(fragment.v, 160, "Q") else None
++
++
++def panel_points(doc, data, config, reference):
++    """Native places of each panel's vertices, by the joint that owns its cage; full detail at every tier."""
++    from complex_drawable import scene_instances
++    from glb_geometry import rows
++    from panels import assignments
++    bones = {b["name"]: b["index"] for b in reference["drawable"]["skeleton"]}
++    instances = scene_instances(doc, config, reference, with_nodes=True)
++    selected, found = assignments(doc, config, instances), {}
++    for node, matrix, _ in instances:
++        mesh = doc["meshes"][doc["nodes"][node]["mesh"]]
++        for index, prim in zip(mesh.get("_source_primitives", range(len(mesh["primitives"]))), mesh["primitives"], strict=True):
++            role = selected.get((node, index))
++            if role:
++                xyz = np.asarray(rows(doc, data, prim["attributes"]["POSITION"], "VEC3", (5126,)))
++                m = np.asarray(matrix, dtype=float)
++                a, b, c = (xyz @ m[:3, :3].T + m[:3, 3]).T
++                joint = JOINTS[role]
++                owner = PANELS[joint] if joint.endswith("_mesh") else joint
++                found.setdefault(bones[owner], []).append(np.c_[a, -c, b])
++    return {joint: np.concatenate(points) for joint, points in found.items()}
+diff --git a/compiler/door_hinges.py b/compiler/door_hinges.py
+index 73406a4..a7741c4 100644
+--- a/compiler/door_hinges.py
++++ b/compiler/door_hinges.py
+@@ -133,7 +133,7 @@ def frames(config, placement):
+     return result
+ 
+ 
+-def retarget(f, bones, joints, targets, angles=None, donor="phoenix"):
++def retarget(f, bones, joints, targets, angles=None, donor="phoenix", cover=None):
+     """Move a door (with its droop joint, if any) or a lid. Preserve all other closed world transforms."""
+     v, ptr = f.v, f.ptr
+     known = TABLES[donor]
+@@ -276,4 +276,4 @@ def retarget(f, bones, joints, targets, angles=None, donor="phoenix"):
+     for at, raw in writes.items():
+         v[at:at+len(raw)] = raw
+     from damage_lattice import settle
+-    settle(f, bones)
++    settle(f, bones, cover=cover)
+diff --git a/compiler/native_preflight.py b/compiler/native_preflight.py
+index bededfb..e232de5 100644
+--- a/compiler/native_preflight.py
++++ b/compiler/native_preflight.py
+@@ -222,6 +222,36 @@ def check_handling(path,model):
+     return manifest
+ 
+ 
++def check_damage_records(tiers, lod=0):
++    """Every body vertex must sit where its damage record says. tiers: base fragment first, as it holds the cage.
++
++    Retained donor sections pass as they are stock. Gives the middle distance per joint name of the last tier, or None for a donor without a cage.
++    """
++    from damage_lattice import CORNERS, RIGID, Lattice
++    from donor_deformation import rigid_samples
++    if not struct.unpack_from("<Q",tiers[0].v,160)[0]:
++        return None
++    cage=Lattice(tiers[0])
++    corners=cage.nodes[cage.cells].astype(float)
++    for f in tiers:
++        found={}
++        for ids,points,values in rigid_samples(f,lod):
++            rows=np.frombuffer(values.tobytes(),"<u2").reshape(-1,4)
++            soft=rows[:,0]<RIGID
++            rows,points,ids=rows[soft],points[soft],ids[soft]
++            check(not len(rows) or rows[:,0].max()<len(corners),"Damage record names a missing cage cell")
++            t=rows[:,None,1:]/65535
++            places=(np.where(CORNERS,t,1-t).prod(2)[:,:,None]*corners[rows[:,0]]).sum(1)
++            miss=np.linalg.norm(places-points,axis=1)
++            for joint in np.unique(ids):
++                found.setdefault(int(joint),[]).append(miss[ids==joint])
++        middle={joint:float(np.median(np.concatenate(rows))) for joint,rows in found.items()}
++        check(middle and max(middle.values())<=.05,f"Damage records miss their vertices by {max(middle.values(),default=9):.2f} m")
++        body=[r for joint,r in middle.items() if joint==0]
++        check(not body or body[0]<=.01,f"Damage records of the body miss by {body and body[0]:.3f} m")
++    return middle
++
++
+ def check_package(path,model):
+     manifest=check_handling(path,model) if (path/"package.json").is_file() else {}
+     names=[model+suffix+".zft" for suffix in ("","_mid","_hi")]
+diff --git a/research/import_reference_vehicle.py b/research/import_reference_vehicle.py
+index 5112b63..4021dfd 100644
+--- a/research/import_reference_vehicle.py
++++ b/research/import_reference_vehicle.py
+@@ -5,11 +5,11 @@ import json
+ from pathlib import Path
+ from tempfile import TemporaryDirectory
+ 
+-# Longest texture side in pixels. Each tier owns its textures and the title keeps the base file for every
+-# distant copy: stock base files are about 0.3 MB in all.
+-TEXTURE_LIMITS = {"_hi": None, "_mid": 512, "": 64}
+-
+-
++# Longest texture side in pixels. Each tier owns its textures and the title keeps the base file for every
++# distant copy: stock base files are about 0.3 MB in all.
++TEXTURE_LIMITS = {"_hi": None, "_mid": 512, "": 64}
++
++
+ def source_keys(doc, bindings):
+     """Lighting analysis uses the filtered mesh. Export uses original glTF indices."""
+     result = {}
+@@ -165,6 +165,13 @@ def main():
+                     "materialSlotBase":base,"sha256":hashlib.sha256(payload).hexdigest()}
+                 if writer.panel_sections:
+                     manifest["tiers"][name]["panelSections"]=writer.panel_sections
++            build_events.stage("Damage records")
++            from native_preflight import check_damage_records
++            tiers=[ReferenceFragment(out/((args.model_id or donor)+suffix+".zft")) for suffix in ("","_mid","_hi")]
++            middle=check_damage_records(tiers)
++            if middle is not None and donor!="deviant":
++                print("Checked damage records, middle distance in cm:",", ".join(
++                    f"{bones[joint]['name']} {100*miss:.1f}" for joint,miss in sorted(middle.items())),flush=True)
+             (out/"automotive.json").write_text(json.dumps(rows,indent=2))
+         (out/"import.json").write_text(json.dumps(manifest,indent=2))
+         out.rename(dest)
+diff --git a/tests/test_damage_lattice.py b/tests/test_damage_lattice.py
+index fb75348..1e928e1 100644
+--- a/tests/test_damage_lattice.py
++++ b/tests/test_damage_lattice.py
+@@ -46,6 +46,47 @@ class DamageLatticeTests(unittest.TestCase):
+         _, miss = cage.locate(0, np.array([0., 0., 9.]))
+         self.assertGreater(miss, 7)
+ 
++    def test_many_points_at_once_match_the_single_search(self):
++        f, bones = stock("vitello")
++        cage = Lattice(f)
++        rng = np.random.default_rng(4)
++        for body in (0, 24, 25):
++            lo, hi = (g(cage.nodes[cage.cells[r]].reshape(-1, 3), 0) for r in [slice(cage.owners[body][5], sum(cage.owners[body][4:6]))]
++                      for g in (np.min, np.max))
++            points = rng.uniform(lo-.1, hi+.1, (60, 3))
++            records, misses = cage.locate_many(body, np.repeat(points, 2, 0))
++            np.testing.assert_array_equal(records[::2], records[1::2])
++            for point, record, miss in zip(points, records[::2], misses[::2]):
++                single = cage.locate(body, point)[1]
++                self.assertLess(miss, single+1e-4)  # never worse
++                self.assertAlmostEqual(np.linalg.norm(cage.place(record)-point), miss, places=5)
++                self.assertEqual(cage.body_of(record[0]), body)
++        self.assertEqual(cage.locate_many(0, np.empty((0, 3)))[0].shape, (0, 4))
++
++    def test_grown_cage_holds_a_lower_lid_and_keeps_what_hung_in_it(self):
++        f, bones = stock("vitello")
++        joint = {b["name"]: b["index"] for b in bones}
++        old = Lattice(f)
++        rng = np.random.default_rng(5)
++        panels = {joint["bonnet"]: rng.uniform([-.63, -2.06, .29], [.63, -.08, .61], (400, 3)),
++                  joint["boot"]: rng.uniform([-.4, 1.57, .11], [.4, 1.98, .3], (400, 3)),
++                  joint["door_dside_f"]: rng.uniform([-.8, -.2, .16], [-.02, .87, .65], (400, 3))}
++        hung = [(at+8*i, old.place(r)) for at, rows in old.hulls for i, r in enumerate(rows)]
++        settle(f, bones, cover=panels)
++        new = Lattice(f)
++        for owner, points in panels.items():
++            for body, row in enumerate(new.owners):
++                if row[6] == owner:
++                    miss = new.locate_many(body, points)[1]
++                    self.assertLess(np.percentile(miss, 90), .001, bones[owner]["name"])
++                    self.assertLess(miss.max(), .05, bones[owner]["name"])  # corners of a curved cage
++        joints, nodes = self.errors(f, bones)
++        # The lid's own joint sits on the cage's top edge, here still at the stock hinge.
++        self.assertLess(max(joints.values()), .03, max(joints, key=joints.get))
++        self.assertLess(nodes, .015)  # a cage node just outside the body cage is held at its edge
++        moved = [np.linalg.norm(new.place(np.frombuffer(f.v, "<u2", 4, at))-place) for at, place in hung]
++        self.assertLess(max(moved), .04)
++
+     def test_unmoved_skeleton_changes_nothing(self):
+         f, bones = stock("vitello")
+         before = bytes(f.v)
+diff --git a/tests/test_donor_deformation.py b/tests/test_donor_deformation.py
+index 892fa86..6a05d06 100644
+--- a/tests/test_donor_deformation.py
++++ b/tests/test_donor_deformation.py
+@@ -4,7 +4,7 @@ from unittest.mock import patch
+ 
+ import numpy as np
+ 
+-from donor_deformation import bindings, records, transfer
++from donor_deformation import ExactRecords, bindings, records, transfer
+ 
+ 
+ class DonorDeformation(unittest.TestCase):
+@@ -62,18 +62,46 @@ class DonorDeformation(unittest.TestCase):
+                 items.append((points, [(0,0,1)]*3, uv, [0,1,2], bone["index"], slot))
+ 
+             levels = [lod for lod in range(4) if struct.unpack_from("<Q", fragment.v, fragment.draw+80+8*lod)[0]]
+-            sources = {lod: bindings(fragment, lod, "phoenix", bones) for lod in levels}
+-            with patch("complex_drawable.parts", return_value=items):
++            from damage_lattice import Lattice
++            cage = Lattice(ReferenceFragment(Path(directory)/"phoenix.zft"))
++            panels = {by_name[name.replace("_mesh", "")]["index"]: np.array(item[0])
++                      for name, item in zip(JOINTS.values(), items[1:], strict=True)}
++            for joint, points in panels.items():
++                cage.cover(joint, points)
++            sources = {lod: ExactRecords(cage, fragment, lod, bones) for lod in levels}
++            with patch("complex_drawable.parts", return_value=items), \
++                 patch("donor_deformation.panel_points", return_value=panels):
+                 writer.replace({}, b"", {"panels": dict(JOINTS)}, reference, 0)
+             for lod, samples in sources.items():
+                 sections = rigid_samples(fragment, lod)
+                 for (ids, _, words), item in zip(sections, items, strict=True):
+                     with self.subTest(tier=suffix, lod=lod, joint=item[4]):
+                         self.assertTrue((ids == item[4]).all())
+-                        self.assertEqual(words.tobytes(), transfer(samples, item[4], item[0]))
++                        self.assertEqual(words.tobytes(), samples.transfer(item[4], item[0]))
+             raw = ResourcePacker.stored_vehicle_fragment(fragment.v, fragment.p)
+             inspect_fragment(raw, panel_sections=writer.panel_sections)
+ 
++    def test_exact_records_hold_each_vertex_at_its_own_place(self):
++        from test_damage_lattice import stock
++        from damage_lattice import Lattice
++        f, bones = stock("vitello")
++        cage = Lattice(f)
++        joint = {b["name"]: b["index"] for b in bones}
++        exact = ExactRecords(cage, f, 0, bones)
++        rng = np.random.default_rng(5)
++        # The nose of an import, far ahead of every stock vertex on the chassis joint.
++        points = np.c_[rng.uniform(-.8, .8, 50), rng.uniform(1.7, 2.3, 50), rng.uniform(-.2, .3, 50)]
++        for name, body in (("chassis", "chassis"), ("taillight_l", "chassis"), ("boot_mesh", "boot"), ("door_dside_f", "door_dside_f")):
++            rows = np.frombuffer(exact.transfer(joint[name], points), "<u2").reshape(-1, 4)
++            self.assertEqual({bones[cage.owners[cage.body_of(r[0])][6]]["name"] for r in rows}, {body}, name)
++            off = np.array([np.linalg.norm(cage.place(r)-p) for r, p in zip(rows, points)])
++            np.testing.assert_allclose(off, np.concatenate(exact.misses[joint[name]]), atol=1e-5)
++            if body == "chassis":
++                self.assertLess(np.median(off), 1e-3, name)
++        for name in ("headlight_l", "steeringwheel"):  # these follow their joint, as on the donor
++            rows = np.frombuffer(exact.transfer(joint[name], points), "<u2").reshape(-1, 4)
++            self.assertEqual(set(rows[:, 0].tolist()), {0x8000 | joint[name]}, name)
++
+     def test_retained_lamp_requires_samples_on_its_own_joint(self):
+         names = ["chassis", "door_dside_f", "door_pside_f", "bonnet_mesh",
+                  "boot_mesh", "indicator_lf", "indicator_lf_glass", "taillight_l"]
+diff --git a/tests/test_native_preflight.py b/tests/test_native_preflight.py
+index 19efe25..ed80765 100644
+--- a/tests/test_native_preflight.py
++++ b/tests/test_native_preflight.py
+@@ -42,6 +42,22 @@ class NativePreflight(unittest.TestCase):
+         with self.assertRaisesRegex(ValueError,"resource link"):
+             native.inspect_fragment(blob)
+ 
++    def test_damage_records_must_name_the_place_of_their_vertex(self):
++        import reference_data
++        from reference_fragment import ReferenceFragment
++        try:
++            path,_=reference_data.reference("vitello.zft")
++        except Exception as exc:
++            self.skipTest(f"needs prepared vitello references: {exc}")
++        stock=ReferenceFragment(project.Path(path))
++        middle=native.check_damage_records([stock])
++        self.assertLess(max(middle.values()),1e-3)
++        from donor_deformation import rigid_samples
++        rows=[(ids,points+[0,.02,0],values) for ids,points,values in rigid_samples(stock,0)]
++        with patch("donor_deformation.rigid_samples",return_value=rows):
++            with self.assertRaisesRegex(ValueError,"of the body miss"):
++                native.check_damage_records([stock])
++
+     def test_lod_mismatch(self):
+         with tempfile.TemporaryDirectory() as work:
+             for tag in ("","_mid","_hi"):

@@ -1,0 +1,99 @@
+diff --git a/compiler/complex_drawable.py b/compiler/complex_drawable.py
+index 8fb48d4..3fac1bc 100644
+--- a/compiler/complex_drawable.py
++++ b/compiler/complex_drawable.py
+@@ -1,6 +1,7 @@
+ """Compile a transformed scene with rigid wheel and optional panel bindings."""
+ import math
+ import struct
++import numpy as np
+ from glb_geometry import primitive_streams
+ from meshlet_buffer import encode_meshlets
+ from position_buffer import encode_positions
+@@ -296,6 +297,11 @@ class DrawableWriter:
+         vertices=bytearray(self.header)
+         quant,payload[0]=encode_positions(pts)
+         vertices[96:128]=quant
++        # Joint numbers: one byte unless one of them is above 255, as in all 706 stock sections.
++        width=len(payload[8])//count
++        if width in (1,2):
++            joints=np.frombuffer(payload[8],f"<u{width}")
++            payload[8]=joints.astype("<u2" if joints.max()>255 else "u1").tobytes()
+         joint_width=len(payload[8])//count
+         decl=f.clone(self.decl,320)
+         for slot,(ch,width,fmt,default) in self.channels.items():
+@@ -305,8 +311,8 @@ class DrawableWriter:
+                 f.v[decl+260+ch]=16
+             if slot==8 and joint_width!=width:
+                 width=joint_width
+-                f.v[decl+208+ch]=2
+-                f.v[decl+260+ch]=57
++                f.v[decl+208+ch]=joint_width
++                f.v[decl+260+ch]={1:62,2:57}[joint_width]
+             raw=payload.get(slot)
+             if raw is None:raw=default*count
+             if len(raw)!=width*count:raise ValueError("stream width disagreement")
+@@ -317,7 +323,10 @@ class DrawableWriter:
+         key=struct.unpack_from("<Q",f.v,decl+312)[0]
+         struct.pack_into("<Q",f.v,decl+312,(count<<10)|((key&1023)+4*(joint_width-self.channels[8][1]+4*len(promoted_uv))))
+         vb=self.buffer(self.vb,vertices);f.link(vb+64,decl)
+-        indices=encode_meshlets(pts,ix);ib=self.buffer(self.ib,indices)
++        indices=bytearray(encode_meshlets(pts,ix))
++        # Bit 17 announces two-byte joint numbers (261 of 261 stock sections); without it the game reads them as single bytes.
++        if joint_width==2:indices[2]|=2
++        indices=bytes(indices);ib=self.buffer(self.ib,indices)
+         holder=f.clone(self.holder,16);f.link(holder,ib)
+         groups,faces,entries=struct.unpack_from("<III",indices)
+         struct.pack_into("<HHI",f.v,holder+8,groups&65535,faces,entries<<8|f.v[holder+12])
+diff --git a/tests/test_joint_width.py b/tests/test_joint_width.py
+new file mode 100644
+index 0000000..229ef99
+--- /dev/null
++++ b/tests/test_joint_width.py
+@@ -0,0 +1,33 @@
++import os
++import struct
++import unittest
++from pathlib import Path
++
++
++class JointWidth(unittest.TestCase):
++    """Two bytes per joint number only when a number needs them, whatever the template section uses, and the flag that says so."""
++
++    def test_every_level_of_the_donor(self):
++        from complex_drawable import DrawableWriter
++        from reference_fragment import ReferenceFragment
++        for name in ("vitello", "phoenix"):
++            directory = os.getenv(f"FORGE_TEST_{name.upper()}_DIR")
++            if not directory:
++                self.skipTest(f"set FORGE_TEST_{name.upper()}_DIR to an authorized reference directory")
++            for suffix in ("", "_mid", "_hi"):
++                f = ReferenceFragment(Path(directory) / f"{name}{suffix}.zft")
++                writer = DrawableWriter(f, 0)
++                points = [(0., 0., 0.), (1., 0., 0.), (0., 1., 0.)]
++                for bone, width, kind in ((5, 1, 62), (255, 1, 62), (256, 2, 57)):
++                    geometry, _ = writer.geometry(points, [(0., 0., 1.)]*3, {"TEXCOORD_0": [(0., 0.)]*3}, [0, 1, 2], bone)
++                    decl = f.ptr(f.ptr(geometry+8)+64)
++                    channel = writer.channels[8][0]
++                    self.assertEqual((f.v[decl+208+channel], f.v[decl+260+channel]), (width, kind), (name, suffix, bone))
++                    meshlets = struct.unpack_from("<Q", f.v, f.ptr(f.ptr(geometry+64))+24)[0]-0x60000000
++                    self.assertEqual(f.p[meshlets+2], 2 if width == 2 else 0)
++                    self.assertEqual(struct.unpack_from("<Q", f.v, decl+312)[0] & 1023,
++                                     (struct.unpack_from("<Q", f.v, writer.decl+312)[0] & 1023)+4*(width-writer.channels[8][1]))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_native_lamps.py b/tests/test_native_lamps.py
+index f4e034a..8843cec 100644
+--- a/tests/test_native_lamps.py
++++ b/tests/test_native_lamps.py
+@@ -53,7 +53,7 @@ class LampGeometry(unittest.TestCase):
+                 self.assertEqual(material, 5)
+                 self.assertEqual(set(streams), {0,4,9,20,24,25,26,28,29,30,31,33})
+                 np.testing.assert_allclose(xyz, item[0], atol=1e-6)
+-                self.assertEqual(streams[20], struct.pack("<H", item[4])*3)
++                self.assertEqual(streams[20], item[4].to_bytes(2 if item[4]>255 else 1, "little")*3)
+                 self.assertEqual(streams[24][3::4], bytes([11])*3)
+ 
+ 

@@ -1,0 +1,6 @@
+name = "Phoenix GT • Registration test"
+version = "0.1.0"
+abi = "1.5"
+description = "Story mode only. Test the separate GT identity and request it only when registered. Does not register vehicle resources."
+library = "libphoenix_drive.so"
+enabled = false

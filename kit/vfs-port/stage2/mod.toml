@@ -1,0 +1,6 @@
+name = "Add-on registrar • Stage 2 changeset timing"
+version = "0.1.0"
+abi = "1.5"
+description = "Read-only. Records when the title resolves vehicle changeset paths relative to RegisterStreamingFile and script ticks, and checks VISE's common:/ mount rule. Registers and mounts nothing."
+library = "libaddon_stage2.so"
+enabled = false

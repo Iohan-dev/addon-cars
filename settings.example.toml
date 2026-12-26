@@ -1,0 +1,10 @@
+# Copy to settings.toml (never committed) and adjust. Then run tools/setup.sh.
+game = "/path/to/the/game/folder"          # holds game_scarlett_master.exe and the archives; only ever read
+donors = "/path/to/private/stock/copies"   # decoded stock vehicles; private, never committed
+forge = "/path/to/vehicle-forge"           # Vehicle Forge clone as kit/vfs-port/tools/lab/setup.sh makes it; paths without / in front count from this folder
+forge_work = "/path/to/forge/workspace"    # its data folder (LOCALAPPDATA)
+python = "/path/to/venv/bin/python"        # numpy, mmh3, pillow, zstandard
+ghidra = "/path/to/ghidra_12.2_PUBLIC"
+lab = ""                                   # optional: folder with the test runner's results
+openrage = ""                              # OpenRage checkout at 5f5c0d5, for its lists of field names; empty = the one cargo fetched for the kit
+private_words = []                         # words that must never appear in a commit (names, folder names)

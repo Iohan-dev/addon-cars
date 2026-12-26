@@ -1,0 +1,14 @@
+[package]
+name = "rtread"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+
+# Read-only lister/extractor for stock RPF9 entries. It reuses Vehicle Forge's
+# helper reader (game routines mapped, never started); it never writes archives.
+[dependencies]
+anyhow = "1"
+flate2 = "1"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"

@@ -1,0 +1,37 @@
+diff --git a/compiler/complex_drawable.py b/compiler/complex_drawable.py
+index 3fac1bc..b845f99 100644
+--- a/compiler/complex_drawable.py
++++ b/compiler/complex_drawable.py
+@@ -172,21 +172,25 @@ def parts(doc,data,config,reference,grid,lamps=None,led_slots=None,*,panel_secti
+             if (node,index) in fixed:
+                 if lamp or leds:
+                     raise ValueError("Cannot combine fixed hinge hardware with a lamp split")
+-                # Use the existing rigid partitioner. As with lamp splits, do
+-                # not merge vertices across bindings during simplification.
++                # Use the existing rigid partitioner. Simplification does
++                # not merge vertices across these bindings.
+                 joint_map=fixed[node,index]
+             source_ix=ix
+-            if grid and not joint_map and not leds and node!=steering_node:
++            # config["far_coarse"]: parts one hardly sees from outside, drawn with this many metres per vertex in the far file
++            size=max(grid,(config.get("far_coarse") or {}).get(doc["nodes"][node].get("name"),0)) if grid>.05 else grid
++            if grid and not lamp and not leds and (node!=steering_node or grid>.05):  # a steering wheel is a speck in the far file
+                 representatives={}
+                 remap=[]
+                 for i,p in enumerate(pts):
+-                    cell=tuple(round(a/grid) for a in p)
++                    cell=tuple(round(a/size) for a in p)
+                     # Limit collapse on both sides of a hinged door seam.
+-                    if cell in seam:
+-                        cell=("door", *(round(a/.02) for a in p))
+-                    remap.append(representatives.setdefault(cell,i))
++                    if size==grid and cell in seam:
++                        cell=("door", *(round(a/(.02 if grid<=.05 else .06)) for a in p))
++                    remap.append(representatives.setdefault(((joint_map or {}).get(i),cell),i))
+                 ix=[v for j in range(0,len(ix),3) for face in [tuple(remap[k] for k in ix[j:j+3])]
+                     if len(set(face))==3 for v in face]
++                if node==steering_node and not ix:  # every surface must stay present in every file
++                    ix=source_ix
+             binding = "wheel_"+corner if corner else "steeringwheel" if node==steering_node and not role else "chassis"
+             if role:
+                 binding=JOINTS[role]

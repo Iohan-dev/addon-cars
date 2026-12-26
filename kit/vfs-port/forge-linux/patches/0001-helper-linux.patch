@@ -1,0 +1,235 @@
+diff --git a/compiler/texture_dictionary/src/gamecipher.rs b/compiler/texture_dictionary/src/gamecipher.rs
+index 0828ae8..1427015 100644
+--- a/compiler/texture_dictionary/src/gamecipher.rs
++++ b/compiler/texture_dictionary/src/gamecipher.rs
+@@ -8,7 +8,7 @@
+ //! a few of its routines are called. Only the C memory routines those use are
+ //! provided; every other import leads to a trap.
+ //!
+-//! Windows x64 with AVX2 only, and only for the game build whose routine
++//! Windows x64 or Linux x86-64 with AVX2 only, and only for the game build whose routine
+ //! addresses are listed below (`gameexe` checks the build).
+ use crate::rpf9toc::ArchiveCipher;
+ use anyhow::Result;
+@@ -20,15 +20,15 @@ pub fn open(executable: &Path) -> Result<Box<dyn ArchiveCipher>> {
+ }
+ 
+ 
+-#[cfg(not(all(windows, target_arch = "x86_64")))]
++#[cfg(not(all(any(windows, target_os = "linux"), target_arch = "x86_64")))]
+ mod imp {
+     use super::*;
+     pub fn open(_game: &Path) -> Result<Box<dyn ArchiveCipher>> {
+-        anyhow::bail!("reading the table of contents needs the game executable, which only works on Windows x64")
++        anyhow::bail!("reading the table of contents needs the game executable, which only works on Windows x64 or Linux x86-64")
+     }
+ }
+ 
+-#[cfg(all(windows, target_arch = "x86_64"))]
++#[cfg(all(any(windows, target_os = "linux"), target_arch = "x86_64"))]
+ mod imp {
+     use super::*;
+     use crate::gameexe::{u16le, u32le, u64le, Pe};
+@@ -53,21 +53,99 @@ mod imp {
+     /// The game's allocator entry points, redirected to the process heap.
+     const GAME_ALLOC: usize = 0x9_0830;
+     const GAME_FREE: usize = 0xf_c310;
++    /// `__chkstk` reads the Windows thread's stack limit with `mov r11, gs:[0x10]`.
++    /// Linux has no thread block behind `gs`, so the mapped copy derives the limit
++    /// from the current stack page instead (`mov r11, rsp; and r11w, 0xF000`).
++    /// The probe loop that follows still touches every page in order.
++    #[cfg(target_os = "linux")]
++    const CHKSTK_TEB_READ: (usize, [u8; 9], [u8; 9]) = (
++        0x564_715c,
++        [0x65, 0x4c, 0x8b, 0x1c, 0x25, 0x10, 0x00, 0x00, 0x00],
++        [0x49, 0x89, 0xe3, 0x66, 0x41, 0x81, 0xe3, 0x00, 0xf0],
++    );
+     /// Built-in header keys by selector: (key id, address of the IV).
+     const HEADER_KEYS: [(u8, u32, usize); 2] = [(1, 1, 0x62f_d460), (4, 0x1000_0001, 0x62f_d470)];
+ 
+-    const MEM_COMMIT_RESERVE: u32 = 0x3000;
+-    const MEM_RELEASE: u32 = 0x8000;
+-    const PAGE_EXECUTE_READWRITE: u32 = 0x40;
+-    const HEAP_ZERO_MEMORY: u32 = 8;
++    /// Executable memory and a heap for the mapped image, per host OS.
++    #[cfg(windows)]
++    mod os {
++        use std::ffi::c_void;
++        const MEM_COMMIT_RESERVE: u32 = 0x3000;
++        const MEM_RELEASE: u32 = 0x8000;
++        const PAGE_EXECUTE_READWRITE: u32 = 0x40;
++        const HEAP_ZERO_MEMORY: u32 = 8;
+ 
+-    #[link(name = "kernel32")]
+-    extern "system" {
+-        fn VirtualAlloc(addr: *mut c_void, size: usize, kind: u32, protect: u32) -> *mut c_void;
+-        fn VirtualFree(addr: *mut c_void, size: usize, kind: u32) -> i32;
+-        fn GetProcessHeap() -> *mut c_void;
+-        fn HeapAlloc(heap: *mut c_void, flags: u32, size: usize) -> *mut c_void;
+-        fn HeapFree(heap: *mut c_void, flags: u32, p: *mut c_void) -> i32;
++        #[link(name = "kernel32")]
++        extern "system" {
++            fn VirtualAlloc(addr: *mut c_void, size: usize, kind: u32, protect: u32) -> *mut c_void;
++            fn VirtualFree(addr: *mut c_void, size: usize, kind: u32) -> i32;
++            fn GetProcessHeap() -> *mut c_void;
++            fn HeapAlloc(heap: *mut c_void, flags: u32, size: usize) -> *mut c_void;
++            fn HeapFree(heap: *mut c_void, flags: u32, p: *mut c_void) -> i32;
++        }
++        /// Read-write-execute memory, at `hint` if possible. Null on failure.
++        pub unsafe fn map(hint: usize, size: usize) -> *mut c_void {
++            let mut base = VirtualAlloc(hint as *mut c_void, size, MEM_COMMIT_RESERVE, PAGE_EXECUTE_READWRITE);
++            if base.is_null() && hint != 0 {
++                base = VirtualAlloc(std::ptr::null_mut(), size, MEM_COMMIT_RESERVE, PAGE_EXECUTE_READWRITE);
++            }
++            base
++        }
++        pub unsafe fn unmap(p: *mut c_void, _size: usize) {
++            VirtualFree(p, 0, MEM_RELEASE);
++        }
++        pub unsafe fn alloc(n: usize, zero: bool) -> *mut c_void {
++            HeapAlloc(GetProcessHeap(), if zero { HEAP_ZERO_MEMORY } else { 0 }, n)
++        }
++        pub unsafe fn free(p: *mut c_void) {
++            HeapFree(GetProcessHeap(), 0, p);
++        }
++    }
++
++    /// Linux: anonymous mmap for the image and the C library heap. The cipher
++    /// routines use only the Win64 calling convention and the memory routines
++    /// supplied below, so no Windows API is needed.
++    #[cfg(target_os = "linux")]
++    mod os {
++        use std::ffi::c_void;
++        const PROT_RWX: i32 = 0x1 | 0x2 | 0x4;
++        const MAP_PRIVATE_ANONYMOUS: i32 = 0x02 | 0x20;
++        /// Fail instead of replacing an existing mapping at the hint (Linux 4.17+).
++        const MAP_FIXED_NOREPLACE: i32 = 0x10_0000;
++        const MAP_FAILED: *mut c_void = !0usize as *mut c_void;
++
++        extern "C" {
++            fn mmap(addr: *mut c_void, len: usize, prot: i32, flags: i32, fd: i32, off: i64) -> *mut c_void;
++            fn munmap(addr: *mut c_void, len: usize) -> i32;
++            fn malloc(n: usize) -> *mut c_void;
++            fn calloc(n: usize, size: usize) -> *mut c_void;
++            #[link_name = "free"]
++            fn c_free(p: *mut c_void);
++        }
++        /// Read-write-execute memory, at `hint` if possible. Null on failure.
++        pub unsafe fn map(hint: usize, size: usize) -> *mut c_void {
++            if hint != 0 {
++                let p = mmap(hint as *mut c_void, size, PROT_RWX, MAP_PRIVATE_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
++                if p as usize == hint {
++                    return p;
++                }
++                if p != MAP_FAILED {
++                    // An older kernel treated the hint as advisory; use relocations instead.
++                    munmap(p, size);
++                }
++            }
++            let p = mmap(std::ptr::null_mut(), size, PROT_RWX, MAP_PRIVATE_ANONYMOUS, -1, 0);
++            if p == MAP_FAILED { std::ptr::null_mut() } else { p }
++        }
++        pub unsafe fn unmap(p: *mut c_void, size: usize) {
++            munmap(p, size);
++        }
++        pub unsafe fn alloc(n: usize, zero: bool) -> *mut c_void {
++            if zero { calloc(1, n) } else { malloc(n) }
++        }
++        pub unsafe fn free(p: *mut c_void) {
++            c_free(p);
++        }
+     }
+ 
+     // The C runtime routines the cipher code imports.
+@@ -93,17 +171,17 @@ mod imp {
+         0
+     }
+     unsafe extern "win64" fn c_malloc(n: usize) -> *mut c_void {
+-        HeapAlloc(GetProcessHeap(), 0, n.max(1))
++        os::alloc(n.max(1), false)
+     }
+     unsafe extern "win64" fn c_calloc(n: usize, size: usize) -> *mut c_void {
+         match n.checked_mul(size) {
+-            Some(t) => HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, t.max(1)),
++            Some(t) => os::alloc(t.max(1), true),
+             None => std::ptr::null_mut(),
+         }
+     }
+     unsafe extern "win64" fn c_free(p: *mut c_void) {
+         if !p.is_null() {
+-            HeapFree(GetProcessHeap(), 0, p);
++            os::free(p);
+         }
+     }
+     fn runtime(name: &[u8]) -> Option<usize> {
+@@ -138,8 +216,8 @@ mod imp {
+         fn drop(&mut self) {
+             // Cipher contexts live on the process heap and are left to it.
+             unsafe {
+-                VirtualFree(self.base.cast(), 0, MEM_RELEASE);
+-                VirtualFree(self.trap, 0, MEM_RELEASE);
++                os::unmap(self.base.cast(), self.size);
++                os::unmap(self.trap, 0x1000);
+             }
+         }
+     }
+@@ -176,12 +254,9 @@ mod imp {
+             // SAFETY: the image is copied into fresh memory of its full size;
+             // every write below is bounds-checked against `size`.
+             unsafe {
+-                let mut base = VirtualAlloc(pe.image_base as *mut c_void, size, MEM_COMMIT_RESERVE, PAGE_EXECUTE_READWRITE);
+-                if base.is_null() {
+-                    base = VirtualAlloc(std::ptr::null_mut(), size, MEM_COMMIT_RESERVE, PAGE_EXECUTE_READWRITE);
+-                }
++                let base = os::map(pe.image_base as usize, size);
+                 ensure!(!base.is_null(), "out of memory mapping the game executable ({size:#x} bytes)");
+-                let trap = VirtualAlloc(std::ptr::null_mut(), 0x1000, MEM_COMMIT_RESERVE, PAGE_EXECUTE_READWRITE);
++                let trap = os::map(0, 0x1000);
+                 // From here on `me` frees both on any error.
+                 let mut me = GameCipher { base: base.cast(), size, trap, keys: HashMap::new(), stream_ctx: HashMap::new() };
+                 ensure!(!trap.is_null(), "out of memory");
+@@ -242,6 +317,13 @@ mod imp {
+                     }
+                     o += 20;
+                 }
++                #[cfg(target_os = "linux")]
++                {
++                    let (rva, original, linux) = CHKSTK_TEB_READ;
++                    let code = image.get_mut(rva..rva + original.len()).ok_or_else(bad)?;
++                    ensure!(code == original, "{}: unexpected stack probe routine", exe.display());
++                    code.copy_from_slice(&linux);
++                }
+                 // jmp [rip+0]; <address>
+                 for (rva, target) in [(GAME_ALLOC, c_malloc as *const () as usize), (GAME_FREE, c_free as *const () as usize)] {
+                     let code = image.get_mut(rva..rva + 14).ok_or_else(bad)?;
+diff --git a/compiler/texture_dictionary/src/gameexe.rs b/compiler/texture_dictionary/src/gameexe.rs
+index 59e7e33..89b65a5 100644
+--- a/compiler/texture_dictionary/src/gameexe.rs
++++ b/compiler/texture_dictionary/src/gameexe.rs
+@@ -5,8 +5,8 @@
+ //! The game executable of the user's install, read as a file. It is never
+ //! started, so this works on every platform. Only one game build is
+ //! supported: the addresses used elsewhere belong to it.
+-// Parts of this are only used by `gamecipher`, which is Windows x64 only.
+-#![cfg_attr(not(all(windows, target_arch = "x86_64")), allow(dead_code))]
++// Parts of this are only used by `gamecipher`, which is Windows x64 or Linux x86-64 only.
++#![cfg_attr(not(all(any(windows, target_os = "linux"), target_arch = "x86_64")), allow(dead_code))]
+ /// The supported build (PE header time stamp and image size).
+ pub(crate) const BUILD_STAMP: u32 = 0x6af7_83d4;
+ pub(crate) const BUILD_IMAGE_SIZE: u32 = 0x0b06_d000;
+diff --git a/compiler/texture_dictionary/src/main.rs b/compiler/texture_dictionary/src/main.rs
+index b41e3ad..6a31457 100644
+--- a/compiler/texture_dictionary/src/main.rs
++++ b/compiler/texture_dictionary/src/main.rs
+@@ -14,9 +14,9 @@ mod stock_changeset;
+ fn main() -> Result<(), Box<dyn Error>> {
+     let args: Vec<_> = env::args().skip(1).collect();
+     if args.as_slice() == ["--capabilities"] {
+-        #[cfg(all(windows, target_arch = "x86_64"))]
++        #[cfg(all(any(windows, target_os = "linux"), target_arch = "x86_64"))]
+         let protected_reader = std::arch::is_x86_feature_detected!("avx2");
+-        #[cfg(not(all(windows, target_arch = "x86_64")))]
++        #[cfg(not(all(any(windows, target_os = "linux"), target_arch = "x86_64")))]
+         let protected_reader = false;
+         println!("vehicle-forge-helper-v1 stock-reader-v1 avx2={}", u8::from(protected_reader));
+         return Ok(());

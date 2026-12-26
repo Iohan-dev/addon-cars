@@ -1,0 +1,98 @@
+diff --git a/compiler/complex_drawable.py b/compiler/complex_drawable.py
+index 3fac1bc..b845f99 100644
+--- a/compiler/complex_drawable.py
++++ b/compiler/complex_drawable.py
+@@ -385,8 +389,6 @@ class DrawableWriter:
+             cage=donor_cage(donor)
+             if cage and config.get("panels"):
+                 cover=panel_points(doc,data,config,reference)
+-                for joint,points in cover.items():
+-                    cage.cover(joint,points)
+         if config.get("panels"):
+             from panels import alignment, JOINTS, mapping, read_groups
+             joints=mapping(skeleton,read_groups(f,skeleton),donor)
+@@ -400,6 +402,9 @@ class DrawableWriter:
+             elif cover:
+                 from damage_lattice import settle
+                 settle(f,skeleton,cover=cover)
++        if cover:  # the vertex records need the very cage that settle stores
++            from damage_lattice import bind_matrices
++            cage.fit(cover,bind_matrices(f)[:,3,:3])
+         bones={b["name"]:b["index"] for b in reference["drawable"]["skeleton"]}
+         windows=read_windows(f.v)
+         self.pane_joints={bones[n] for n in config.get("own_windows",()) if n in bones}
+diff --git a/compiler/damage_lattice.py b/compiler/damage_lattice.py
+index a11be37..e912334 100644
+--- a/compiler/damage_lattice.py
++++ b/compiler/damage_lattice.py
+@@ -154,6 +154,30 @@ class Lattice:
+                 nodes[:, axis] = np.maximum(np.minimum(nodes[:, axis], floor), roof)
+             self.nodes[rows] = nodes
+ 
++    def reach(self, body, point, close=.03, margin=.02):
++        """Pull the near side of the nearest cell out until it holds a point that lies further than `close` outside."""
++        for _ in range(4):
++            record, miss = self.locate(body, point)
++            if miss <= close:
++                return
++            nodes = self.cells[record[0]].astype(int)
++            way = (point-self.place(record))/miss
++            near = nodes[np.argsort(self.nodes[nodes] @ way)[4:]]
++            self.nodes[near] += (way*(miss+margin)).astype(self.nodes.dtype)
++
++    def fit(self, cover, places):
++        """Make the panels' cages hold their new points (by owning joint) and the joints that hang in them.
++
++        places: native place of every joint. A hinge may lie beside its panel; outside the cage it jumps in a crash.
++        """
++        for joint, points in cover.items():
++            self.cover(joint, points)
++            own = {body for body, row in enumerate(self.owners) if row[6] == joint}
++            for i, row in enumerate(self.joints):
++                if row[0] in own and row[2] != NONE:
++                    for body in own:
++                        self.reach(body, places[i])
++
+     def body_of(self, cell):
+         return next(i for i, b in enumerate(self.owners) if b[5] <= cell < b[5]+b[4])
+ 
+@@ -202,8 +226,7 @@ def settle(fragment, bones, moved=(), *, cages=None, children=(), cover=None):
+             for row, record in enumerate(records):
+                 if record[0] < len(cage.cells) and cage.body_of(record[0]) in grown:
+                     hulls.append((at+8*row, cage.body_of(record[0]), cage.place(record)))
+-        for joint, points in cover.items():
+-            cage.cover(joint, points)
++        cage.fit(cover, new[:, 3, :3])
+     for body in cage.owners[1:]:
+         if body[6] in change:
+             rows = slice(body[3], body[3]+body[2])
+diff --git a/tests/test_damage_lattice.py b/tests/test_damage_lattice.py
+index 1e928e1..4234b45 100644
+--- a/tests/test_damage_lattice.py
++++ b/tests/test_damage_lattice.py
+@@ -87,6 +87,25 @@ class DamageLatticeTests(unittest.TestCase):
+         moved = [np.linalg.norm(new.place(np.frombuffer(f.v, "<u2", 4, at))-place) for at, place in hung]
+         self.assertLess(max(moved), .04)
+ 
++    def test_hinge_beside_its_lid_stays_in_the_cage(self):
++        f, bones = stock("vitello")
++        joint = {b["name"]: b["index"] for b in bones}
++        lid = np.random.default_rng(5).uniform([-.63, -2.06, .29], [.63, -1.1, .61], (400, 3))  # hinge 62 cm ahead
++        new = bind_matrices(f)[joint["bonnet_mesh"]][3, :3]
++        cage = Lattice(f)
++        body = int(cage.joints[joint["bonnet_mesh"], 0])
++        ahead = new+[0, .25, 0]
++        self.assertGreater(cage.locate(body, ahead)[1], .1)
++        cage.reach(body, ahead)
++        self.assertLess(cage.locate(body, ahead)[1], .03)
++        settle(f, bones, cover={joint["bonnet"]: lid})
++        joints, _ = self.errors(f, bones)
++        self.assertLess(joints["bonnet_mesh"], .03)
++        # The mesh gets its records from a second cage, which has to be the stored one.
++        own = Lattice(stock("vitello")[0])
++        own.fit({joint["bonnet"]: lid}, bind_matrices(f)[:, 3, :3])
++        np.testing.assert_array_equal(own.nodes, Lattice(f).nodes)
++
+     def test_unmoved_skeleton_changes_nothing(self):
+         f, bones = stock("vitello")
+         before = bytes(f.v)

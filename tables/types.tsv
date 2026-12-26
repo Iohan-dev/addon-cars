@@ -1,0 +1,28 @@
+	vitello	schafter3	asterope2	granger3600lx	yosemite1500	rumpo	sanchez	mule
+joints	329	355	329	362	282	281	89	255
+parts with own collision	48	57	57	64	51	58	48	103
+bodies in the damage cage	38	51	45	56	38	49	0	41
+stored pose	no	no	no	no	no	no	unit matrices	unit matrices
+glass data	yes	yes	yes	yes	yes	yes	no	yes
+wheel discs in the collision	8	8	8	8	8	8	4	10
+doors	2	4	4	4	2	4	0	2
+seats	2	4	4	4	2	6	2	2
+triangles, close	143299	158289	175498	162774	131542	151403	84191	132471
+triangles, medium	82956 / 23787	88563 / 26541	102452 / 29691	94085 / 29073	80454 / 23390	88661 / 25908	36446 / 10063	75168 / 21537
+triangles, far	2845	2903	2735	3142	3068	2711	1586	3458
+wheels in the wheel table	4	4	4	4	4	4	2	6
+type	VEHICLE_TYPE_CAR	VEHICLE_TYPE_CAR	VEHICLE_TYPE_CAR	VEHICLE_TYPE_CAR	VEHICLE_TYPE_CAR	VEHICLE_TYPE_CAR	VEHICLE_TYPE_BIKE	VEHICLE_TYPE_CAR
+vehicleClass	VC_SUPER	VC_SPORT	VC_SEDAN	VC_SUV	VC_PICKUP	VC_VAN	VC_MOTORCYCLE	VC_COMMERCIAL
+layout	d9d664fe	5633cf1b	5633cf1b	2c5c9847	602c754c	8adf98d5	8e304960	05d02e85
+lodDistances	[15.0, 30.0, 60.0, 120.0, 500.0, 350.0]	[15.0, 30.0, 70.0, 140.0, 500.0, 350.0]	[15.0, 30.0, 60.0, 120.0, 500.0, 350.0]	[15.0, 30.0, 65.0, 130.0, 500.0, 350.0]	[15.0, 30.0, 65.0, 130.0, 500.0, 350.0]	[15.0, 35.0, 70.0, 140.0, 500.0, 350.0]	[15.0, 30.0, 50.0, 100.0, 500.0, 200.0]	[25.0, 50.0, 100.0, 200.0, 750.0, 750.0]
+HDTextureDist	15.0	15.0	15.0	15.0	15.0	15.0	15.0	25.0
+dirtLevelMin	0.0	0.0	0.0	0.7	0.7	0.3	0.3	0.3
+dirtLevelMax	0.55	0.55	0.85	1.0	1.0	0.85	1.0	1.0
+damageMapScale	0.6	0.6	0.6	0.6	0.6	0.6	0.6	0.5
+damageOffsetScale	0.8	1.0	1.0	1.0	1.0	1.0	1.0	0.5
+wheelType	VWT_SPORT	VWT_SPORT	VWT_SPORT	VWT_SUV	VWT_SUV	VWT_MUSCLE	VWT_BIKE	VWT_SPORT
+plateType	VPT_FRONT_AND_BACK_PLATES	VPT_BACK_PLATES	VPT_FRONT_AND_BACK_PLATES	VPT_BACK_PLATES	VPT_BACK_PLATES	VPT_BACK_PLATES	VPT_NONE	VPT_FRONT_AND_BACK_PLATES
+frequency	100	80	40	100	100	100	30	10
+identicalModelSpawnDistance	20	20	20	20	20	20	80	80
+minSeatHeight	0.862	0.83	0.845	0.933	0.933	0.946	10.0	1.03
+handling parts	82173b9e Chassis Drivetrain Engine Fuel Suspension Wheels WheelsDownforce	82173b9e Chassis Drivetrain Engine Suspension Wheels WheelsDownforce	82173b9e Chassis Drivetrain Engine Suspension Wheels WheelsDownforce	20fccd1c 82173b9e Chassis Drivetrain Engine Fuel Suspension Wheels	0d1b158a 20fccd1c 82173b9e Chassis Drivetrain Engine Fuel Suspension Wheels	20fccd1c 82173b9e Chassis Drivetrain Engine Suspension Wheels WheelsDownforce	Bike Chassis Drivetrain Engine Suspension Wheels WheelsDownforce	20fccd1c 82173b9e Chassis Drivetrain Engine Suspension Wheels

@@ -1,0 +1,75 @@
+diff --git a/compiler/seat_group.py b/compiler/seat_group.py
+index 9ec9604..0264878 100644
+--- a/compiler/seat_group.py
++++ b/compiler/seat_group.py
+@@ -1,6 +1,11 @@
+ """Map editable seat anchors to verified native sibling joints."""
+ import numpy as np
+ 
++# Largest seat or steering move from the donor joint, in metres. Upstream tests 0.35; imported
++# cars with a different cockpit (mid-engine, right-hand drive) need more. Check in game.
++ENVELOPE = 1.0
++
++
+ def anchor_offsets(doc,cfg,reference):
+     from complex_drawable import scene_instances
+     placement=np.array(scene_instances(doc,cfg,reference,placement_only=True))
+@@ -114,7 +119,7 @@ def translate(section, bones, offsets, base, steering=None, steering_rotation=No
+     rotations={}
+     for side,xyz in offsets.items():
+         delta=np.asarray(xyz,dtype=float)
+-        if delta.shape!=(3,) or not np.isfinite(delta).all() or np.linalg.norm(delta)>.35:
++        if delta.shape!=(3,) or not np.isfinite(delta).all() or np.linalg.norm(delta)>ENVELOPE:
+             raise ValueError("Seat offset outside test envelope")
+         group=[]
+         for name in names[side]:
+@@ -134,7 +139,7 @@ def translate(section, bones, offsets, base, steering=None, steering_rotation=No
+         target=np.asarray(steering,dtype=float)
+         if len(matches)!=1 or target.shape!=(3,) or not np.isfinite(target).all():
+             raise ValueError("Missing or invalid steering target")
+-        if np.linalg.norm(target-np.asarray(matches[0]["pivot"]))>.35:
++        if np.linalg.norm(target-np.asarray(matches[0]["pivot"]))>ENVELOPE:
+             raise ValueError("Steering target outside test envelope")
+         positions["steeringwheel"]=target
+     fragment=FragmentView(bytearray(section),b"")
+diff --git a/compiler/vehicle_lighting.py b/compiler/vehicle_lighting.py
+index 025aac7..3475ae2 100644
+--- a/compiler/vehicle_lighting.py
++++ b/compiler/vehicle_lighting.py
+@@ -49,6 +49,15 @@ def islands(indices):
+     return groups
+ 
+ 
++def midline_side(lo, hi, middle, width):
++    """A lamp is central only if it reaches clearly past the midline on both sides; one that
++    merely touches it (an indicator strip running to the nose centre) keeps its side."""
++    tolerance = .02 * width
++    if lo < middle - tolerance and hi > middle + tolerance:
++        return "center"
++    return "left" if (lo + hi) / 2 < middle else "right"
++
++
+ def detect(doc, blob, cfg, include=(), *, regions=None, front_emitters=None, led_regions=None, rear_regions=None, midline=None, vehicle_bounds=None):
+     nodes = doc["nodes"]
+     seen, pieces = set(), []
+@@ -159,7 +168,7 @@ def detect(doc, blob, cfg, include=(), *, regions=None, front_emitters=None, led
+         center = (lo + hi) / 2
+         x, y, z = (center - lower) / span - .5
+         front = z < 0
+-        side = "center" if lo[0] <= (upper[0]+lower[0])/2 <= hi[0] else "left" if x < 0 else "right"
++        side = midline_side(lo[0], hi[0], (upper[0]+lower[0])/2, span[0])
+         role = roles[0] if len(roles) == 1 else "review"
+         plausible = (abs(z) > .25 and -.34 < y < .39 and
+                      ((hi-lo)/span)[2] < .35 and
+--- a/compiler/light_assignments.py	2026-12-21 23:28:27.239023728 -0300
++++ b/compiler/light_assignments.py	2026-12-21 23:28:27.241285098 -0300
+@@ -334,7 +334,8 @@
+         if role in ("ignore","daytime","fog","side"):continue
+         pt=points[pair][ids]
+         x=(pt[:,0].min()+pt[:,0].max())/2
+-        side="center" if pt[:,0].min()<=midline<=pt[:,0].max() else "left" if x<midline else "right"
++        from vehicle_lighting import midline_side
++        side=midline_side(pt[:,0].min(),pt[:,0].max(),midline,np.ptp(points[pair][:,0]) or 1.)
+         groups.setdefault((pair,idx,role,side),[]).extend(ids)
+     for (pair,idx,role,side),ids in groups.items():
+         pt=points[pair][ids]

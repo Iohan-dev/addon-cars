@@ -1,0 +1,82 @@
+diff --git a/compiler/vehicle_paint.py b/compiler/vehicle_paint.py
+index d283995..fea0e76 100644
+--- a/compiler/vehicle_paint.py
++++ b/compiler/vehicle_paint.py
+@@ -1,7 +1,7 @@
+ """Stored 1.0.2.1 rigid add-ons with the Phoenix two-layer paint profile."""
+ import struct
+ 
+-def bind_vehicle_paint(section, material_count, paint_indices, accents=()):
++def bind_vehicle_paint(section, material_count, paint_indices, accents=(), donor_diffuse=False):
+     """Use the embedded body shader for generated opaque paint slots."""
+     buf=bytearray(section)
+     def ptr(offset):
+@@ -95,7 +95,10 @@ def bind_vehicle_paint(section, material_count, paint_indices, accents=()):
+         link(dst+16,block+span)
+         link(dst+32,params)
+         link(block,block+ptr(old)-old)
+-        link(block+span+diffuse(source),color)
++        # Native parts keep the donor's own diffuse map; the part table and the
++        # vehicle's colours shade them.
++        if not donor_diffuse:
++            link(block+span+diffuse(source),color)
+     return bytes(buf)
+ 
+ def paint_attributes(section, graphics, material_count, paint_indices):
+diff --git a/research/startup_package.py b/research/startup_package.py
+index ba6a1d7..1293dfa 100644
+--- a/research/startup_package.py
++++ b/research/startup_package.py
+@@ -28,7 +28,7 @@ def build(source,archive,model,info=None,catalog=None,*,fit=None,donor="phoenix"
+     sidecar=source/"automotive.json"
+     if rows is None and sidecar.is_file():
+         rows=json.loads(sidecar.read_text())
+-    if rows and catalog:
++    if rows and catalog and not (fit or {}).get("native_parts"):
+         from automotive import graphite_profile
+         auto=graphite_profile(rows)
+         if auto:
+@@ -46,6 +46,23 @@ def build(source,archive,model,info=None,catalog=None,*,fit=None,donor="phoenix"
+         slots=paint["material_indices"]
+         if not slots or len(set(slots))!=len(slots) or not 1<=count<=65535:
+             raise ValueError("invalid paint selection")
++    # Explicit native parts: {material name: donor part index}. Those materials use the
++    # donor's native vehicle shader, and their vertices name the donor part, so the
++    # donor's own part table (paint, chrome, black, upholstery...) shades them.
++    native=(fit or {}).get("native_parts")
++    if native:
++        if paint or not catalog or not rows:
++            raise ValueError("native parts need the material plan and catalog, without a paint profile")
++        names=[r["name"] for r in rows]
++        if any(names.count(n)!=1 for n in native):
++            raise ValueError("native part material is missing or ambiguous")
++        if any(not isinstance(v,int) or not 0<=v<255 for v in native.values()):
++            raise ValueError("invalid native part index")
++        count=len(rows)
++        slots={names.index(n):v for n,v in native.items()}
++        if any(rows[i]["role"] in ("glass","light") or rows[i]["textures"] for i in slots):
++            raise ValueError("native parts apply to untextured opaque materials only")
++        from vehicle_paint import bind_vehicle_paint,paint_attributes
+     accents=[]
+     if rows and paint:
+         from automotive import relative_parts
+@@ -65,7 +82,7 @@ def build(source,archive,model,info=None,catalog=None,*,fit=None,donor="phoenix"
+         section=data[16:end]
+         if (name_fields(section)[0],drawable_name_field(section)[0])!=(stem,stem):
+             raise ValueError("mismatched fragment identity")
+-        if fit or paint:
++        if fit or paint or native:
+             fit=fit or {}
+             from vehicle_fit import fit_brakes,exclude_sections
+             if "brake_scale" in fit:
+@@ -81,8 +98,8 @@ def build(source,archive,model,info=None,catalog=None,*,fit=None,donor="phoenix"
+                 section=translate(section,reference(donor+suffix+".zft")[1]["drawable"]["skeleton"],
+                                   fit.get("seat_group_offsets",{}),not suffix,steering=fit.get("steering_target"),steering_rotation=fit.get("steering_rotation"))
+             graphics=data[end:]
+-            if paint:
+-                section=bind_vehicle_paint(section,count,slots,accents)
++            if paint or native:
++                section=bind_vehicle_paint(section,count,slots,accents,donor_diffuse=bool(native))
+                 graphics=paint_attributes(section,graphics,count,slots)
+             data=data[:8]+struct.pack("<I",len(section)|(vs&15))+data[12:16]+section+graphics
+         files[stem+".zft"]=data

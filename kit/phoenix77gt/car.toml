@@ -1,0 +1,121 @@
+# Authoring record. These are original design targets, not measured game data.
+model = "phoenix77gt"
+make = "Imponte"
+name = "Phoenix"
+year = 1977
+trim = "GT"
+class = "muscle"
+stock_reference = "phoenix"
+package_version = "0.4.0"
+target_build = "1.0.2.1"
+presets = ["factory", "club", "graphite"]
+traffic = false
+purchasable = false
+
+[body]
+wheelbase = 2.76
+track = 1.59
+wheel_radius = 0.334
+wheel_width = 0.234
+seats = 4
+doors = 2
+
+[finish]
+ember = "#A82F22"
+graphite = "#262626"
+accent = "#EDB85C"
+saddle = "#8E4930"
+parchment = "#DABF93"
+
+[options]
+paint = ["ember", "graphite"]
+interior = ["saddle", "parchment"]
+spokes = ["radial", "mag"]
+exhaust = ["dual", "quad"]
+hood = ["smooth", "induction"]
+deck = ["clean", "lip"]
+wheels = ["bright", "bronze"]
+stripe = ["plain", "gold"]
+
+[factory]
+paint = "ember"
+interior = "saddle"
+spokes = "radial"
+exhaust = "dual"
+hood = "smooth"
+deck = "clean"
+wheels = "bright"
+stripe = "plain"
+
+[club]
+paint = "ember"
+interior = "saddle"
+spokes = "radial"
+exhaust = "dual"
+hood = "induction"
+deck = "lip"
+wheels = "bronze"
+stripe = "gold"
+
+[graphite]
+paint = "graphite"
+interior = "parchment"
+spokes = "mag"
+exhaust = "quad"
+hood = "induction"
+deck = "lip"
+wheels = "bright"
+stripe = "gold"
+
+# In the body generator's forward, left, up coordinates, in metres.
+# front_cushion is the seat anchor (where the game seats the player); the cockpit is laid
+# out around it to match the stock Phoenix relative to the seated player's root.
+# Stock Phoenix, measured from phoenix_hi and the in-game seat_offset lines on 21 Dec 2026,
+# relative to the seated root: cushion top about 0.03 below, seat-back face 0.33 behind,
+# steering wheel centre 0.256 ahead and 0.391 up, tilted 25 degrees (top forward),
+# pedals 0.72 to 0.81 ahead.
+[cabin]
+front_cushion = [-0.014, 0.392, 0.398]
+steering_hub = [0.225, 0.392, 0.814]
+steering_tilt = 25
+driver_eye = [-0.139, 0.392, 1.046]
+# The game seats the player's root 0.072 m below the seat point Forge places at
+# cushion + lift, so 0.103 puts the root 0.031 m above the cushion top, as on the stock car.
+seat_anchor_lift = 0.103
+# Front seat cushion and backrest sit behind the anchor (the stock cushion runs from
+# 0.33 behind the root to 0.15 ahead of it).
+seat_setback = 0.12
+backrest_setback = 0.06
+
+# Private GT profile cloned from the stock Phoenix with no overrides, so the GT
+# drives exactly like the game's own car. Stock values (from the game catalog):
+# fMass 1660, fBrakeForce 0.375, fEngineInertia 0.165, fSteeringLock 0.725,
+# fSuspensionRaise 0.02. Add fields here only after an in-game comparison.
+[handling]
+
+[listing]
+proposed_price = 41500
+preset = "factory"
+comparison = "deviant"
+
+# Native game materials: these GT materials use the donor Phoenix's own vehicle shader,
+# and their vertices name a part of the Phoenix part table, so the game shades them
+# with its own paint, chrome, black trim and upholstery (Forge patch 0004).
+# Parts measured from phoenix_hi on 21 Dec 2026: 0 painted panels (bodyshell, doors,
+# wings, bonnet, boot, bumpers), 11 chrome trim, 36 "black", 46 seat cushions,
+# 23 the seals around the body (renders light grey), 6 the underbody metal.
+# Rubber uses 36 (black): on part 23 the old tyres rendered light grey in game.
+# Wheels and tyres are the game's own Phoenix wheels (forge.py, wheel_source).
+# These numbers predate the measured list in MAT-004 of the vehicle notes (9 black,
+# 23 aluminium, 30 rubber, 31 steel). New cars take that list; here they stay as tested.
+# Body paint takes the game's vehicle colours, so parts painted in body colour
+# (mirror caps, engine enamel) use part 0 too. Graphite's black caps: see forge.py.
+[native_parts]
+paint = 0
+mirror_caps = 0
+engine_enamel = 0
+bright = 11
+dark = 36
+upholstery = 46
+rubber = 36
+steel = 6

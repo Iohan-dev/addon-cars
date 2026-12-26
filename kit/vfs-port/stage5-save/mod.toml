@@ -1,0 +1,6 @@
+name = "Phoenix GT save compatibility probe"
+version = "0.1.0"
+abi = "1.5"
+description = "Isolated stage 5 story autosave and read-only reload sampling. Requires a matching data directory and explicit mode."
+library = "libphoenix_save.so"
+enabled = false

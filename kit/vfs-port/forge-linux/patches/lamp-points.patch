@@ -1,0 +1,28 @@
+diff --git a/research/startup_component.py b/research/startup_component.py
+index cde8c75..fc728eb 100644
+--- a/research/startup_component.py
++++ b/research/startup_component.py
+@@ -1,5 +1,5 @@
+ """Private startup component linker for the pinned 1.0.2.1 donor family."""
+-import struct
++import os,struct
+ from late_vehicle_package import u,system,directory,hash32
+ from component_catalog import identity
+ 
+@@ -48,7 +48,15 @@ def prepare(info,table,name,add,weights_pool,wheels=False):
+         raw.extend(pool(21+i))
+     new(1,raw)
+     link(obj,56,add(71,groups))
+-    link(obj,120,typed(25))
++    # coronaPositions: some vehicles have one glow point per lamp. VF_LAMP_POINTS=NAME:ROWS adds spare rows for lenses of another
++    # shape; the lamp table still names the donor's rows until a tool assigns the new ones.
++    points=pool(25);owner,_,rows=os.environ.get("VF_LAMP_POINTS","").partition(":")
++    spare=int(rows)-len(points)//16 if owner==name else 0
++    if spare>0 and points:
++        if struct.unpack_from("<II",obj,112)!=(len(points)//16,)*2:raise ValueError("unexpected glow points")
++        points+=points[-16:]*spare
++        struct.pack_into("<II",obj,112,len(points)//16,len(points)//16)
++    link(obj,120,new(blocks[25-1-shift][0],points))
+     link(obj,168,typed(26,0x103))
+     keys=[new(0x35113883,obj)]
+     if wheels:

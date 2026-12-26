@@ -1,0 +1,23 @@
+--- a/research/startup_family.py
++++ b/research/startup_family.py
+@@ -220,3 +220,13 @@
+ 
+-def extend(stock, name, donor="phoenix", *, vehicle_info=None, own_body=False, early_info=None, paint_rgb=None, _packages=None, classes=None, filters=None, layouts=None, handling=None, years=None, localized=None, wheel_tables=(), _legacy_handling=False, _legacy_plate=False, _legacy_plate_attachments=False):
++def compact_on_overflow(extend):
++    """Parts left out leave copied weights behind; pack them only when the table is full, so other packages stay as they were."""
++    def run(*args,**options):
++        try:return extend(*args,**options)
++        except ValueError as error:
++            if "startup catalog overflow" not in str(error):raise
++            return extend(*args,**options,_compact=True)
++    return run
++
++@compact_on_overflow
++def extend(stock, name, donor="phoenix", *, vehicle_info=None, own_body=False, early_info=None, paint_rgb=None, _packages=None, classes=None, filters=None, layouts=None, handling=None, years=None, localized=None, wheel_tables=(), _legacy_handling=False, _legacy_plate=False, _legacy_plate_attachments=False, _compact=False):
+     if hashlib.sha256(stock).hexdigest()!=BASE_SHA or not name.isidentifier() or not name.isascii() or name.lower()!=name:
+@@ -536,2 +546,5 @@
+     out=bytearray(stock)
++    if _compact and not changes:
++        from startup_weights import compact
++        changes=compact(t,data,additions,extra)
+     for i,buf in changes.items():

@@ -1,0 +1,13 @@
+--- a/compiler/native_preflight.py
++++ b/compiler/native_preflight.py
+@@ -54,7 +54,9 @@
+               f"Glass child {child} targets section {slot} of {len(joints)} sections (zero-based)")
+         material=struct.unpack_from("<H",v,materials+2*slot)[0]
+         check(is_glass(v,group,material),f"Glass child {child} targets non-glass section {slot}")
+-        check(layout[joints[slot]][0]==window_bones(donor).get(child),
++        name,names=layout[joints[slot]][0],window_bones(donor)
++        # The list names the panes every body has; a small one beside them (config["own_windows"]) must hang on a window joint of its own.
++        check(name==names[child] if child in names else name.startswith("window_") and name not in names.values(),
+               f"Glass child {child} targets the wrong joint in section {slot}")
+ 
+ 

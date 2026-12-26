@@ -1,0 +1,6 @@
+name = "Add-on registrar • Stage 1 audit"
+version = "0.1.0"
+abi = "1.5"
+description = "Read-only. Checks the 1.0.2.1 addresses used by VISE's vehicle registration and counts RegisterStreamingFile calls without changing them. Registers nothing."
+library = "libaddon_stage1.so"
+enabled = false

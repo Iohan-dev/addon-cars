@@ -1,0 +1,1578 @@
+diff --git a/compiler/complex_drawable.py b/compiler/complex_drawable.py
+index 3265167..6945cbb 100644
+--- a/compiler/complex_drawable.py
++++ b/compiler/complex_drawable.py
+@@ -129,6 +129,12 @@ def parts(doc,data,config,reference,grid,lamps=None,led_slots=None,*,panel_secti
+         raise ValueError(f"unknown wheel_source {wheel_source!r}")
+     instances=scene_instances(doc,config,reference,with_nodes=True)
+     selected=assignments(doc,config,instances)
++    fixed={}
++    seam=set()
++    if "door_hinges" in config:
++        from door_hinges import door_cells, fixed_bindings
++        fixed=fixed_bindings(doc,data,config,selected)
++        seam=door_cells(doc,data,instances,selected,config["door_hinges"],grid)
+     from seat_group import steering_instance
+     steering=steering_instance(doc,config) if config.get("apply_seat_anchors") else None
+     steering_node=steering[0] if steering is not None and "steeringwheel" in bones else None
+@@ -161,10 +167,23 @@ def parts(doc,data,config,reference,grid,lamps=None,led_slots=None,*,panel_secti
+             if det<0:ix[1::3],ix[2::3]=ix[2::3],ix[1::3]
+             lamp = None if corner or not lamps else lamps.get((node,index))
+             leds = None if corner or not led_slots else led_slots.get((node,index))
++            joint_map=lamp
++            if (node,index) in fixed:
++                if lamp or leds:
++                    raise ValueError("Cannot combine fixed hinge hardware with a lamp split")
++                # Use the existing rigid partitioner. As with lamp splits, do
++                # not merge vertices across bindings during simplification.
++                joint_map=fixed[node,index]
+             source_ix=ix
+-            if grid and not lamp and not leds and node!=steering_node:
++            if grid and not joint_map and not leds and node!=steering_node:
+                 representatives={}
+-                remap=[representatives.setdefault(tuple(round(a/grid) for a in p),i) for i,p in enumerate(pts)]
++                remap=[]
++                for i,p in enumerate(pts):
++                    cell=tuple(round(a/grid) for a in p)
++                    # Limit collapse on both sides of a hinged door seam.
++                    if cell in seam:
++                        cell=("door", *(round(a/.02) for a in p))
++                    remap.append(representatives.setdefault(cell,i))
+                 ix=[v for j in range(0,len(ix),3) for face in [tuple(remap[k] for k in ix[j:j+3])]
+                     if len(set(face))==3 for v in face]
+             binding = "wheel_"+corner if corner else "steeringwheel" if node==steering_node and not role else "chassis"
+@@ -182,7 +201,7 @@ def parts(doc,data,config,reference,grid,lamps=None,led_slots=None,*,panel_secti
+                 component = config["wheels"][corner].get("material_bones", {}).get(str(prim["material"]))
+                 if component is not None:
+                     binding = component + "_" + corner
+-            groups = partition(ix,lamp,binding)
++            groups = partition(ix,joint_map,binding)
+             for joint, slot, faces in ((joint, slot, faces) for joint, triangles in groups.items()
+                                        for slot, faces in partition(triangles,leds,prim["material"]).items()):
+                 for at in range(0,len(faces),65535):
+@@ -203,14 +222,14 @@ def parts(doc,data,config,reference,grid,lamps=None,led_slots=None,*,panel_secti
+ 
+ 
+ class DrawableWriter:
+-    def __init__(self,f,slot_base):
++    def __init__(self,f,slot_base,*,section=0):
+         self.f=f;self.slot_base=slot_base
+         self.deformation=None
+         self.joint_deformation={}
+         self.digests=set()
+         self.level=f.ptr(f.draw+80)
+         self.model=f.ptr(f.ptr(self.level))
+-        self.geom=f.ptr(f.ptr(self.model+8))
++        self.geom=f.ptr(f.ptr(self.model+8)+8*section)
+         self.vb=f.ptr(self.geom+8);self.holder=f.ptr(self.geom+64);self.ib=f.ptr(self.holder)
+         self.decl=f.ptr(self.vb+64)
+         self.start=struct.unpack_from("<Q",f.v,self.vb+24)[0]-PHYSICAL
+@@ -234,8 +253,7 @@ class DrawableWriter:
+         return desc
+ 
+     def geometry(self,pts,ns,uv,ix,bone):
+-        f=self.f;count=len(pts)
+-        vertices=bytearray(self.header);quant,packed=encode_positions(pts);vertices[96:128]=quant
++        count=len(pts)
+         normal=bytearray();tangent=bytearray()
+         from surface_frame import tangents
+         frames=tangents(pts,ns,uv.get("TEXCOORD_0"),ix)
+@@ -243,7 +261,7 @@ class DrawableWriter:
+             normal.extend(struct.pack("<I",normal_word((x,y,z),0)))
+             tangent.extend(struct.pack("<I",tangent_word(frame)))
+         joint_width=max(self.channels[8][1],2 if bone>255 else 1)
+-        payload={0:packed,2:normal,11:tangent,8:bone.to_bytes(joint_width,"little")*count}
++        payload={2:normal,11:tangent,8:bone.to_bytes(joint_width,"little")*count}
+         if bone in self.joint_deformation:
+             from donor_deformation import transfer
+             payload[17]=transfer(self.joint_deformation,bone,pts)
+@@ -260,6 +278,14 @@ class DrawableWriter:
+                     promoted_uv.add(slot)
+                 payload[slot]=encode_uv(values,fmt)
+             elif f"TEXCOORD_{k}" in uv:raise ValueError("reference cannot represent source UV channel")
++        return self.pack_geometry(pts,ix,payload,promoted_uv)
++
++    def pack_geometry(self,pts,ix,payload,promoted_uv=()):
++        f=self.f;count=len(pts)
++        vertices=bytearray(self.header)
++        quant,payload[0]=encode_positions(pts)
++        vertices[96:128]=quant
++        joint_width=len(payload[8])//count
+         decl=f.clone(self.decl,320)
+         for slot,(ch,width,fmt,default) in self.channels.items():
+             if slot in promoted_uv:
+@@ -335,6 +361,13 @@ class DrawableWriter:
+         if config.get("panels"):
+             from panels import alignment, JOINTS, mapping, read_groups
+             joints=mapping(skeleton,read_groups(f,skeleton),donor)
++            if config.get("door_hinges"):
++                from door_hinges import LIDS, frames, retarget
++                targets=frames(config,scene_instances(doc,config,reference,placement_only=True))
++                retarget(f,skeleton,joints,targets,
++                         {role:spec["angle"] for role,spec in config["door_hinges"].items() if "angle" in spec})
++                for role,frame in targets.items():
++                    joints[JOINTS[role]].update(pivot=frame[3,:3],turned=role in LIDS and frame[0,0]<0)
+         bones={b["name"]:b["index"] for b in reference["drawable"]["skeleton"]}
+         windows=read_windows(f.v)
+         if preserve or config.get("panels"):
+@@ -344,6 +377,11 @@ class DrawableWriter:
+         if preserve:
+             from donor_sections import retain
+             extra=retain(f,donor,windows,skeleton)
++        encode=self.encode_section
++        mode=config.get("native_lamps",False)
++        if mode is not False:
++            from native_lamps import lamp_encoder
++            encode=lamp_encoder(self,reference,mode,donor,preserve)
+         self.window_slots={}
+         bounds_by_level=[]
+         for lod in range(4):
+@@ -367,7 +405,7 @@ class DrawableWriter:
+                     slots=dict.fromkeys(windows,len(encoded))
+                     encoded.extend(extra[lod])
+                 else:
+-                    encoded,slots=bind_windows(items,f,self.slot_base,bones,windows,self.encode_section)
++                    encoded,slots=bind_windows(items,f,self.slot_base,bones,windows,encode if lod==0 else self.encode_section)
+                 level,lo,hi,bounds=self.level_data(encoded,include_root=preserve)
+                 sections={}
+                 if config.get("panels"):
+@@ -382,8 +420,9 @@ class DrawableWriter:
+                 self.panel_sections=sections
+                 self.window_slots=slots
+                 for role,ids in sections.items():
+-                    pivot=joints[JOINTS[role]]["pivot"]
+-                    self.hinges[role]=alignment(role,pivot,[bounds[i] for i in ids])
++                    joint=joints[JOINTS[role]]
++                    self.hinges[role]=alignment(role,joint["pivot"],[bounds[i] for i in ids],
++                                               joint.get("turned",False))
+                 f.link(at,level)
+                 bounds_by_level.append(bounds)
+         if not bounds_by_level:
+diff --git a/compiler/door_hinges.py b/compiler/door_hinges.py
+new file mode 100644
+index 0000000..519a70f
+--- /dev/null
++++ b/compiler/door_hinges.py
+@@ -0,0 +1,261 @@
++"""Opt-in Phoenix 1.0.2.1 door frames. Native affine matrices use row vectors."""
++import math
++import re
++import struct
++
++import numpy as np
++
++from joint_pose import rotation_quaternion
++from panels import JOINTS, PANELS, word
++from vehicle_scene import affine, point
++
++# Signs of the native opening stops, not the driver's seating side. Doors turn about local Z, lids
++# about local X.
++SIGNS = {"door_left": -1, "door_right": 1, "hood": 1, "trunk": -1}
++LIDS = {"hood": 60, "trunk": 72}  # native opening angle in degrees
++
++
++def settings(config):
++    hinges = config.get("door_hinges", {})
++    if (config.get("donor", "phoenix") != "phoenix" or not isinstance(hinges, dict)
++            or hinges.keys() - SIGNS.keys()):
++        raise ValueError("door_hinges requires Phoenix panel roles")
++    fixed = {}
++    for role, spec in hinges.items():
++        if not isinstance(config.get("panels"), dict) or not config["panels"].get(role):
++            raise ValueError(f"Assign a panel before setting the {role} hinge")
++        if not isinstance(spec, dict) or spec.keys() - {"pivot", "axis", "fixed_islands", "angle"}:
++            raise ValueError(f"Invalid {role} hinge settings")
++        for field in ("pivot", "axis"):
++            xyz = spec.get(field)
++            if (not isinstance(xyz, list) or len(xyz) != 3
++                    or not all(type(x) in (int, float) and math.isfinite(x) for x in xyz)):
++                raise ValueError(f"{role} {field} needs three finite numbers")
++        if math.hypot(*spec["axis"]) < 1e-8:
++            raise ValueError(f"{role} needs a nonzero opening axis")
++        angle = spec.get("angle", 1)
++        if type(angle) not in (int, float) or not 0 < angle <= LIDS.get(role, 72):
++            raise ValueError(f"{role} angle must be within the native opening")
++        keys = spec.get("fixed_islands", [])
++        if not isinstance(keys, list):
++            raise ValueError(f"Invalid {role} fixed_islands")
++        for key in keys:
++            if not isinstance(key, str) or not re.fullmatch(r"[0-9]+:[0-9]+:[0-9]+", key):
++                raise ValueError("Specify fixed islands as node:primitive:first_vertex")
++            triple = tuple(map(int, key.split(":")))
++            if triple in fixed:
++                raise ValueError(f"Duplicate fixed island {key}")
++            fixed[triple] = role
++    return fixed
++
++
++def fixed_bindings(doc, data, config, selected):
++    """Keep embedded hinge hardware on the chassis before LOD vertex merging."""
++    from light_assignments import triangles
++    from vehicle_lighting import islands
++    result = {}
++    components = {}
++    for (node, index, first), role in settings(config).items():
++        pair = node, index
++        if selected.get(pair) != role:
++            raise ValueError(f"Fixed island outside {role}: {node}:{index}:{first}")
++        if pair not in components:
++            mesh = doc["meshes"][doc["nodes"][node]["mesh"]]
++            ids = mesh.get("_source_primitives", range(len(mesh["primitives"])))
++            prim = mesh["primitives"][ids.index(index)]
++            components[pair] = islands(triangles(doc, data, prim))
++        if first not in components[pair]:
++            raise ValueError(f"Missing fixed island {node}:{index}:{first}")
++        result.setdefault(pair, {}).update(dict.fromkeys(components[pair][first], "chassis"))
++    return result
++
++
++def door_cells(doc, data, instances, selected, hinges, grid):
++    """Find coarse cells containing a hinged panel, including its mating edges."""
++    from glb_geometry import rows
++    cells = set()
++    if grid <= .02:
++        return cells
++    for node, transform, _ in instances:
++        mesh = doc["meshes"][doc["nodes"][node]["mesh"]]
++        indices = mesh.get("_source_primitives", range(len(mesh["primitives"])))
++        for index, prim in zip(indices, mesh["primitives"], strict=True):
++            if selected.get((node, index)) in hinges:
++                for xyz in rows(doc, data, prim["attributes"]["POSITION"], "VEC3", (5126,)):
++                    x, y, z = point(transform, xyz)
++                    cells.add(tuple(round(a/grid) for a in (x, -z, y)))
++    return cells
++
++
++def frames(config, placement):
++    """Axis is a right-hand positive opening direction in oriented source space."""
++    settings(config)
++    fit = np.asarray(placement)
++    native = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])
++    result = {}
++    for role, spec in config["door_hinges"].items():
++        m = np.eye(4)
++        m[3, :3] = native @ (fit[:3, :3] @ spec["pivot"] + fit[:3, 3])
++        z = SIGNS[role] * (native @ fit[:3, :3] @ spec["axis"])
++        z /= math.hypot(*z)
++        if role in LIDS:
++            # The hinge axis is local X here; local Z stays as upright as it can.
++            x = z
++            y = np.cross([0, 0, 1], x)
++            if math.hypot(*y) < 1e-3:
++                raise ValueError(f"{role} needs a level hinge axis")
++            y /= math.hypot(*y)
++            m[:3, :3] = x, y, np.cross(x, y)
++            if not np.isfinite(m).all():
++                raise ValueError(f"Invalid {role} hinge")
++            result[role] = m
++            continue
++        # Keep droop X as close to vehicle X as the new hinge permits.
++        y = np.cross(z, [1, 0, 0] if abs(z[0]) < .999 else [0, 1, 0])
++        y /= math.hypot(*y)
++        m[:3, :3] = np.cross(y, z), y, z
++        if not np.isfinite(m).all() or m[3, 0]*SIGNS[role] <= 0:
++            raise ValueError(f"Invalid or wrong-side {role} hinge")
++        result[role] = m
++    return result
++
++
++def retarget(f, bones, joints, targets, angles=None):
++    """Move droop and door together. Preserve all other closed world transforms."""
++    v, ptr = f.v, f.ptr
++    sk = ptr(f.draw+24)
++    desc, inverse, local = (ptr(sk+k) for k in (40, 48, 56))
++    world = ptr(ptr(160)+32) if word(v, 160, "Q") else None
++    limit = ptr(f.draw+144)
++    stops = ptr(limit+48)
++    comp = ptr(ptr(16)+32)
++    bounds, matrices = ptr(comp+112), ptr(comp+120)
++    extra = ptr(56)
++    shapes = ptr(extra)
++    if (word(v, sk+108) != len(bones) or len(bones) != 295
++            or struct.unpack_from("<2I", v, limit+40) != (6, 6)
++            or struct.unpack_from("<2H", v, 52) != (47, 51)
++            or word(v, comp+16, "I") != 0x106 or ptr(comp+128) != matrices
++            or struct.unpack_from("<2H", v, comp+152) != (51, 51)
++            or struct.unpack_from("<2I", v, extra+12) != (16, 276)
++            or bool(word(v, 232, "Q")) != (world is not None)
++            or (world is not None and word(v, ptr(160)+40) != len(bones))):
++        raise ValueError("Unexpected Phoenix door tables")
++
++    def check(actual, expected, label):
++        if not np.allclose(actual, expected, rtol=0, atol=3e-5):
++            raise ValueError("Inconsistent Phoenix " + label)
++
++    def matrix(at):
++        m = np.eye(4)
++        m[:, :3] = np.frombuffer(v, "<f4", 16, at).reshape(4, 4)[:, :3]
++        return m
++
++    def pose(q, xyz):
++        m = np.asarray(affine({"rotation": struct.unpack_from("<4f", v, q)}), dtype=float).T
++        m[3, :3] = struct.unpack_from("<3f", v, xyz)
++        return m
++
++    def bind(i):
++        return np.asarray(bones[i]["bind_matrix"]).reshape(4, 4)
++
++    # Stage all updates, including both doors, before touching the fragment.
++    writes = {}
++
++    def put(at, values):
++        if at in writes or at+4*len(values) > len(v) or not np.isfinite(values).all():
++            raise ValueError("Invalid Phoenix door write")
++        writes[at] = struct.pack("<"+"f"*len(values), *values)
++
++    def put_matrix(at, m):
++        for row in range(4):  # fourth lanes include tags and hashes
++            put(at+16*row, m[row, :3])
++
++    def put_pose(q, xyz, m):
++        put(q, rotation_quaternion(m[:3, :3]))
++        put(xyz, m[3, :3])
++
++    moved = {}
++    for role, target in targets.items():
++        door = JOINTS[role]
++        sign = SIGNS[role]
++        for name in (PANELS[door], door):
++            joint = joints[name]
++            i = joint["index"]
++            moved[i] = target
++            key = word(v, desc+80*i+28, "I")
++            if role in LIDS and name == door:
++                # The visual leaf below the lid's joint: no limit, collision or attachments.
++                if (joint["fragment"] or any(word(v, a+32, "I") == key for a in range(stops, stops+6*48, 48))
++                        or any(word(v, a+56, "I") == key for a in range(shapes, shapes+276*64, 64))):
++                    raise ValueError(f"Unexpected physics on {name}")
++                continue
++            rows = [a for a in range(stops, stops+6*48, 48) if word(v, a+32, "I") == key]
++            if len(rows) != 1:
++                raise ValueError(f"Missing or duplicated hinge limit for {name}")
++            expected = [0., 0., 0., -math.pi, 0., 0., 0., math.pi]
++            stop = 2 if sign < 0 else 6
++            if role in LIDS:
++                stop = 0 if sign < 0 else 4
++                expected[stop] = sign*math.radians(LIDS[role])
++            elif name == door:
++                expected[stop] = sign*math.radians(72)
++            else:
++                expected[4] = math.radians(5)
++            check(struct.unpack_from("<8f", v, rows[0]), expected, "hinge limits")
++            if (angles or {}).get(role) and (role in LIDS or name == door):
++                put(rows[0]+4*stop, [sign*math.radians(angles[role])])
++
++            # Child local @ bone bind = composite matrix. Preserve the latter
++            # (hence the closed bounds, inertia and BVH) by changing local space.
++            children = joint["fragment"]["children"]
++            if len(children) != 1:
++                raise ValueError(f"Unexpected collision children for {name}")
++            child = children[0]
++            at = ptr(40)+80*child
++            bound = ptr(at+48)
++            kind = 0x4304 if name == door or role in LIDS else 0x0103
++            if ptr(bounds+8*child) != bound or word(v, bound+16, "I") != (child << 16 | kind):
++                raise ValueError(f"Unexpected collision bound for {name}")
++            old = bind(i)
++            closed = matrix(matrices+64*child)
++            check(pose(at, at+16) @ old, closed, "child transform")
++            put_pose(at, at+16, closed @ np.linalg.inv(target))
++
++            # Additional shapes use a joint name hash instead of a group index.
++            attached = [a for a in range(shapes, shapes+276*64, 64)
++                        if word(v, a+56, "I") == key]
++            if len(attached) != ({"hood": 20, "trunk": 12}[role] if role in LIDS else 30 if name == door else 0):
++                raise ValueError(f"Unexpected attached bounds for {name}")
++            change = old @ np.linalg.inv(target)
++            for a in attached:
++                if word(v, ptr(a+32)+16, "I") not in (0x103, 0x10d):
++                    raise ValueError(f"Unknown attached shape for {name}")
++                put_pose(a, a+16, pose(a, a+16) @ change)
++
++    for i, b in enumerate(bones):
++        parent = b["parent"]
++        if i not in moved and parent not in moved:
++            continue
++        d, l, inv = desc+80*i, local+64*i, inverse+64*i
++        if (word(v, d+70) != parent or word(v, d+72) != i
++                or struct.unpack_from("<3f", v, d+32) != (1., 1., 1.)):
++            raise ValueError("Unexpected Phoenix door joint")
++        old = bind(i)
++        check(pose(d, d+16), matrix(l), "joint descriptor")
++        check(matrix(l) @ bind(parent), old, "local bind")
++        check(matrix(inv) @ old, np.eye(4), "inverse bind")
++        # Counter-transform direct attachments. Their children, inverse binds
++        # and world cache already have the required closed poses.
++        new = moved.get(i, old)
++        relative = new @ np.linalg.inv(moved.get(parent, bind(parent)))
++        put_pose(d, d+16, relative)
++        put_matrix(l, relative)
++        if i in moved:
++            put_matrix(inv, np.linalg.inv(new))
++            if world is not None:
++                w = world+48*i
++                check(pose(w+32, w+16), old, "world cache")
++                put_pose(w+32, w+16, new)
++    for at, raw in writes.items():
++        v[at:at+len(raw)] = raw
+diff --git a/compiler/joint_pose.py b/compiler/joint_pose.py
+index 723b009..eba8fcf 100644
+--- a/compiler/joint_pose.py
++++ b/compiler/joint_pose.py
+@@ -2,7 +2,7 @@
+ import struct
+ import numpy as np
+ 
+-def translate(fragment, bones, positions, *, allow_child=None):
++def translate(fragment, bones, positions, *, allow_child=None, nested=False):
+     if not positions:
+         return
+     v, ptr = fragment.v, fragment.ptr
+@@ -26,10 +26,10 @@ def translate(fragment, bones, positions, *, allow_child=None):
+     for b in bones:
+         i, parent, name = b["index"], b["parent"], b["name"]
+         if name in positions:
+-            if parent is None or parent in offsets:
++            if parent is None or (parent in offsets and not nested):
+                 raise ValueError("Unsupported target joint hierarchy")
+             delta = positions[name] - np.asarray(b["pivot"])
+-            local_delta = delta @ np.linalg.inv(matrix(bones[parent])[:3,:3])
++            local_delta = (delta - offsets.get(parent,0.)) @ np.linalg.inv(matrix(bones[parent])[:3,:3])
+             shift(descriptors+80*i+16,b["translation"],local_delta)
+             shift(local+64*i+48,b["translation"],local_delta)
+         elif parent in offsets:
+@@ -61,7 +61,7 @@ def rotation_quaternion(row):
+     q=vectors[:,-1];return q if q[3]>=0 else -q
+ 
+ 
+-def rotate_leaf(fragment,bones,name,rotation):
++def rotate_leaf(fragment,bones,name,rotation,*,live_parent=False):
+     """Replace a verified rigid leaf orientation, retaining its current translation."""
+     from vehicle_scene import affine
+     f=fragment;v=f.v;ptr=f.ptr;sk=ptr(f.draw+24)
+@@ -73,6 +73,8 @@ def rotate_leaf(fragment,bones,name,rotation):
+     parent=np.asarray(bones[bone["parent"]]["bind_matrix"]).reshape(4,4)
+     def matrix(at):
+         m=np.eye(4);m[:,:3]=np.array([struct.unpack_from("<3f",v,at+16*j) for j in range(4)]);return m
++    # A parent moved earlier in this build: take its current bind from the table just written.
++    if live_parent:parent=np.linalg.inv(matrix(inverse+64*bone["parent"]))
+     old=matrix(local+64*i);oldbind=old@parent
+     q=struct.unpack_from("<4f",v,descriptors+80*i)
+     if not np.allclose(np.asarray(affine({"rotation":q}))[:3,:3].T,old[:3,:3],atol=3e-5):
+diff --git a/compiler/native_lamps.py b/compiler/native_lamps.py
+new file mode 100644
+index 0000000..78dcde9
+--- /dev/null
++++ b/compiler/native_lamps.py
+@@ -0,0 +1,237 @@
++"""Experimental Phoenix lamp surfaces. No changes to the projector rig."""
++import numpy as np
++
++from complex_drawable import DrawableWriter
++from donor_profiles import pinned_reference
++from emitter_layout import JOINTS
++from panels import word
++from position_buffer import decode_positions
++from reference_fragment import VIRTUAL
++
++# Header slot -> (declaration channel, stride, stream format, declaration type).
++LAYOUT = {
++    0:(0,8,0x42,16), 2:(4,4,0x21,41), 11:(9,4,0x27,24), 8:(20,2,0,57),
++    1:(24,4,0x26,28), 12:(25,4,0x26,28), 13:(26,4,0x26,28),
++    3:(28,4,0x28,38), 4:(29,4,0x28,38), 14:(30,4,0x28,38),
++    15:(31,4,0x28,38), 17:(33,8,0x42,16),
++}
++
++
++def read_streams(template):
++    f, start, decl = template.f, template.start, template.decl
++    size = word(f.v, template.vb+8, "I")*4
++    key = word(f.v, decl+312, "Q")
++    count = key >> 10
++    layout = {slot:(ch,width,fmt,f.v[decl+260+ch])
++              for slot,(ch,width,fmt,_) in template.channels.items()}
++    if (layout != LAYOUT or key & 1023 != 217 or not count
++            or not 0 <= start <= len(f.p)-size):
++        raise ValueError("Unexpected native lamp declaration")
++    streams = {}
++    for slot,(ch,width,_,_) in LAYOUT.items():
++        offset = word(f.v, decl+4*ch, "I")
++        if not 128 <= offset <= size-width*count:
++            raise ValueError("Truncated native lamp stream")
++        # Copy before extending the fragment's graphics bytearray.
++        streams[slot] = np.frombuffer(f.p, f"V{width}", count, start+offset).copy()
++    return decode_positions(f.p, start, size, count), streams
++
++
++def footprint(points):
++    # Compare in each lens's own transverse plane. Unscaled nearest-neighbour
++    # distance in car space maps a displaced strip to one rim of the donor.
++    xz = np.asarray(points)[:, (0,2)]
++    span = np.ptp(xz, axis=0)
++    return np.divide(xz-xz.min(0), span, out=np.full_like(xz, .5, dtype=float), where=span>1e-6)
++
++
++def lamp_encoder(writer, reference, mode, donor, preserve):
++    if donor != "phoenix" or preserve:
++        raise ValueError("native_lamps needs Phoenix without retained donor sections")
++    if isinstance(mode, dict):
++        # {joint prefix: mode}, for example {"indicator": "cover"}. Other lamps stay as they were.
++        names = {b["index"]:b["name"] for b in reference["drawable"]["skeleton"]}
++        if not mode or any(not any(j.startswith(k) for j in JOINTS) for k in mode):
++            raise ValueError("Unknown native_lamps joint prefix")
++        encoders = {k:lamp_encoder(writer, reference, m, donor, preserve) for k,m in mode.items()}
++        def split(item):
++            name = names[item[4]]
++            found = [e for k,e in encoders.items() if name in JOINTS and name.startswith(k)]
++            return (found[0] if found else writer.encode_section)(item)
++        return split
++    if mode is True:
++        mode = "reflector"
++    if mode not in ("reflector", "bulb", "source_frame", "disc", "core", "tip", "cover", "cover_core"):
++        raise ValueError("Unknown native_lamps mode")
++    # Part 11 spans the reflector, 23 occupies the central bulb-sized region.
++    # Both groups exist on every named joint at both native lamp levels.
++    # Part 7 is the small disc at the lamp's centre, on the high tier only.
++    # "core" and "tip" give every vertex one donor row: the bulb's centre, or its last map row.
++    target_part = 23 if mode in ("bulb", "core", "tip") or (mode == "disc" and
++        len(reference["drawable"]["shaders"]) != 25) else 7 if mode == "disc" else 11
++    drawable = reference["drawable"]
++    tier = {25:"_hi", 33:"_mid", 3:""}.get(len(drawable["shaders"]))
++    if tier is None:
++        raise ValueError("Unexpected Phoenix shader count")
++    pinned_reference(donor, tier, reference)
++    # Only primary level 0 of high and medium has this material. Leave the
++    # second medium level and the base on their ordinary source path.
++    if not tier:
++        return writer.encode_section
++    f = writer.f
++    if mode in ("cover", "cover_core"):
++        return cover_encoder(writer, drawable, mode)
++    # MaterialCompiler appends slots. Reference the original record and all
++    # its bindings directly, without replacing a shared imported material.
++    section = 5
++    if word(f.v, writer.model+16) <= section:
++        raise ValueError("Missing Phoenix lamp section")
++    slot = word(f.v, f.ptr(writer.model+32)+2*section)
++    if slot != 5:
++        raise ValueError("Unexpected Phoenix lamp shader slot")
++    shader = f.ptr(f.ptr(f.group+16)+8*slot)
++    info, block = f.ptr(shader+32), f.ptr(shader+8)
++    if (shader != drawable["shaders"][slot]["record_off"] or word(f.v, shader, "I") != 0x03b27476
++            or f.v[info:info+5] != bytes((1,23,0,0,98))
++            or f.ptr(block) != block+8 or f.ptr(shader+16) != block+360):
++        raise ValueError("Unexpected Phoenix lamp shader block")
++    template = DrawableWriter(f, writer.slot_base, section=section)
++    template.digests = writer.digests
++    xyz, streams = read_streams(template)
++    ids = streams[8].view("<u2")
++    part = streams[1].view("u1").reshape(-1,4)[:,3]
++    samples = {}
++    for bone in drawable["skeleton"]:
++        if bone["name"] in JOINTS:
++            joint = bone["index"]
++            selected = np.flatnonzero((ids == joint) & (part == target_part))
++            if not len(selected):
++                raise ValueError("Missing donor lamp samples for "+bone["name"])
++            if mode in ("core", "tip"):
++                around = np.abs(footprint(xyz[selected])-.5).max(axis=1)
++                v = streams[3][selected].copy().view("<u2").reshape(-1,2)[:,1].astype(float)
++                selected = selected[[np.lexsort((around, -v))[0] if mode == "tip" else around.argmin()]]
++            samples[joint] = selected, footprint(xyz[selected])
++
++    if len(samples) != len(JOINTS):
++        raise ValueError("Incomplete Phoenix lamp skeleton")
++
++    def encode(item):
++        pts, normals, uv, ix, joint, _ = item
++        if joint not in samples:
++            return writer.encode_section(item)
++        selected, donor_uv = samples[joint]
++        target = footprint(pts)
++        nearest = np.empty(len(pts), dtype=int)
++        for at in range(0,len(pts),128):
++            distance = target[at:at+128,None,:]-donor_uv
++            nearest[at:at+128] = selected[(distance**2).sum(axis=2).argmin(axis=1)]
++        # Use a complete, same-joint donor row for each source position.
++        # In particular the auxiliary, UV and colour streams stay correlated.
++        payload = {k:values[nearest].tobytes() for k,values in streams.items() if k != 0}
++        if mode == "source_frame":
++            from surface_frame import tangents
++            from vertex_attributes import normal_word, tangent_word
++            # Isolate frame orientation. Preserve the upper 12 donor bits.
++            frames = tangents(pts, normals, uv.get("TEXCOORD_0"), ix)
++            packed = np.frombuffer(payload[2], "<u4") & 0xfff00000
++            packed |= np.array([normal_word(n,0) & 0xfffff for n in normals], "<u4")
++            payload[2] = packed.tobytes()
++            payload[11] = np.array([tangent_word(t) for t in frames], "<u4").tobytes()
++        geom, bounds = template.pack_geometry(pts, ix, payload)
++        return VIRTUAL+geom, slot, bounds, joint
++
++    return encode
++
++
++def cover_encoder(writer, drawable, mode):
++    """The stock glow is on the coloured covers: shader 389206d1, on each lamp's <name>_glass joint.
++
++    Every imported lamp vertex takes a whole row of its own lamp's stock cover, the nearest one in
++    the lamp's plane or, for "cover_core", the one at the cover's centre."""
++    f = writer.f
++    names = {b["name"]:b["index"] for b in drawable["skeleton"]}
++    covers = {}
++    for section in range(word(f.v, writer.model+16)):
++        slot = word(f.v, f.ptr(writer.model+32)+2*section)
++        if slot >= len(drawable["shaders"]):
++            continue
++        shader = f.ptr(f.ptr(f.group+16)+8*slot)
++        if (shader != drawable["shaders"][slot]["record_off"]
++                or word(f.v, shader, "I") != 0x389206d1):
++            continue
++        template = DrawableWriter(f, writer.slot_base, section=section)
++        if template.channels[8][1] != 2:
++            continue  # cabin and plate lamps
++        template.digests = writer.digests
++        xyz, streams = read_streams(template)
++        ids = streams[8].view("<u2")
++        for lamp in JOINTS:
++            selected = np.flatnonzero(ids == names[lamp+"_glass"])
++            # A lamp has a main cover and small extra panes: keep the main one.
++            if len(selected) and len(selected) > len(covers.get(names[lamp], [()]*3)[2]):
++                covers[names[lamp]] = template, slot, selected, footprint(xyz[selected]), streams, names[lamp+"_glass"]
++    if len(covers) != len(JOINTS):
++        raise ValueError("Incomplete Phoenix lamp covers")
++
++    def encode(item):
++        pts, normals, uv, ix, joint, _ = item
++        if joint not in covers:
++            return writer.encode_section(item)
++        template, slot, selected, donor_uv, streams, glass = covers[joint]
++        if mode == "cover_core":
++            nearest = np.full(len(pts), selected[np.abs(donor_uv-.5).max(axis=1).argmin()])
++        else:
++            distance = footprint(pts)[:,None,:]-donor_uv
++            nearest = selected[(distance**2).sum(axis=2).argmin(axis=1)]
++        payload = {k:values[nearest].tobytes() for k,values in streams.items() if k != 0}
++        # Reflections follow the imported surface; the upper donor bits stay.
++        from surface_frame import tangents
++        from vertex_attributes import normal_word, tangent_word
++        frames = tangents(pts, normals, uv.get("TEXCOORD_0"), ix)
++        packed = np.frombuffer(payload[2], "<u4") & 0xfff00000
++        payload[2] = (packed | np.array([normal_word(n,0) & 0xfffff for n in normals], "<u4")).tobytes()
++        payload[11] = np.array([tangent_word(t) for t in frames], "<u4").tobytes()
++        geom, bounds = template.pack_geometry(pts, ix, payload)
++        return VIRTUAL+geom, slot, bounds, glass
++
++    return encode
++
++
++def native_surfaces(doc, anchors, lamps, regions, rows, bones):
++    """Keep the resolved tail joints and recover split GTA V lamp islands.
++
++    Several islands can share one named source joint and primitive, even
++    though they do not define a unique projector position. Never merge
++    competing primitives or use a rear colour hint as a joint assignment.
++    """
++    from vehicle_lighting import bindings, joint_name
++    result = {pair:dict(mapping) for pair,mapping in anchors.items()}
++    bound = {name for mapping in anchors.values() for name in mapping.values()}
++    extra = {}
++    for key,lamp in lamps.items():
++        name = joint_name(lamp)
++        if not name or name in bound or lamp["role"] not in ("tail","indicator"):
++            continue
++        node, index, _ = map(int,key.split(":"))
++        source = doc["nodes"][node]
++        if source.get("name") != name or "sourceJoint" not in source.get("extras",{}):
++            continue
++        prim = doc["meshes"][source["mesh"]]["primitives"][index]
++        if lamp["role"] == "tail" and prim.get("extras",{}).get("gta5LightChannel") not in (3,4):
++            continue
++        pair = node,index
++        match = bindings({key:lamp},rows,bones,regions).get(pair,{})
++        if match and set(match.values()) == {name}:
++            extra.setdefault(name,{}).setdefault(pair,{}).update(match)
++    for name,groups in extra.items():
++        if len(groups) != 1:
++            raise ValueError("Ambiguous native lamp primitives for "+name)
++        (pair,values), = groups.items()
++        mapping = result.setdefault(pair,{})
++        if mapping.keys() & values.keys():
++            raise ValueError("Overlapping native lamp surfaces")
++        mapping.update(values)
++    if not any(name in JOINTS for mapping in result.values() for name in mapping.values()):
++        raise ValueError("No unique lamp surfaces for native_lamps")
++    return result
+diff --git a/compiler/native_materials.py b/compiler/native_materials.py
+index 79f6b4a..e23ab2e 100644
+--- a/compiler/native_materials.py
++++ b/compiler/native_materials.py
+@@ -218,6 +218,15 @@ class MaterialCompiler:
+                     if int(c["hash"],16)==parameter_hash("emissivemultiplier") and c["count"]==1:
+                         dst=f.ptr(block+8*buffer_ids.index(c["buffer"]))+c["offset"]
+                         struct.pack_into("<f",f.v,dst,strength)
++                # Other named constants of this shader, by reflected hash: material extras.nativeConstants.
++                extra=material.get("extras",{}).get("nativeConstants",{})
++                for c in reflected:
++                    if c["hash"] in extra:
++                        if c["count"]!=1:raise ValueError("Only scalar native constants can be set")
++                        dst=f.ptr(block+8*buffer_ids.index(c["buffer"]))+c["offset"]
++                        struct.pack_into("<f",f.v,dst,float(extra[c["hash"]]))
++                if set(extra)-{c["hash"] for c in reflected}:
++                    raise ValueError("Unknown native constant for the emission shader")
+             pbr=material.get("pbrMetallicRoughness",{})
+             rgba=pbr.get("baseColorFactor",[1,1,1,1])
+             def image(ref,factors,linear_rg=False):
+diff --git a/compiler/native_preflight.py b/compiler/native_preflight.py
+index 65e3535..e67bac6 100644
+--- a/compiler/native_preflight.py
++++ b/compiler/native_preflight.py
+@@ -188,7 +188,8 @@ def inspect_fragment(raw, *, panel_sections=None, donor="phoenix", retained_tier
+         validate_section_masks(v[mask:mask+len(joints)*MASK_STRIDE],joints,count,v[m+49],
+                                include_root=retained is not None)
+         for role,parts in boxes.items():
+-            alignment(role,links[JOINTS[role]]["pivot"],parts)
++            joint=links[JOINTS[role]]
++            alignment(role,joint["pivot"],parts,role in ("hood","trunk") and world[joint["index"],0,0]<0)
+         if windows and not retained:
+             check_windows(v,ptr(draw+16,26),windows,materials,joints,layout)
+     check(levels,"No active drawable LOD")
+diff --git a/compiler/panels.py b/compiler/panels.py
+index 5b4537a..f12f1d1 100644
+--- a/compiler/panels.py
++++ b/compiler/panels.py
+@@ -162,8 +162,9 @@ def section_owners(sections, count):
+     return owners
+ 
+ 
+-def alignment(role, pivot, boxes):
+-    """Static check in fitted vehicle axes. X points right and Y points forward."""
++def alignment(role, pivot, boxes, turned=False):
++    """Static check in fitted vehicle axes. X points right and Y points forward. A lid whose hinge
++    axis is turned round (door_hinges) opens from its other end."""
+     lo = tuple(map(min, zip(*(box[0] for box in boxes))))
+     hi = tuple(map(max, zip(*(box[1] for box in boxes))))
+     if not all(map(math.isfinite, (*lo, *hi, *pivot))) or hi[1] <= lo[1]:
+@@ -172,7 +173,7 @@ def alignment(role, pivot, boxes):
+     if (role == "door_left" and x >= 0) or (role == "door_right" and x <= 0):
+         raise ValueError(f"{role} is on the wrong side of the vehicle")
+     # Doors and trunk hinge at the front. The hood hinges at the rear.
+-    edge, free = (lo[1], hi[1]) if role == "hood" else (hi[1], lo[1])
++    edge, free = (lo[1], hi[1]) if (role == "hood") != turned else (hi[1], lo[1])
+     offset = abs(edge-pivot[1])
+     # A gap between disconnected pieces can disappear in their combined bounds.
+     gap = min(math.dist(pivot, [min(max(p, a), b) for p, a, b in zip(pivot, low, high)])
+diff --git a/compiler/seat_group.py b/compiler/seat_group.py
+index 0264878..25262cf 100644
+--- a/compiler/seat_group.py
++++ b/compiler/seat_group.py
+@@ -73,6 +73,41 @@ def steering_position(doc,data,cfg,reference):
+     return [float(x),float(-z),float(y)]
+ 
+ 
++PEDALS=("brake","gas")
++
++def pedal_positions(doc,cfg,reference):
++    """Native places for the donor's pedal joints: the driver's feet reach for these. Source XYZ."""
++    targets=cfg.get("pedal_targets")
++    if not targets:return {}
++    from complex_drawable import scene_instances
++    if not isinstance(targets,dict) or set(targets)-set(PEDALS):
++        raise ValueError("Pedal targets are brake and gas")
++    placement=np.asarray(scene_instances(doc,cfg,reference,placement_only=True))
++    out={}
++    for name,target in targets.items():
++        value=np.asarray(target,dtype=float)
++        if value.shape!=(3,) or not np.isfinite(value).all():
++            raise ValueError("Invalid pedal target coordinates")
++        x,y,z,_=placement@np.r_[value,1.]
++        out[name]=[float(x),float(-z),float(y)]
++    return out
++
++
++# Where the game puts things kept in the trunk: the trunk floor, and its middle.
++STORAGE=("cargo_volume","body_storage")
++
++def storage_position(doc,cfg,reference):
++    """Native place for the middle of the trunk floor, from source XYZ."""
++    target=cfg.get("storage_target")
++    if target is None:return None
++    from complex_drawable import scene_instances
++    value=np.asarray(target,dtype=float)
++    if value.shape!=(3,) or not np.isfinite(value).all():
++        raise ValueError("Invalid storage target coordinates")
++    x,y,z,_=np.asarray(scene_instances(doc,cfg,reference,placement_only=True))@np.r_[value,1.]
++    return [float(x),float(-z),float(y)]
++
++
+ def steering_orientation(doc,data,cfg,reference):
+     """Fit the wheel plane; leave donor orientation if no unique planar surface is found."""
+     from complex_drawable import scene_instances
+@@ -110,7 +145,7 @@ def yaw_matrix(degrees):
+     return np.array([[c,s,0],[-s,c,0],[0,0,1.]])
+ 
+ 
+-def translate(section, bones, offsets, base, steering=None, steering_rotation=None, seat_yaws=None):
++def translate(section, bones, offsets, base, steering=None, steering_rotation=None, seat_yaws=None, pedals=None, interior=False, storage=None):
+     from reference_fragment import FragmentView
+     from joint_pose import translate as translate_joints
+     names={"left":("seat_dside_f","seat_base_lf"),
+@@ -142,10 +177,35 @@ def translate(section, bones, offsets, base, steering=None, steering_rotation=No
+         if np.linalg.norm(target-np.asarray(matches[0]["pivot"]))>ENVELOPE:
+             raise ValueError("Steering target outside test envelope")
+         positions["steeringwheel"]=target
++    for name,target in (pedals or {}).items():
++        # The mover carries the pedal joint, so both go together.
++        matches=[b for b in bones if b["name"]==name+"_mover"]
++        target=np.asarray(target,dtype=float)
++        if name not in PEDALS or len(matches)!=1 or target.shape!=(3,) or not np.isfinite(target).all():
++            raise ValueError("Missing or invalid pedal target")
++        if np.linalg.norm(target-np.asarray(matches[0]["pivot"]))>ENVELOPE:
++            raise ValueError("Pedal target outside test envelope")
++        positions[name+"_mover"]=target
++    if interior:
++        # The donor's whole interior (seat movers, column, pedals, mirror) follows the driver's seat;
++        # the joints placed above keep their own targets.
++        if "left" not in offsets:raise ValueError("Set the driver seat before moving the interior")
++        joint,=(b for b in bones if b["name"]=="interior")
++        positions["interior"]=np.asarray(joint["pivot"])+np.asarray(offsets["left"],dtype=float)
++    if storage is not None:
++        pivots={b["name"]:np.asarray(b["pivot"]) for b in bones if b["name"] in STORAGE}
++        target=np.asarray(storage,dtype=float)
++        if len(pivots)!=2 or target.shape!=(3,) or not np.isfinite(target).all():
++            raise ValueError("Missing or invalid storage target")
++        delta=target-pivots["cargo_volume"]
++        if np.linalg.norm(delta)>3:raise ValueError("Storage target outside the vehicle")
++        positions.update({name:pivot+delta for name,pivot in pivots.items()})
+     fragment=FragmentView(bytearray(section),b"")
+-    translate_joints(fragment,bones,positions)
++    translate_joints(fragment,bones,positions,nested=bool(interior),
++                     allow_child=lambda parent,child:interior or (parent==child+"_mover" and child in PEDALS))
+     from joint_pose import rotate_leaf
+-    for name,rotation in rotations.items():rotate_leaf(fragment,bones,name,rotation)
++    live=dict(live_parent=True) if interior else {}
++    for name,rotation in rotations.items():rotate_leaf(fragment,bones,name,rotation,**live)
+     if steering_rotation is not None:
+-        rotate_leaf(fragment,bones,"steeringwheel",steering_rotation)
++        rotate_leaf(fragment,bones,"steeringwheel",steering_rotation,**live)
+     return bytes(fragment.v)
+diff --git a/compiler/vehicle_fit.py b/compiler/vehicle_fit.py
+index 2772762..af659d2 100644
+--- a/compiler/vehicle_fit.py
++++ b/compiler/vehicle_fit.py
+@@ -1,8 +1,28 @@
+ """Opt-in fitting for stored compiler-generated vehicle drawables."""
+ import struct
+ 
++WHEELS=("lf","rf","lr","rr")
++
++
++def hide_native_wheels(section):
++    """Shrink the wheel joints, which carry the donor's own wheels, to a point.
++
++    The game always attaches the donor's wheels there, also when the car brings its own: imported
++    wheels then overlap them (upstream #15, #32). Bind imported wheels to the hubs instead
++    (config.wheels material_bones), which share the wheels' suspension and steering parents."""
++    return _scale_leaves(section,.001,lambda name:name in {"wheel_"+w for w in WHEELS},
++                         {"wheel_"+w for w in WHEELS})
++
++
+ def fit_brakes(section, factor):
+     """Uniformly resize rigid brake mounts without moving their pivots."""
++    def brake(name):
++        kind,_,corner=name.rpartition("_")
++        return kind in ("brakedisc","caliper","brakedisc_guard") and corner in WHEELS
++    return _scale_leaves(section,factor,brake,{f"{part}_{w}" for part in ("caliper","brakedisc") for w in WHEELS})
++
++
++def _scale_leaves(section, factor, selected, required):
+     if not 0 < factor <= 1:raise ValueError("invalid brake scale")
+     buf=bytearray(section)
+     def ptr(field):
+@@ -18,10 +38,9 @@ def fit_brakes(section, factor):
+         a=bones+i*80
+         p=ptr(a+48)
+         name=bytes(buf[p:p+40]).split(b"\0")[0].decode("ascii")
+-        kind,_,corner=name.rpartition("_")
+-        if kind not in ("brakedisc","caliper","brakedisc_guard") or corner not in ("lf","rf","lr","rr"):continue
++        if not selected(name):continue
+         if i in parents or name in found or struct.unpack_from("<3f",buf,a+32)!=(1.,1.,1.):
+-            raise ValueError("expected an unscaled brake leaf")
++            raise ValueError("expected an unscaled brake or wheel leaf")
+         found.add(name)
+         struct.pack_into("<3f",buf,a+32,*([factor]*3))
+         # Local basis scales about the joint. The inverse also scales translation.
+@@ -30,8 +49,8 @@ def fit_brakes(section, factor):
+                 at=start+i*64+j*16
+                 v=struct.unpack_from("<3f",buf,at)
+                 struct.pack_into("<3f",buf,at,*(x*m for x in v))
+-    if not all(f"{part}_{wheel}" in found for part in ("caliper","brakedisc") for wheel in ("lf","rf","lr","rr")):
+-        raise ValueError("incomplete brake mounts")
++    if not required<=found:
++        raise ValueError("incomplete brake or wheel mounts")
+     return bytes(buf)
+ 
+ def exclude_sections(section, box, expected):
+diff --git a/compiler/vehicle_lighting.py b/compiler/vehicle_lighting.py
+index 665aa5c..0746428 100644
+--- a/compiler/vehicle_lighting.py
++++ b/compiler/vehicle_lighting.py
+@@ -352,7 +352,7 @@ def is_lamp_joint(name):
+ def check_lamp_sections(v, group, materials, joints, layout):
+     import struct
+     from vehicle_glass import is_glass
+-    active = set()
++    active, native = set(), set()
+     for slot, bone in enumerate(joints):
+         name, parent, _ = layout[bone]
+         if not is_lamp_joint(name):
+@@ -361,11 +361,28 @@ def check_lamp_sections(v, group, materials, joints, layout):
+         if cover and (parent >= len(layout) or layout[parent][0] != name[:-6]):
+             raise ValueError(f"Invalid lamp cover parent for {name}")
+         material, = struct.unpack_from("<H",v,materials+2*slot)
++        if cover and is_native_cover(v,group,material):
++            native.add(name)
++            continue
+         if cover != is_glass(v,group,material):
+             raise ValueError(f"Incorrect lamp cover shader for {name}")
+         active.add(name)
++    # An imported lamp drawn as the stock cover stands for its lamp: farther levels, where the game
++    # has no such shader, keep that surface on the lamp joint itself.
++    for name in native:
++        active.add(name if name[:-6] in active else name[:-6])
+     return active
+ 
++
++def is_native_cover(v, group, material):
++    """The stock lamp cover shader, 389206d1."""
++    import struct
++    table, count = struct.unpack_from("<QH",v,group+16)
++    if not material < count:
++        raise ValueError("Invalid lamp material index")
++    shader = struct.unpack_from("<Q",v,table-0x50000000+8*material)[0]-0x50000000
++    return struct.unpack_from("<I",v,shader)[0] == 0x389206d1
++
+ def fit_emitters(doc, blob, cfg, lamps, regions):
+     """Use projected triangle area, independent of vertex density and winding."""
+     grouped = {}
+diff --git a/research/import_reference_vehicle.py b/research/import_reference_vehicle.py
+index 46ca5fc..fb7476d 100644
+--- a/research/import_reference_vehicle.py
++++ b/research/import_reference_vehicle.py
+@@ -127,7 +127,11 @@ def main():
+                 base=compiler.compile(manifest["sourceAppearance"],out,white_leds)
+                 build_events.stage(tier + " LOD · Geometry")
+                 writer=DrawableWriter(fragment,base)
+-                surfaces=surface_bindings(lamp_map,rear,manual)
++                if config.get("native_lamps",False) is not False:
++                    from native_lamps import native_surfaces
++                    surfaces=native_surfaces(doc,lamp_map,candidates,regions,rows,bones)
++                else:
++                    surfaces=surface_bindings(lamp_map,rear,manual)
+                 count=writer.replace(doc,binary,config,reference,grid,source_keys(doc,surfaces),source_keys(doc,led_slots))
+                 for role,(gap,edge) in writer.hinges.items():
+                     # Advisory fit margins, independent of the native motion limits.
+diff --git a/research/startup_family.py b/research/startup_family.py
+index 622a361..5d97c5b 100644
+--- a/research/startup_family.py
++++ b/research/startup_family.py
+@@ -79,13 +79,18 @@ ATTACHMENTS = PHOENIX_HOOD + (
+ PHOENIX_INDUCTION = "induction_hrmu_base_a"
+ INDUCTION_GROUP = 0xda2aa669
+ 
++# Random props (magazines, cups, footballs) placed for the donor's own cabin and trunk: omit_visuals
++# entry -> component groups. PROPSET_INTERIOR and "boot" each have two siblings (names unknown).
++PROPSETS={"interior_props":(0xac89920d,0xfc3062ec,0x4acff0eb),
++          "boot_options":(0xb55e9119,0x15c4ca9b,0x32418394)}
++
+ def attachment_filters(donor, exclude):
+     """The blower base belongs to optional assemblies, outside the body array."""
+-    allowed = ATTACHMENTS + ((PHOENIX_INDUCTION,) if donor == "phoenix" else ())
++    allowed = ATTACHMENTS + tuple(PROPSETS) + ((PHOENIX_INDUCTION,) if donor == "phoenix" else ())
+     if (not isinstance(exclude, list) or any(s not in allowed for s in exclude)
+             or len(set(exclude)) != len(exclude)):
+         raise ValueError("Unsupported donor attachment filter")
+-    return [s for s in exclude if s != PHOENIX_INDUCTION], PHOENIX_INDUCTION in exclude
++    return [s for s in exclude if s != PHOENIX_INDUCTION and s not in PROPSETS], PHOENIX_INDUCTION in exclude
+ 
+ # 1.0.2.1 default creation searches these three tags. Keep the donor's
+ # remaining body choices as well, including the original minimal preset.
+@@ -345,6 +350,22 @@ def extend(stock, name, donor="phoenix", *, vehicle_info=None, own_body=False, e
+             profile=min(candidates,key=score)
+             keys=[ids[parent_part] if k==parent_part else k for k in installed(profile)
+                   if k not in roofs and k not in options and k not in plate_parts]
++            propsets={g for entry in (filters or {}).get(name,[]) for g in PROPSETS.get(entry,())}
++            if propsets:
++                # An appearance can also have one of the random props installed for good.
++                props=set()
++                for child in children:
++                    cap,count,ptr=struct.unpack_from("<IIQ",child,48)
++                    if not count:continue
++                    kind,off=address(ptr,t,64*cap)
++                    if kind!=0x3aace08d or count>cap:raise ValueError("bad component group")
++                    for j in range(off,off+64*count,64):
++                        size,num,ref=struct.unpack_from("<IIQ",stock,j+8)
++                        if u("I",stock,j) not in propsets or not num:continue
++                        kind,start=address(ref,t,8*size)
++                        if kind!=0x6442e507 or num>size:raise ValueError("bad component weights")
++                        props.update(u("I",stock,k) for k in range(start,start+8*num,8))
++                keys=[k for k in keys if k not in props-{hash32("null")}]
+             packed=struct.pack(f"<{len(keys)}I",*keys)
+             struct.pack_into("<IIQ",profile,32,len(keys),len(keys),add(54,packed))
+             if paint_rgb is not None:
+@@ -379,7 +400,10 @@ def extend(stock, name, donor="phoenix", *, vehicle_info=None, own_body=False, e
+                     plate_group = bool(plate_parts) and u("I",groups,j)==PLATE_GROUP
+                     if plate_group and not visuals <= plate_parts:
+                         raise ValueError("Unexpected native plate component choice")
+-                    if front or plate_group or (visuals and (visuals<=roofs or (null in choices and visuals<=options))):
++                    props = u("I",groups,j) in propsets
++                    if props and null not in choices:
++                        raise ValueError("Unexpected prop choices")
++                    if front or plate_group or props or (visuals and (visuals<=roofs or (null in choices and visuals<=options))):
+                         struct.pack_into("<IIQ",groups,j+8,1,1,(null_offset<<20)|79)
+                         changed=True
+                         continue
+diff --git a/research/startup_package.py b/research/startup_package.py
+index 1293dfa..1dfbad7 100644
+--- a/research/startup_package.py
++++ b/research/startup_package.py
+@@ -87,16 +87,19 @@ def build(source,archive,model,info=None,catalog=None,*,fit=None,donor="phoenix"
+             from vehicle_fit import fit_brakes,exclude_sections
+             if "brake_scale" in fit:
+                 section=fit_brakes(section,fit["brake_scale"])
++            if fit.get("hide_native_wheels",False):
++                from vehicle_fit import hide_native_wheels
++                section=hide_native_wheels(section)
+             if "exclude_box" in fit:
+                 section=exclude_sections(section,fit["exclude_box"],fit["expected_sections"])
+             if fit.get("orient_right_wheels",False):
+                 from vehicle_fit import orient_right_wheels
+                 section=orient_right_wheels(section)
+-            if fit.get("seat_group_offsets") or fit.get("steering_target") is not None:
++            if fit.get("seat_group_offsets") or fit.get("steering_target") is not None or fit.get("pedal_targets") or fit.get("storage_target") is not None:
+                 from seat_group import translate
+                 from reference_data import reference
+                 section=translate(section,reference(donor+suffix+".zft")[1]["drawable"]["skeleton"],
+-                                  fit.get("seat_group_offsets",{}),not suffix,steering=fit.get("steering_target"),steering_rotation=fit.get("steering_rotation"))
++                                  fit.get("seat_group_offsets",{}),not suffix,steering=fit.get("steering_target"),steering_rotation=fit.get("steering_rotation"),pedals=fit.get("pedal_targets"),interior=fit.get("interior_follows_driver",False),storage=fit.get("storage_target"))
+             graphics=data[end:]
+             if paint or native:
+                 section=bind_vehicle_paint(section,count,slots,accents,donor_diffuse=bool(native))
+diff --git a/studio/donor_selection.py b/studio/donor_selection.py
+index 444cba5..8e4b6bb 100644
+--- a/studio/donor_selection.py
++++ b/studio/donor_selection.py
+@@ -46,6 +46,15 @@ def check_hinges(doc, data, cfg, donor):
+     from reference_data import reference
+     _, ref = reference(donor + "_hi.zft")
+     pivots = {b["name"]: b["pivot"] for b in ref["drawable"]["skeleton"]}
++    turned = set()
++    if "door_hinges" in cfg:
++        from complex_drawable import scene_instances
++        from door_hinges import LIDS, frames
++        placement = scene_instances(doc, cfg, ref, placement_only=True)
++        for role, frame in frames(cfg, placement).items():
++            pivots[JOINTS[role]] = frame[3, :3]
++            if role in LIDS and frame[0, 0] < 0:
++                turned.add(role)
+     owners = {}
+     bounds = []
+     for points, *_ in parts(doc, data, cfg, ref, 0, panel_sections=owners):
+@@ -54,7 +63,7 @@ def check_hinges(doc, data, cfg, donor):
+     for role in cfg["panels"]:
+         if not owners.get(role):
+             raise ValueError("Missing geometry for " + role)
+-        alignment(role, pivots[JOINTS[role]], [bounds[i] for i in owners[role]])
++        alignment(role, pivots[JOINTS[role]], [bounds[i] for i in owners[role]], role in turned)
+ 
+ 
+ def candidate(original, donor, panels, doc, data):
+diff --git a/studio/project.py b/studio/project.py
+index 02a173a..b270483 100644
+--- a/studio/project.py
++++ b/studio/project.py
+@@ -282,10 +282,13 @@ def validate(p, *, source_only=False):
+             raise WheelConfigurationError("These shared wheel anchors do not match the measured hubs. Retry detection in Import Diagnostics or review Wheels.")
+     for w in cfg["wheels"].values():
+         if nodes.count(w["node"])!=1:raise ValueError("Wheel node missing or ambiguous: "+w["node"])
+-    if "panels" in cfg:
++    if "panels" in cfg or "door_hinges" in cfg:
+         from complex_drawable import scene_nodes
+         from panels import assignments
+-        assignments(doc,cfg,scene_nodes(doc,cfg)[0])
++        selected=assignments(doc,cfg,scene_nodes(doc,cfg)[0])
++        if "door_hinges" in cfg:
++            from door_hinges import fixed_bindings
++            fixed_bindings(doc,blob,cfg,selected)
+     return rows
+ 
+ def export(p,dest):
+@@ -384,7 +387,10 @@ def compile_project(p):
+     src=Path(p["source"]).resolve()
+     model=p["model"]
+     tmp=Path(tempfile.mkdtemp(prefix=model+"-",dir=package_storage.builds(HOME,write=True)))
+-    save(tmp/"config.json",p["config"])
++    config=p["config"]
++    if "native_lamps" in p["fit"]:
++        config=dict(config,native_lamps=p["fit"]["native_lamps"])
++    save(tmp/"config.json",config)
+     raw=tmp/"resources"
+     build_events.stage("Source geometry and material analysis")
+     if not build_events.on_stage: print("25  Building geometry, materials and three native LODs",flush=True)
+@@ -431,14 +437,19 @@ def finish(p,raw,out):
+     fit["native_labels"]=bool(p["manufacturer"].strip())
+     if "modelYear" in p:
+         fit["model_year"]=int(p["modelYear"] or -1)
+-    if any(key in fit for key in ("seat_group_offsets","seat_group_yaws","steering_target","steering_rotation")):raise ValueError("Use source occupant anchors")
++    if any(key in fit for key in ("seat_group_offsets","seat_group_yaws","steering_target","steering_rotation","pedal_targets","storage_target")):raise ValueError("Use source occupant anchors")
+     if p["config"].get("apply_seat_anchors"):
+-        from seat_group import anchor_offsets, steering_position, steering_orientation
++        from seat_group import anchor_offsets, pedal_positions, storage_position, steering_position, steering_orientation
+         from reference_data import reference as load_reference
+         doc,blob=read_geometry_source(Path(p["source"]))
+         ref=load_reference(p["template"]+".zft")[1]
+         if p["config"].get("seat_preview"):
+             fit["seat_group_offsets"]=anchor_offsets(doc,p["config"],ref)
++        pedals=pedal_positions(doc,p["config"],ref)
++        if pedals:fit["pedal_targets"]=pedals
++        storage=storage_position(doc,p["config"],ref)
++        if storage is not None:fit["storage_target"]=storage
++        if p["config"].get("interior_follows_driver"):fit["interior_follows_driver"]=True
+         steering=steering_position(doc,blob,p["config"],ref)
+         if steering is not None:
+             fit["steering_target"]=steering
+diff --git a/tests/test_donor_profiles.py b/tests/test_donor_profiles.py
+index 952e7e5..aa82f94 100644
+--- a/tests/test_donor_profiles.py
++++ b/tests/test_donor_profiles.py
+@@ -160,6 +160,7 @@ class Profiles(unittest.TestCase):
+         self.assertEqual(attachment_filters("phoenix",list(ATTACHMENTS)),(list(ATTACHMENTS),False))
+         self.assertEqual(attachment_filters("phoenix",[*hood,PHOENIX_INDUCTION]),(hood,True))
+         self.assertEqual(attachment_filters("phoenix",[PHOENIX_INDUCTION]),([],True))
++        self.assertEqual(attachment_filters("phoenix",["interior_props","boot_options",*hood]),(hood,False))
+ 
+     def test_wrong_donor_and_malformed_blower_filters_are_rejected(self):
+         from startup_family import PHOENIX_INDUCTION, attachment_filters
+diff --git a/tests/test_door_hinges.py b/tests/test_door_hinges.py
+new file mode 100644
+index 0000000..b52d4b0
+--- /dev/null
++++ b/tests/test_door_hinges.py
+@@ -0,0 +1,174 @@
++"""Front-door frame conventions, island ownership and optional donor readback."""
++import os
++from pathlib import Path
++import struct
++import unittest
++
++import numpy as np
++
++from door_hinges import LIDS, SIGNS, fixed_bindings, frames, retarget
++from native_preflight import verify_pose
++from panels import JOINTS, PANELS, mapping, read_groups, word
++from reference_data import extract
++from reference_fragment import ReferenceFragment
++from vehicle_scene import affine
++
++
++def config():
++    return dict(panels={"door_left": [{"node": "Left"}], "door_right": [{"node": "Right"}]},
++                door_hinges={role: dict(pivot=[.4*s, .3, -.7], axis=[-2, s, 3*s])
++                             for role, s in (("door_left", -1), ("door_right", 1))})
++
++
++def lid_config(end):
++    """An engine cover hinged at its tail (end 1) or front (-1), a bonnet the other way round."""
++    spec = lambda z, s, angle: dict(pivot=[0, .1, z], axis=[s, 0, 0], angle=angle)
++    return dict(panels={"trunk": [{"node": "Cover"}], "hood": [{"node": "Nose"}]},
++                door_hinges={"trunk": spec(2, end, 20), "hood": spec(-1, end, 45)})
++
++
++class HingeTests(unittest.TestCase):
++    def test_lid_axis_is_local_x_and_level(self):
++        for end in (1, -1):
++            for role, m in frames(lid_config(end), np.eye(4)).items():
++                np.testing.assert_allclose(SIGNS[role]*m[0, :3], [end, 0, 0], atol=1e-12)
++                np.testing.assert_allclose(m[2, :3], [0, 0, 1], atol=1e-12)
++                self.assertAlmostEqual(np.linalg.det(m[:3, :3]), 1.)
++        cfg = lid_config(1)
++        for update in ({"axis": [0, 1, 0]}, {"angle": 0}, {"angle": 73}, {"angle": True}):
++            cfg["door_hinges"]["trunk"] = dict(lid_config(1)["door_hinges"]["trunk"], **update)
++            with self.subTest(update), self.assertRaises(ValueError):
++                frames(cfg, np.eye(4))
++
++    def test_oriented_axis_is_a_direction_and_signed_stops_open_both_sides(self):
++        fit = np.diag([2., 2., 3., 1.])
++        fit[:3, 3] = [.2, -.1, .4]
++        targets = frames(config(), fit)
++        for role, sign in (("door_left", -1), ("door_right", 1)):
++            m = targets[role]
++            np.testing.assert_allclose(m[3, :3], [.8*sign+.2, 1.7, .5])
++            axis = np.array([-4, -9*sign, 2*sign])
++            np.testing.assert_allclose(sign*m[2, :3], axis/np.linalg.norm(axis))
++            r = m[:3, :3]
++            np.testing.assert_allclose(r @ r.T, np.eye(3), atol=1e-10)
++            self.assertAlmostEqual(np.linalg.det(r), 1.)
++
++    def test_reject_invalid_options(self):
++        for update in ({"axis": [0, 0, 0]}, {"pivot": [1, 2]}, {"pivot": [1, 2, 3]},
++                       {"axis": [True, 0, 1]}, {"axis": [1, 2, np.nan]}, {"stop": 90},
++                       {"fixed_islands": ["0:1:2"]*2}):
++            cfg = config()
++            cfg["door_hinges"]["door_left"].update(update)
++            with self.assertRaises(ValueError):
++                frames(cfg, np.eye(4))
++        for update in (dict(donor="deviant"), dict(door_hinges=None), dict(panels={}),
++                       dict(door_hinges={"hood": {}})):
++            with self.assertRaises(ValueError):
++                frames(dict(config(), **update), np.eye(4))
++
++    def test_hardware_uses_source_primitive_and_connected_vertices(self):
++        cfg = config()
++        doc = dict(nodes=[dict(mesh=0)], accessors=[dict(count=6)],
++                   meshes=[dict(_source_primitives=[3], primitives=[dict(attributes={"POSITION": 0})])])
++        selected = {(0, 3): "door_left"}
++        for key in ("0:3:3", "0:3:4", "0:0:3", "1:3:3"):
++            cfg["door_hinges"]["door_left"]["fixed_islands"] = [key]
++            if key == "0:3:3":
++                self.assertEqual(fixed_bindings(doc, b"", cfg, selected),
++                                 {(0, 3): dict.fromkeys([3, 4, 5], "chassis")})
++            else:
++                with self.assertRaises(ValueError):
++                    fixed_bindings(doc, b"", cfg, selected)
++
++
++@unittest.skipUnless(os.getenv("FORGE_TEST_PHOENIX_DIR"), "requires local Phoenix tiers")
++class PhoenixHinges(unittest.TestCase):
++    def load(self, suffix):
++        path = Path(os.environ["FORGE_TEST_PHOENIX_DIR"])/("phoenix"+suffix+".zft")
++        f = ReferenceFragment(path)
++        bones = extract(path)["drawable"]["skeleton"]
++        return f, bones, mapping(bones, read_groups(f, bones))
++
++    def test_closed_world_and_collision_all_tiers(self):
++        def pose(data, q, xyz):
++            m = np.array(affine({"rotation": struct.unpack_from("<4f", data, q),
++                                 "translation": struct.unpack_from("<3f", data, xyz)}))
++            return m.T
++
++        targets = frames(config(), np.eye(4))
++        for suffix in ("", "_mid", "_hi"):
++            f, bones, joints = self.load(suffix)
++            old = bytes(f.v)
++            retarget(f, bones, joints, targets)
++            sk = f.ptr(f.draw+24)
++            local, inv = [np.frombuffer(f.v, "<f4", len(bones)*16, f.ptr(sk+k))
++                          .reshape(-1, 4, 4)[:, :, :3] for k in (56, 48)]
++            parents = [65535] + [b["parent"] for b in bones[1:]]
++            world = verify_pose(parents, local, inv)
++            original = np.array([b["bind_matrix"] for b in bones]).reshape(-1, 4, 4)
++            expected = original.copy()
++            shapes = f.ptr(f.ptr(56))
++            for role, name in (("door_left", "door_dside_f"), ("door_right", "door_pside_f")):
++                door = joints[name]["index"]
++                for i in (door, parents[door]):
++                    expected[i] = targets[role]
++                    at = f.ptr(40)+80*joints[bones[i]["name"]]["fragment"]["children"][0]
++                    np.testing.assert_allclose(pose(f.v, at, at+16) @ world[i],
++                                               pose(old, at, at+16) @ original[i], atol=2e-6)
++                    if not suffix:
++                        w = f.ptr(f.ptr(160)+32)+48*i
++                        np.testing.assert_allclose(pose(f.v, w+32, w+16), world[i], atol=2e-6)
++                key = word(old, f.ptr(sk+40)+80*door+28, "I")
++                rows = [a for a in range(shapes, shapes+276*64, 64) if word(old, a+56, "I") == key]
++                self.assertEqual(len(rows), 30)
++                for a in rows:
++                    np.testing.assert_allclose(pose(f.v, a, a+16) @ world[door],
++                                               pose(old, a, a+16) @ original[door], atol=2e-6)
++            np.testing.assert_allclose(world, expected, atol=2e-6)
++            for i in range(50, 70):
++                at = f.ptr(sk+40)+80*i
++                np.testing.assert_allclose(pose(f.v, at, at+16)[:, :3], local[i], atol=3e-6)
++            for at, size in ((f.ptr(f.ptr(f.draw+144)+48), 6*48), (f.ptr(32), 47*112),
++                             (f.ptr(f.ptr(f.ptr(16)+32)+120), 51*64)):
++                self.assertEqual(f.v[at:at+size], old[at:at+size])
++
++    def test_lids_open_from_either_end_in_all_tiers(self):
++        for end in (1, -1):
++            cfg = lid_config(end)
++            targets = frames(cfg, np.eye(4))
++            for suffix in ("", "_mid", "_hi"):
++                f, bones, joints = self.load(suffix)
++                old = bytes(f.v)
++                retarget(f, bones, joints, targets, {r: s["angle"] for r, s in cfg["door_hinges"].items()})
++                sk = f.ptr(f.draw+24)
++                local, inv = [np.frombuffer(f.v, "<f4", len(bones)*16, f.ptr(sk+k))
++                              .reshape(-1, 4, 4)[:, :, :3] for k in (56, 48)]
++                world = verify_pose([65535] + [b["parent"] for b in bones[1:]], local, inv)
++                expected = np.array([b["bind_matrix"] for b in bones]).reshape(-1, 4, 4)
++                stops = f.ptr(f.ptr(f.draw+144)+48)
++                changed = set()
++                for role in LIDS:
++                    for name in (JOINTS[role], PANELS[JOINTS[role]]):
++                        expected[joints[name]["index"]] = targets[role]
++                    key = word(old, f.ptr(sk+40)+80*joints[PANELS[JOINTS[role]]]["index"]+28, "I")
++                    row, = [a for a in range(stops, stops+6*48, 48) if word(old, a+32, "I") == key]
++                    at = row + (0 if SIGNS[role] < 0 else 16)
++                    changed.add(at)
++                    self.assertAlmostEqual(struct.unpack_from("<f", f.v, at)[0],
++                                           SIGNS[role]*np.radians(cfg["door_hinges"][role]["angle"]), 5)
++                # Latches, catches and the spoiler mount keep their places.
++                np.testing.assert_allclose(world, expected, atol=3e-6)
++                for at in range(stops, stops+6*48, 4):
++                    if at not in changed:
++                        self.assertEqual(f.v[at:at+4], old[at:at+4])
++
++    def test_reject_changed_stop_or_stale_child_without_partial_writes(self):
++        for fault in ("stop", "child", "cache"):
++            f, bones, joints = self.load("")
++            at = {"stop": f.ptr(f.ptr(f.draw+144)+48)+4*48+24,
++                  "child": f.ptr(40)+44*80+16, "cache": f.ptr(f.ptr(160)+32)+61*48+16}[fault]
++            struct.pack_into("<f", f.v, at, .25)
++            old = bytes(f.v)
++            with self.assertRaises(ValueError):
++                retarget(f, bones, joints, frames(config(), np.eye(4)))
++            self.assertEqual(f.v, old)
+diff --git a/tests/test_native_lamps.py b/tests/test_native_lamps.py
+new file mode 100644
+index 0000000..f4e034a
+--- /dev/null
++++ b/tests/test_native_lamps.py
+@@ -0,0 +1,128 @@
++import os
++import struct
++import unittest
++from pathlib import Path
++from unittest.mock import patch
++
++from complex_drawable import DrawableWriter
++from emitter_layout import JOINTS
++from panels import word
++from position_buffer import decode_positions
++from reference_data import extract
++from reference_fragment import PHYSICAL, ReferenceFragment
++
++import numpy as np
++
++
++def buffers(f, lod):
++    model = f.ptr(f.ptr(f.ptr(f.draw+80+8*lod)))
++    for i in range(word(f.v, model+16)):
++        material = word(f.v, f.ptr(model+32)+2*i)
++        geom = f.ptr(f.ptr(model+8)+8*i)
++        vb = f.ptr(geom+8)
++        decl = f.ptr(vb+64)
++        offset = word(f.v, vb+24, "Q")-PHYSICAL
++        size = word(f.v, vb+8, "I")*4
++        count = word(f.v, decl+312, "Q") >> 10
++        streams = {}
++        for ch in range(52):
++            width = f.v[decl+208+ch]
++            if width:
++                start = word(f.v, decl+4*ch, "I")
++                streams[ch] = bytes(f.p[offset+start:offset+start+width*count])
++        yield material, decode_positions(f.p, offset, size, count), streams
++
++
++@unittest.skipUnless(os.getenv("FORGE_TEST_PHOENIX_DIR"), "needs a local Phoenix reference")
++class LampGeometry(unittest.TestCase):
++    def render(self, tier, mode):
++        path = Path(os.environ["FORGE_TEST_PHOENIX_DIR"])/("phoenix"+tier+".zft")
++        f = ReferenceFragment(path)
++        reference = extract(path)
++        bones = {b["name"]: b["index"] for b in reference["drawable"]["skeleton"]}
++        points = [(-.5,2,.1),(-.4,2,.1),(-.4,2,.2)]
++        items = [(points, [(0,1,0)]*3, {}, [0,1,2], bones[j], 0) for j in JOINTS]
++        with patch("complex_drawable.parts", return_value=items):
++            DrawableWriter(f, 0).replace({}, b"", {"native_lamps":mode}, reference, 0)
++        return f, items
++
++    def test_native_material_and_declaration_keep_the_source_triangle_and_joint(self):
++        for tier in ("_hi", "_mid"):
++            f, items = self.render(tier, True)
++            for (material, xyz, streams), item in zip(buffers(f, 0), items, strict=True):
++                self.assertEqual(material, 5)
++                self.assertEqual(set(streams), {0,4,9,20,24,25,26,28,29,30,31,33})
++                np.testing.assert_allclose(xyz, item[0], atol=1e-6)
++                self.assertEqual(streams[20], struct.pack("<H", item[4])*3)
++                self.assertEqual(streams[24][3::4], bytes([11])*3)
++
++
++    def test_bulb_selects_central_part_without_touching_far_levels(self):
++        for tier in ("_hi", "_mid", ""):
++            f, items = self.render(tier, "bulb")
++            for lod in range(2 if tier=="_mid" else 1):
++                for (slot, _, streams), item in zip(buffers(f,lod),items,strict=True):
++                    if tier and lod==0:
++                        self.assertEqual(slot, 5)
++                        self.assertEqual(streams[24][3::4], bytes([23])*3)
++                    else:
++                        self.assertEqual(slot, item[-1])
++
++
++    def test_source_frame_changes_only_normal_and_tangent(self):
++        from vertex_attributes import normal_word
++        a, _ = self.render("_hi", "reflector")
++        b, _ = self.render("_hi", "source_frame")
++        for (_, _, left), (_, _, right) in zip(buffers(a,0),buffers(b,0),strict=True):
++            self.assertEqual({ch for ch in left if left[ch] != right[ch]}, {4,9})
++            for x,y in zip(struct.unpack("<3I",left[4]),struct.unpack("<3I",right[4])):
++                self.assertEqual(x>>20, y>>20)
++                self.assertEqual(y&0xfffff, normal_word((0,1,0),0)&0xfffff)
++
++
++    def test_bad_shader_block_and_declaration_fail_closed(self):
++        from native_lamps import lamp_encoder
++        path = Path(os.environ["FORGE_TEST_PHOENIX_DIR"])/"phoenix_hi.zft"
++        reference = extract(path)
++        f = ReferenceFragment(path)
++        writer = DrawableWriter(f,0)
++        shader = f.ptr(f.ptr(f.group+16)+5*8)
++        info = f.ptr(shader+32)
++        f.v[info+1] -= 1
++        with self.assertRaisesRegex(ValueError,"lamp shader"):
++            lamp_encoder(writer,reference,True,"phoenix",False)
++        f.v[info+1] += 1
++        decl = DrawableWriter(f,0,section=5).decl
++        f.v[decl+260+26] = 0
++        with self.assertRaisesRegex(ValueError,"lamp declaration"):
++            lamp_encoder(writer,reference,True,"phoenix",False)
++
++    def test_unknown_modes_fail_instead_of_silently_falling_back(self):
++        for mode in (1, "on", None):
++            with self.assertRaisesRegex(ValueError,"native_lamps"):
++                self.render("_hi", mode)
++
++
++class LampSurfaces(unittest.TestCase):
++    def test_only_complete_named_source_matches_without_moving_anchors(self):
++        from light_assignments import surface_bindings
++        from vehicle_lighting import bindings
++        doc = dict(nodes=[dict(name="taillight_l",mesh=0,extras=dict(sourceJoint=1)),
++                          dict(name="indicator_rf",mesh=1,extras=dict(sourceJoint=2)),
++                          dict(name="misc",mesh=0)],
++                   meshes=[dict(primitives=[dict(extras=dict(gta5LightChannel=3)),dict()]),
++                           dict(primitives=[dict()])])
++        tail = dict(role="tail",material=0,label="",side="left",yaw=180.)
++        turn = dict(role="indicator",material=1,label="",side="right",yaw=0.)
++        lamps = {"0:0:0":tail, "0:0:3":tail, "0:1:0":dict(tail,material=1),
++                 "2:0:0":tail, "1:0:0":turn, "1:0:3":turn}
++        regions = {k:list(range(int(k[-1]),int(k[-1])+3)) for k in lamps}
++        rows = [dict(role="light"),dict(role="matte")]
++        bones = [dict(name=k) for k in JOINTS]
++        anchors = bindings(lamps,rows,bones,regions)
++        self.assertEqual(surface_bindings(anchors,{},{}), {})
++        from native_lamps import native_surfaces
++        result = native_surfaces(doc,anchors,lamps,regions,rows,bones)
++        self.assertEqual(result, {(0,0):dict.fromkeys(range(6),"taillight_l"),
++                                  (1,0):dict.fromkeys(range(6),"indicator_rf")})
++        self.assertEqual(anchors, {})
+diff --git a/tests/test_occupant_targets.py b/tests/test_occupant_targets.py
+index 83092f0..e34ecf8 100644
+--- a/tests/test_occupant_targets.py
++++ b/tests/test_occupant_targets.py
+@@ -139,5 +139,85 @@ class OccupantTargets(unittest.TestCase):
+         self.assertEqual(capture["pose"]["occupants"]["driver"]["joints"]["SKEL_Pelvis"],[0,.1,0])
+ 
+ 
++
++class PedalTargets(unittest.TestCase):
++    def test_pedals_move_with_their_movers_and_nothing_else(self):
++        import numpy as np
++        from pathlib import Path
++        import reference_data
++        from reference_fragment import ReferenceFragment
++        from seat_group import translate as seat_translate
++        try:
++            path,ref=reference_data.reference("phoenix_hi.zft")
++        except Exception as exc:
++            self.skipTest("needs prepared Phoenix references: "+str(exc))
++        bones=ref["drawable"]["skeleton"]
++        f=ReferenceFragment(Path(path))
++        want={"brake":[.22,1.33,0.],"gas":[.31,1.33,0.]}
++        out=seat_translate(bytes(f.v),bones,{},False,pedals=want)
++        g=type(f)(Path(path)); g.v[:]=out
++        sk=g.ptr(g.draw+24); inverse=g.ptr(sk+48)
++        import struct
++        for b in bones:
++            inv=np.eye(4)
++            inv[:,:3]=[struct.unpack_from("<3f",g.v,inverse+64*b["index"]+16*j) for j in range(4)]
++            place=np.linalg.inv(inv)[3,:3]
++            name=b["name"].removesuffix("_mover")
++            np.testing.assert_allclose(place,want[name] if name in want else b["pivot"],atol=2e-4,err_msg=b["name"])
++        with self.assertRaisesRegex(ValueError,"envelope"):
++            seat_translate(bytes(f.v),bones,{},False,pedals={"gas":[3.,0.,0.]})
++
++        # The interior follows the driver's seat; placed joints keep their targets, a turned column too.
++        delta=np.array([.5,.6,-.25])
++        turn=np.asarray(next(b for b in bones if b["name"]=="steeringwheel")["bind_matrix"]).reshape(4,4)[:3,:3]
++        c,q=np.cos(.2),np.sin(.2); turn=turn@[[1,0,0],[0,c,q],[0,-q,c]]
++        g.v[:]=seat_translate(bytes(f.v),bones,{"left":delta},False,pedals=want,steering=[.18,.6,.27],
++                              steering_rotation=turn,interior=True)
++        inside={"interior"}
++        for b in bones:
++            if b["parent"] is not None and bones[b["parent"]]["name"] in inside:inside.add(b["name"])
++        for b in bones:
++            inv=np.eye(4)
++            inv[:,:3]=[struct.unpack_from("<3f",g.v,inverse+64*b["index"]+16*j) for j in range(4)]
++            place=np.linalg.inv(inv)[3,:3]
++            name=b["name"].removesuffix("_mover")
++            expected=(want[name] if name in want else [.18,.6,.27] if name=="steeringwheel"
++                      else np.asarray(b["pivot"])+delta*(b["name"] in inside))
++            np.testing.assert_allclose(place,expected,atol=2e-4,err_msg=b["name"])
++        with self.assertRaises(ValueError):
++            seat_translate(bytes(f.v),bones,{},False,pedals={"clutch":[0.,0.,0.]})
++
++    def test_storage_joints_move_together_and_wheel_joints_shrink(self):
++        import struct
++        import numpy as np
++        from pathlib import Path
++        import reference_data
++        from reference_fragment import ReferenceFragment
++        from seat_group import STORAGE, translate as seat_translate
++        from vehicle_fit import hide_native_wheels
++        try:
++            path,ref=reference_data.reference("phoenix_hi.zft")
++        except Exception as exc:
++            self.skipTest("needs prepared Phoenix references: "+str(exc))
++        bones=ref["drawable"]["skeleton"]
++        f=ReferenceFragment(Path(path)); stock=bytes(f.v)
++        target=np.array([.4,-.5,-.2])
++        cargo=np.asarray(next(b for b in bones if b["name"]=="cargo_volume")["pivot"])
++        g=type(f)(Path(path)); g.v[:]=seat_translate(stock,bones,{},False,storage=target.tolist())
++        h=type(f)(Path(path)); h.v[:]=hide_native_wheels(stock)
++        sk=f.ptr(f.draw+24); inverse,local,desc=(f.ptr(sk+k) for k in (48,56,40))
++        for b in bones:
++            i=b["index"]; inv=np.eye(4)
++            inv[:,:3]=[struct.unpack_from("<3f",g.v,inverse+64*i+16*j) for j in range(4)]
++            np.testing.assert_allclose(np.linalg.inv(inv)[3,:3],
++                np.asarray(b["pivot"])+(target-cargo)*(b["name"] in STORAGE),atol=2e-4,err_msg=b["name"])
++            basis=np.array([struct.unpack_from("<3f",h.v,local+64*i+16*j) for j in range(3)])
++            size=.001 if b["name"] in {"wheel_"+w for w in ("lf","rf","lr","rr")} else 1.
++            np.testing.assert_allclose(np.linalg.norm(basis,axis=1),[size]*3,rtol=1e-4,err_msg=b["name"])
++            np.testing.assert_allclose(struct.unpack_from("<3f",h.v,desc+80*i+32),[size]*3,rtol=1e-6)
++            self.assertEqual(h.v[local+64*i+48:local+64*i+60],stock[local+64*i+48:local+64*i+60])
++        with self.assertRaisesRegex(ValueError,"outside"):
++            seat_translate(stock,bones,{},False,storage=[0.,5.,0.])
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_panels.py b/tests/test_panels.py
+index 2f4cc48..e2a53c9 100644
+--- a/tests/test_panels.py
++++ b/tests/test_panels.py
+@@ -179,6 +179,15 @@ class PanelTests(unittest.TestCase):
+             with self.subTest(role=role), self.assertRaisesRegex(ValueError,role):
+                 alignment(role,pivot,boxes)
+ 
++    def test_a_turned_lid_hinges_at_its_other_end(self):
++        box = [((-.6, -2., 0.), (.6, 0., .4))]
++        for role, front in (("trunk", True), ("hood", False)):
++            for turned in (False, True):
++                at = 0. if front != turned else -2.
++                alignment(role, (0., at, .1), box, turned)
++                with self.assertRaisesRegex(ValueError, role):
++                    alignment(role, (0., -2.-at, .1), box, turned)
++
+     def test_disconnected_sections_do_not_hide_a_gap(self):
+         boxes = [((-3.,0.,0.),(-2.,1.,.2)), ((2.,0.,0.),(3.,1.,.2))]
+         with self.assertRaisesRegex(ValueError,"hood hinge"):

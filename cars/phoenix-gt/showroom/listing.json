@@ -1,0 +1,78 @@
+{
+  "version": "0.4.0",
+  "model": "phoenix77gt",
+  "model_id": "0xE9B6581308773ED5",
+  "phone_id": "0x08773ED5",
+  "make": "Imponte",
+  "label": "'77 Phoenix GT",
+  "category": "muscle",
+  "price_proposal": 41500,
+  "preset": "factory",
+  "source": "offline GLB render",
+  "purchasable": false,
+  "traffic": false,
+  "requires": [
+    "independent model registration",
+    "inventory specification and acquisition",
+    "measured performance and in-game photo",
+    "shared ownership and checkout"
+  ],
+  "pandamart": {
+    "version": "7",
+    "catalog_source_rows": 147,
+    "spec_item": null,
+    "photo_key": null,
+    "image_size": [
+      640,
+      360
+    ]
+  },
+  "palmshift": {
+    "version": "0.1.1",
+    "installed_rows": 155,
+    "proposed_row": 156,
+    "sheet": "cars6.png",
+    "box_px": [
+      0,
+      216,
+      384,
+      432
+    ],
+    "tile_size": [
+      384,
+      216
+    ],
+    "visible_regions": {
+      "265x131": [
+        0.003,
+        0.064375,
+        0.997,
+        0.935625
+      ],
+      "548x237": [
+        0.003,
+        0.11826,
+        0.997,
+        0.88174
+      ],
+      "550x266": [
+        0.003,
+        0.073699,
+        0.997,
+        0.926301
+      ]
+    },
+    "price_references": {
+      "phoenix": 39500,
+      "deviant": 42500
+    },
+    "measured_specs": null,
+    "ratings": null,
+    "projected_bounds": [
+      0.068,
+      0.193358,
+      0.932,
+      0.786642
+    ]
+  }
+}

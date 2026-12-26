@@ -1,0 +1,6 @@
+name = "Add-on registrar • Stage 2b metadata body probe"
+version = "0.1.0"
+abi = "1.5"
+description = "Read-only. Observes when and how the title reads the vehicle metadata body in packs.rpf (file watcher that never changes reads) and which streaming handle carries it. Registers and mounts nothing."
+library = "libaddon_stage2b.so"
+enabled = false

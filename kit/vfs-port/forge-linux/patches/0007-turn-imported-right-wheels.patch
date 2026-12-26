@@ -1,0 +1,13 @@
+diff --git a/research/import_reference_vehicle.py b/research/import_reference_vehicle.py
+index 868af9b..46ca5fc 100644
+--- a/research/import_reference_vehicle.py
++++ b/research/import_reference_vehicle.py
+@@ -144,7 +144,7 @@ def main():
+                     target = args.model_id + suffix
+                     fragment.rename_vehicle(original, target)
+                     name = target + ".zft"
+-                if config.get("wheel_source", "imported") == "native":
++                if config.get("wheel_source", "imported") == "native" or config.get("orient_right_wheels"):
+                     from vehicle_fit import orient_right_wheels
+                     fragment.v=bytearray(orient_right_wheels(fragment.v))
+                 payload=fragment.finish()

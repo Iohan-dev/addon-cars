@@ -1,0 +1,182 @@
+slot	parts	with a model	name
+9bbfb64c	4168	14	body_kit
+46268fee	3077	167	livery_layer_2
+805d8f10	2456	145	livery
+ac89920d	2105	1	
+080c1e2a	1423	0	
+f225a922	972	1	cargo
+ff4fb4a6	638	637	
+4acff0eb	565	0	
+e7a4b1f5	558	557	bumper_f
+80116e55	547	545	exhaust
+8d48fd33	520	518	bumper_r
+fc3062ec	430	0	
+659da09b	389	387	bonnet
+8cb81681	384	381	spoiler
+d418625e	334	334	chassis
+a622a940	297	0	
+5a4394ab	297	296	skirt_splitter
+57f3c1f7	286	1	
+5f826643	264	0	
+f665aa7a	251	0	stickers_body_main
+473ddc0c	238	235	splitter
+574ac2cd	230	0	
+ba5dedee	200	200	intakes
+e646752c	184	184	diffuser
+da2aa669	175	175	
+e9e16d84	170	0	stickers_bumper_rear
+b32aea33	151	151	bumper_f_canards
+166ca9ca	148	0	
+8d608ff1	146	138	
+47f5fa25	142	142	sidesteps
+15c4ca9b	139	139	wing_l
+32418394	138	138	wing_r
+86795afc	132	130	
+a44b452a	122	122	roof_scoops
+7057084c	122	122	
+086fab61	120	112	
+2b768e01	119	0	
+232d2b5f	104	1	
+731d1927	95	95	
+bf7dcc43	93	92	windows
+b341236f	90	0	stickers_windows_side
+216993ea	90	76	interior
+bc96a7e5	87	81	roof
+b55e9119	74	72	boot
+d450d996	73	0	
+6e24e5b7	68	0	radio
+f7df3bd4	68	56	grill
+278dd8a3	63	63	fuel_tank
+2012e970	63	63	wheelie_bar
+573f2ff0	61	0	
+31168094	61	61	
+253270ab	61	61	lights_roof
+170c3d78	60	58	wing_mirrors
+d628c6ad	55	46	
+981b6345	54	0	taxi_ads_doors
+75705483	52	52	interior_rollcage
+5b2d3e8a	51	51	
+1c85a733	50	0	
+f8b27977	49	48	bike_mudguard_f
+f9cd9857	48	48	
+983ba8fd	44	42	bike_rear_extras
+1c9dd6fe	44	43	
+9233ba5e	44	44	
+975ac445	43	0	wheels
+487b1907	42	41	bike_mudguard_r
+3f7f3587	41	40	
+626a2997	38	38	
+efb569f5	37	36	
+5dcf79c3	37	36	
+3b8f9da8	36	0	
+70e9b2a7	36	36	
+d57f5359	36	36	
+0b6be600	32	32	bike_forks
+11480fe5	32	32	
+f977af0d	30	29	seats
+707a6c65	29	26	
+d2d6addc	29	0	
+33e73700	29	0	
+06def7cd	27	26	
+795a553b	27	27	
+00c20479	27	27	
+be7e6e4d	26	26	engine_boat
+22c10b34	26	2	sticker
+f28477ce	25	25	bike_handlebars
+11e06ead	23	23	
+7bd41e6f	21	21	
+6387aedf	20	0	
+d318b641	20	19	doors_rear
+b99a4692	18	18	
+6ae72f96	17	0	
+a0e3ab7f	16	8	skirts
+daf5042e	15	14	
+6ddf749b	14	9	kits
+04266861	14	0	
+18729f39	13	6	
+5405652c	13	3	
+6d7226e5	12	0	
+6e5e9918	11	11	roof_extras
+87c4912b	11	8	doors
+b2b56355	10	0	
+f77d2a3e	9	9	
+139a5752	9	9	sidestep_l
+f3a7176c	9	9	sidestep_r
+3f347673	9	9	toolbox_l
+a8c0c98e	9	9	toolbox_r
+e3285a0d	8	0	
+9a9019bc	8	8	
+0796d948	8	8	
+1e614435	8	8	lights_front
+f3b1d1ab	8	0	
+1324c9da	7	3	engine
+411ed897	7	0	sun_lamps_front
+7570e9f7	7	7	Bodyshell
+ae6293fd	6	0	
+078f7b8f	6	0	bonnet_treadplates
+d78e236e	6	0	
+960a3bb8	6	0	
+4f76bd87	6	6	headlights
+075ae741	5	5	main_trim
+54376a3c	5	5	
+41842dc9	5	5	interior_extras
+c62a212a	5	5	arch_covers
+ee6777a4	4	4	
+0151fe4d	4	0	
+3e34681f	4	0	horn
+7029e21b	4	3	
+18824e6b	4	3	dirt
+ef9f3dc2	4	4	
+00137dc6	4	4	doors_front
+e8ea14fc	4	4	
+2964c66a	3	0	
+6bb95519	3	0	
+f55a8915	3	1	spare_wheels
+4e618bce	3	2	
+511b683b	3	0	stickers_bumper_front
+be7ef588	2	2	roof_spoiler
+c8027e7e	2	2	
+fb1f80ff	2	0	handling
+35c96218	2	0	
+42e78d49	2	0	
+8d0cf489	2	2	
+4ba8c802	2	0	
+316ce5e1	2	1	
+971da1a1	2	0	neons
+5fbd8e4d	2	0	rims
+0ab3d718	2	2	
+05b54c9b	2	1	
+c057654a	2	2	
+ae14c0c5	2	2	
+c183fde2	2	0	
+3d8541df	1	0	
+ac70878e	1	1	
+f6d94904	1	1	chassis_damage
+e6190438	1	0	plate_base
+748cd311	1	0	
+2c78798f	1	1	
+75939b79	1	0	wear
+608b6c57	1	0	
+4d2e23ea	1	1	
+63019836	1	0	
+24cff432	1	0	stickers_damage
+cca81837	1	0	
+dba01671	1	0	
+4c023413	1	0	
+04060f02	1	0	
+e8ea93aa	1	0	
+c56221ac	1	1	boot_lip_spoiler
+55d7632d	1	1	
+c22b0bd3	1	0	
+e2d1fcb7	1	0	
+9974fa7b	1	0	
+59635323	1	1	
+6aa21b5a	1	1	
+8deec911	1	1	
+a00e9bb6	1	0	
+d3933991	1	1	snorkel_body
+32b9a4e1	1	1	
+9c0e774c	1	0	weight
+ba841972	1	1	mudflaps_f
+e91087d1	1	1	
+d9f8c9bf	1	0	glass

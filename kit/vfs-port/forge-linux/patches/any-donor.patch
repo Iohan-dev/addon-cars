@@ -1,0 +1,627 @@
+diff --git a/compiler/donor_profiles.py b/compiler/donor_profiles.py
+index 1805156..786b6c4 100644
+--- a/compiler/donor_profiles.py
++++ b/compiler/donor_profiles.py
+@@ -36,6 +36,12 @@ FIXED_BODY=("schafter3","italirsx")
+ # These need a private handling profile, whether the body is fixed or not.
+ PRIVATE_HANDLING=FIXED_BODY+("vitello",)
+ 
++# Donors added without changing this file: a JSON file with what donorfacts.py found in the game's own archives.
++import json,os
++EXTRA=json.loads(Path(os.environ["VF_DONORS"]).read_text(encoding="utf-8")) if os.environ.get("VF_DONORS") else {}
++PINS.update({k:tuple(v["pins"]) for k,v in EXTRA.items()})
++PRIVATE_HANDLING+=tuple(EXTRA)
++
+ def require(donor):
+     if not isinstance(donor,str) or donor not in PINS:
+         raise ValueError(f"Unsupported native donor {donor!r}")
+diff --git a/compiler/handling_catalog.py b/compiler/handling_catalog.py
+index df92e3c..f63363f 100644
+--- a/compiler/handling_catalog.py
++++ b/compiler/handling_catalog.py
+@@ -55,6 +55,23 @@ def split(payload):
+     return blocks
+ 
+ 
++def part_sizes(blocks):
++    """Each stored part belongs to one vehicle and they lie back to back: length of the block over number of owners."""
++    owners={}
++    for row in range(0,len(blocks[79]),72):
++        count,_,child=struct.unpack_from('<IIQ',blocks[79],row+16)
++        for ref in struct.unpack_from(f'<{count}Q',blocks[7],child>>20):
++            owners.setdefault(ref&0xfffff,set()).add(ref>>20)
++    sizes={}
++    for index,offsets in owners.items():
++        size=len(blocks[index])//len(offsets)
++        if offsets==set(range(0,len(blocks[index]),size)):
++            sizes[index]=size
++    if any(sizes.get(index)!=size for index,size in STRIDES.items()):
++        raise ValueError('Unexpected handling part size')
++    return sizes
++
++
+ # SDK trial bounds for this donor, not engine-wide limits.
+ FIELDS = {
+     "fSuspensionRaise": (105,156,0.02,0,0.05),
+@@ -83,6 +100,10 @@ DONOR_DEFAULTS = {
+ }
+ 
+ 
++from donor_profiles import EXTRA
++DONOR_DEFAULTS.update({k:v.get("defaults",{}) for k,v in EXTRA.items()})
++
++
+ def validate(values,private,*,donor="phoenix"):
+     if not isinstance(values,dict) or (values and private is not True):
+         raise ValueError("Handling overrides require a private profile")
+@@ -116,6 +137,7 @@ def extend(stock,names,overrides=None,*,donors=None):
+     if hashlib.sha256(stock).hexdigest()!=STOCK:
+         raise ValueError('Unexpected handling catalog version')
+     blocks=split(stock)
++    sizes=part_sizes(blocks)
+     refs,root,profiles=blocks[7],blocks[62],blocks[79]
+     count=1097
+     if struct.unpack_from('<QHH',root)!=(7,count,count) or len(profiles)!=72*count:
+@@ -132,6 +154,12 @@ def extend(stock,names,overrides=None,*,donors=None):
+         expected=set(STRIDES)
+         if profile=="schafter3":
+             expected.remove(20)
++        if profile in EXTRA:
++            at=keys.index(hash32(profile))*72
++            parts,_,child=struct.unpack_from('<IIQ',profiles,at+16)
++            expected={x&0xfffff for x in struct.unpack_from(f'<{parts}Q',refs,child>>20)}
++            if expected-sizes.keys():
++                raise ValueError('Handling part of unknown size for '+profile)
+         size=len(expected)
+         defaults=DONOR_DEFAULTS.get(profile)
+         values=validate(overrides.get(name,{}),True,donor=profile)
+@@ -148,7 +176,7 @@ def extend(stock,names,overrides=None,*,donors=None):
+         struct.pack_into('<Q',row,24,7|(len(refs)<<20))
+         for ref in struct.unpack_from(f'<{size}Q',refs,child>>20):
+             index,off=ref&0xfffff,ref>>20
+-            stride=STRIDES[index]
++            stride=sizes[index]
+             block=blocks[index]
+             if off%stride or len(block)%stride or off+stride>len(block):
+                 raise ValueError('Invalid handling component extent')
+@@ -159,16 +187,16 @@ def extend(stock,names,overrides=None,*,donors=None):
+                 axle,count,capacity=struct.unpack_from("<QHH",block,start+8)
+                 pool=blocks[105]
+                 src=axle>>20
+-                if ((axle&0xfffff,count,capacity)!=(105,2,2) or src%240 or
+-                        len(pool)%240 or src+480>len(pool)):
++                if ((axle&0xfffff,capacity)!=(105,count) or src%240 or
++                        len(pool)%240 or src+count*240>len(pool)):
+                     raise ValueError("Invalid suspension axle array")
+                 dest=len(pool)
+-                pool.extend(pool[src:src+480])
++                pool.extend(pool[src:src+count*240])
+                 struct.pack_into("<Q",block,start+8,105|(dest<<20))
+                 for field,value in values.items():
+                     target,offset,default,_,_=FIELDS[field]
+                     if target==105:
+-                        for axle_start in (dest,dest+240):
++                        for axle_start in range(dest,dest+count*240,240):
+                             if pool[axle_start+offset:axle_start+offset+4]!=struct.pack("<f",default):
+                                 raise ValueError("Unexpected axle default for "+field)
+                             struct.pack_into("<f",pool,axle_start+offset,value)
+diff --git a/compiler/handling_info.py b/compiler/handling_info.py
+index adfae84..27ee0a6 100644
+--- a/compiler/handling_info.py
++++ b/compiler/handling_info.py
+@@ -3,7 +3,7 @@ import hashlib
+ import struct
+ import zlib
+ from late_vehicle_package import hash32
+-from donor_profiles import PINS, require
++from donor_profiles import EXTRA, PINS, require
+ 
+ # Every pinned donor keeps the 64-bit hash of its own name here. The game shares and releases handling resources by this
+ # name: with the donor's name in it, unloading the add-on frees the resource a stock donor car still uses, and the game crashes.
+@@ -15,10 +15,21 @@ def hash64(name):
+     return mmh3.hash64(name.encode(),signed=False)[0]
+ 
+ 
++def places(data,profile):
++    """Where the map of entries and the file's own name are."""
++    if profile not in EXTRA:
++        return 14976,NAME
++    from late_vehicle_package import directory,system
++    rows={kind:(system(ref),size) for kind,size,ref in directory(data)}
++    if rows[0x101][1]!=1056:
++        raise ValueError("Unexpected size of the handling map")
++    return rows[0x101][0],rows[0xb027d799][0]+8
++
++
+ def clone(archive, model, profile="phoenix"):
+     offset,size={"phoenix":(190263312,2415),"deviant":(170303504,2406),
+                  "schafter3":(193450000,2414),"italirsx":(176295952,2418),
+-                 "vitello":(200212496,2417)}[require(profile)]
++                 "vitello":(200212496,2417),**{k:tuple(v["handling"]) for k,v in EXTRA.items()}}[require(profile)]
+     with archive.open("rb") as stream:
+         stream.seek(offset)
+         data=bytearray(zlib.decompress(stream.read(size)))
+@@ -29,8 +40,10 @@ def clone(archive, model, profile="phoenix"):
+         raise ValueError("Reserved handling ID")
+     # Two 528-byte groups, 16 controls and sixteen 32-byte slots per group.
+     # Single occupied slot. Preserve the linked 0x103 map and all value bytes.
+-    start=14976
++    start,name_at=places(data,profile)
+     slot=start+528*((hash32(profile)>>7)&1)+16
++    if profile in EXTRA:  # a file can hold more than one vehicle (mule); only the donor's own entry is kept
++        slot=next((x for x in range(slot,slot+512,32) if struct.unpack_from("<I",data,x)[0]==hash32(profile)),slot)
+     entry=data[slot:slot+32]
+     if struct.unpack_from("<I",entry)[0]!=hash32(profile):
+         raise ValueError("Unexpected donor handling ID")
+@@ -39,9 +52,9 @@ def clone(archive, model, profile="phoenix"):
+     data[group]=key&127
+     struct.pack_into("<I",entry,0,key)
+     data[group+16:group+48]=entry
+-    if struct.unpack_from("<Q",data,NAME)[0]!=hash64(profile):
++    if struct.unpack_from("<Q",data,name_at)[0]!=hash64(profile):
+         raise ValueError("Unexpected donor handling name")
+-    struct.pack_into("<Q",data,NAME,hash64(model))
++    struct.pack_into("<Q",data,name_at,hash64(model))
+     return struct.pack("<4s4BII",b"RSC8",3,31,0,0,len(data),3)+data
+ 
+ 
+@@ -52,6 +65,12 @@ def inspect_private(resource, model, profile="phoenix"):
+     if not key or key in {hash32(name) for name in PINS}:
+         raise ValueError("Reserved handling ID")
+     data=bytearray(resource[16:])
++    if profile in EXTRA:
++        start,name_at=places(data,profile)
++        slot=start+528*((key>>7)&1)
++        if struct.unpack_from("<Q",data,name_at)[0]!=hash64(model) or data[slot]!=key&127 or struct.unpack_from("<I",data,slot+16)[0]!=key:
++            raise ValueError("Incorrect handling identity of "+model)
++        return key
+     if len(data)!=17840 or resource[:16]!=struct.pack("<4s4BII",b"RSC8",3,31,0,0,len(data),3):
+         raise ValueError("Invalid handling resource envelope")
+     kind,length,ref=struct.unpack_from("<IIQ",data,16224)
+diff --git a/compiler/reference_data.py b/compiler/reference_data.py
+index a8dba45..e4ecf97 100644
+--- a/compiler/reference_data.py
++++ b/compiler/reference_data.py
+@@ -4,6 +4,24 @@ import numpy as np
+ from reference_fragment import ReferenceFragment
+ from native_preflight import verify_pose
+ 
++def _wheel_transforms(data,path,wheels):
++    # Each wheel shares a pair of transforms with its brake. Disambiguate
++    # repeated body transforms by matching the entire four-wheel sequence.
++    rows = np.frombuffer(data, "<f4").reshape(-1,4)[:,:3]
++    coords = np.array([w["centre"] for w in wheels])
++    # Only the measured extra families need more wheel pivot rounding tolerance.
++    wheel_atol={"schafter3":3e-6,"italirsx":1e-5,"vitello":1e-5}.get(path.stem.split("_")[0],2e-6)
++    candidates = np.flatnonzero(np.all(np.isclose(rows,coords[0],rtol=0,atol=wheel_atol),axis=1))
++    candidates = [i for i in candidates if i>=3 and i+24<len(rows)
++                  and np.allclose(rows[i:i+25:8],coords,rtol=0,atol=wheel_atol)
++                  and all(np.allclose(rows[k-3:k] @ rows[k-3:k].T,np.eye(3),atol=1e-4)
++                          for k in range(i,i+25,8))]
++    if len(candidates)!=1:
++        raise ValueError("Incompatible reference wheel transform layout")
++    for j,wheel in enumerate(wheels):
++        wheel["centre"] = rows[candidates[0]+j*8].tolist()
++
++
+ def extract(path):
+     f = ReferenceFragment(path)
+     data = f.v
+@@ -36,23 +54,11 @@ def extract(path):
+                           bind_matrix=world[j].flatten().tolist()))
+         if name in {"wheel_lf","wheel_rf","wheel_lr","wheel_rr"}:
+             wheels.append(dict(bone=name,centre=pivot))
+-    if len({w["bone"] for w in wheels})!=4:
++    from donor_profiles import EXTRA
++    extra=path.stem.removesuffix("_hi").removesuffix("_mid") in EXTRA  # wheel places from the skeleton alone
++    if not extra and len({w["bone"] for w in wheels})!=4:
+         raise ValueError("Expected four reference wheel joints")
+-    # Each wheel shares a pair of transforms with its brake. Disambiguate
+-    # repeated body transforms by matching the entire four-wheel sequence.
+-    rows = np.frombuffer(data, "<f4").reshape(-1,4)[:,:3]
+-    coords = np.array([w["centre"] for w in wheels])
+-    # Only the measured extra families need more wheel pivot rounding tolerance.
+-    wheel_atol={"schafter3":3e-6,"italirsx":1e-5,"vitello":1e-5}.get(path.stem.split("_")[0],2e-6)
+-    candidates = np.flatnonzero(np.all(np.isclose(rows,coords[0],rtol=0,atol=wheel_atol),axis=1))
+-    candidates = [i for i in candidates if i>=3 and i+24<len(rows)
+-                  and np.allclose(rows[i:i+25:8],coords,rtol=0,atol=wheel_atol)
+-                  and all(np.allclose(rows[k-3:k] @ rows[k-3:k].T,np.eye(3),atol=1e-4)
+-                          for k in range(i,i+25,8))]
+-    if len(candidates)!=1:
+-        raise ValueError("Incompatible reference wheel transform layout")
+-    for j,wheel in enumerate(wheels):
+-        wheel["centre"] = rows[candidates[0]+j*8].tolist()
++    if not extra:_wheel_transforms(data,path,wheels)
+     shaders = []
+     table = f.ptr(f.group+16)
+     size, capacity = read("HH", f.group+24)
+@@ -126,70 +132,70 @@ XML_SHA = "253d95d423ca04409c32dbcce99d3c261644f7c452341c07edbf5dc70dffb475"
+ 
+ XML_EXPORT_SHA = "419b78c9b4c1429e64c7a98a7303f0ea8d1565303641aa4dff642d84ec9738a3"
+ 
+-def catalog_checksums():
+-    from provider_inputs import PREFIX
+-    return {581576: CATALOG_SHA, 458752: PREFIX}
+-
+-
++def catalog_checksums():
++    from provider_inputs import PREFIX
++    return {581576: CATALOG_SHA, 458752: PREFIX}
++
++
+ def changeset_checksums():
+     # The stock export differs from the older SDK baseline only in whitespace.
+     return {1590: XML_EXPORT_SHA, 1594: XML_SHA}
+ 
+-CHANGESET_NAMES = {"ccs_core_vehicle_nonrpf.meta", "ccs_core_vehicle_nonrpf.xml"}
+-CHANGESET_LIMIT = 16384
+-# Same parsed stock document from the 1590- and 1594-byte originals.
+-CHANGESET_CANONICAL_SHA = "261fb38cebc45c67f65cd5539e98b71be58b68b9fb60e618b3c480d6f070cad6"
+-
+-
+-def changeset_from_bytes(content):
+-    """Return original bytes or a canonical rendering of the same stock document."""
+-    from xml.etree import ElementTree as ET
+-
+-    if not content or len(content)>CHANGESET_LIMIT:
+-        raise ValueError("Invalid vehicle changeset size")
+-    if hashlib.sha256(content).hexdigest() in changeset_checksums().values():
+-        return content
+-
+-    try:
+-        text=content.decode("utf-8-sig")
+-        body=text.lstrip()
+-        if body.startswith("<?xml "):
+-            _, separator, body=body.partition("?>")
+-            if not separator:
+-                raise ValueError("Incomplete XML declaration")
+-        if "<!" in body or "<?" in body:
+-            raise ValueError("XML declarations, extensions and entities are not supported")
+-        root=ET.fromstring(text)
+-    except (UnicodeError, ET.ParseError) as exc:
+-        raise ValueError("Expected a UTF-8 stock vehicle changeset") from exc
+-
+-    for element in root.iter():
+-        element.attrib=dict(sorted(element.attrib.items()))
+-        if element.text is not None and not element.text.strip():
+-            element.text=None
+-        if element.tail is not None and not element.tail.strip():
+-            element.tail=None
+-    canonical=ET.tostring(root, encoding="utf-8", xml_declaration=True, short_empty_elements=False)
+-    if hashlib.sha256(canonical).hexdigest()!=CHANGESET_CANONICAL_SHA:
+-        raise ValueError("Vehicle changeset declarations do not match stock build 1.0.2.1")
+-    return canonical
+-
+-
+-def validated_changeset(path):
+-    path=Path(path).resolve(strict=True)
+-    if not path.is_file():
+-        raise ValueError("Invalid vehicle changeset input")
+-    with path.open("rb") as stream:
+-        return changeset_from_bytes(stream.read(CHANGESET_LIMIT+1))
+-
+-
++CHANGESET_NAMES = {"ccs_core_vehicle_nonrpf.meta", "ccs_core_vehicle_nonrpf.xml"}
++CHANGESET_LIMIT = 16384
++# Same parsed stock document from the 1590- and 1594-byte originals.
++CHANGESET_CANONICAL_SHA = "261fb38cebc45c67f65cd5539e98b71be58b68b9fb60e618b3c480d6f070cad6"
++
++
++def changeset_from_bytes(content):
++    """Return original bytes or a canonical rendering of the same stock document."""
++    from xml.etree import ElementTree as ET
++
++    if not content or len(content)>CHANGESET_LIMIT:
++        raise ValueError("Invalid vehicle changeset size")
++    if hashlib.sha256(content).hexdigest() in changeset_checksums().values():
++        return content
++
++    try:
++        text=content.decode("utf-8-sig")
++        body=text.lstrip()
++        if body.startswith("<?xml "):
++            _, separator, body=body.partition("?>")
++            if not separator:
++                raise ValueError("Incomplete XML declaration")
++        if "<!" in body or "<?" in body:
++            raise ValueError("XML declarations, extensions and entities are not supported")
++        root=ET.fromstring(text)
++    except (UnicodeError, ET.ParseError) as exc:
++        raise ValueError("Expected a UTF-8 stock vehicle changeset") from exc
++
++    for element in root.iter():
++        element.attrib=dict(sorted(element.attrib.items()))
++        if element.text is not None and not element.text.strip():
++            element.text=None
++        if element.tail is not None and not element.tail.strip():
++            element.tail=None
++    canonical=ET.tostring(root, encoding="utf-8", xml_declaration=True, short_empty_elements=False)
++    if hashlib.sha256(canonical).hexdigest()!=CHANGESET_CANONICAL_SHA:
++        raise ValueError("Vehicle changeset declarations do not match stock build 1.0.2.1")
++    return canonical
++
++
++def validated_changeset(path):
++    path=Path(path).resolve(strict=True)
++    if not path.is_file():
++        raise ValueError("Invalid vehicle changeset input")
++    with path.open("rb") as stream:
++        return changeset_from_bytes(stream.read(CHANGESET_LIMIT+1))
++
++
+ def find_inputs(directory):
+     """Match unmodified loose resources by bytes, never by file extension."""
+     root = Path(directory).resolve(strict=True)
+     if not root.is_dir():
+         raise ValueError("Select an authorized loose resource directory")
+     changesets = changeset_checksums()
+-    catalogs = catalog_checksums()
++    catalogs = catalog_checksums()
+     expected = {**catalogs, **changesets}
+     found = {}
+     compatible_xml = None
+diff --git a/research/component_catalog.py b/research/component_catalog.py
+index 3f31089..a2eb9e2 100644
+--- a/research/component_catalog.py
++++ b/research/component_catalog.py
+@@ -10,7 +10,9 @@ DONOR_DIGESTS = {
+ }
+ 
+ # Catalogs without the fifth of the usual fourteen pools, so later pool numbers are one lower.
+-SHORT_CATALOGS = ("italirsx", "vitello")
++from donor_profiles import EXTRA
++DONOR_DIGESTS.update({k:v["catalog"]["sha256"] for k,v in EXTRA.items()})
++SHORT_CATALOGS = ("italirsx", "vitello")+tuple(k for k,v in EXTRA.items() if v["catalog"]["short"])
+ 
+ def donor_catalog(donor, archive, fallback):
+     """Read bounded, aligned catalog streams from the same title as packs.rpf."""
+@@ -18,7 +20,8 @@ def donor_catalog(donor, archive, fallback):
+     if donor not in DONOR_DIGESTS:
+         return fallback.read_bytes()
+     pos,count={"schafter3":(73902698496,10),"italirsx":(74050953216,6),
+-               "vitello":(74161754112,2)}[donor]
++               "vitello":(74161754112,2),
++               **{k:v["catalog"]["at"] for k,v in EXTRA.items()}}[donor]
+     result=bytearray()
+     with archive.with_name("levels.rpf").open("rb") as stream:
+         for _ in range(count):
+@@ -141,10 +144,11 @@ def link_donor_info(resource, catalog, model, donor="phoenix"):
+ def _link_info(resource, catalog, pools, model, donor="phoenix"):
+     roots, parts, slots = {"phoenix": (34,22,22), "deviant": (47,18,17),
+                            "schafter3": (13,135,27), "italirsx": (38,856,20),
+-                           "vitello": (49,672,22)}[donor]
+-    rsx=donor=="italirsx"  # its vehicle info has two pools fewer
++                           "vitello": (49,672,22),
++                           **{k:v["counts"] for k,v in EXTRA.items()}}[donor]
++    rsx=donor=="italirsx" or EXTRA.get(donor,{}).get("shortInfo",False)  # its vehicle info has two pools fewer
+     short=donor in SHORT_CATALOGS
+-    sedan=donor=="schafter3"
++    sedan=donor=="schafter3" or donor in EXTRA
+     refs_pool=4 if rsx else 5
+     from late_vehicle_package import directory,system,u
+     data=bytearray(resource[16:])
+@@ -171,11 +175,13 @@ def _link_info(resource, catalog, pools, model, donor="phoenix"):
+     header=pools[1][-56:]
+     body=pools[4][-176:]
+     if any(u("Q",r,8)!=identity(model) for r in (header,body)):raise ValueError("wrong identity")
+-    if any(u("Q",r,off)!=n*0x100000001 for r,off,n in [(header,16,4),(header,32,4),(body,32,3),(body,48,3),(body,112,parts)]):
++    wheels=u("I",header,16) if donor in EXTRA else 4  # two on a motorcycle, six on a truck with twin rear wheels
++    if any(u("Q",r,off)!=n*0x100000001 for r,off,n in [(header,16,wheels),(header,32,4),(body,32,3),(body,48,3),(body,112,parts)]):
+         raise ValueError("unsupported component counts")
+-    if any(body[64:80]+body[128:160]) or u("Q",body,160)!=((slots<<32)|2):
++    groups_=u("I",body,160) if donor in EXTRA else 2  # of the corona map
++    if any(body[64:80]+body[128:160]) or groups_ not in (2,4) or u("Q",body,160)!=((slots<<32)|groups_):
+         raise ValueError("unexpected optional fields")
+-    redirect(header,24,12,112)
++    redirect(header,24,12,28*wheels)
+     redirect(header,40,10,8)
+     lod=take(body,24,3,24)
+     redirect(lod,16,11,24)
+@@ -186,7 +192,7 @@ def _link_info(resource, catalog, pools, model, donor="phoenix"):
+         redirect(groups,j+8,2,u("I",groups,j))
+     struct.pack_into("<Q",body,56,append(0x5c,groups))
+     redirect(body,120,13,parts*16)
+-    redirect(body,168,14,544)
++    redirect(body,168,14,272*groups_)
+     refs=bytes(data[system(table[refs_pool-1][2]):system(table[refs_pool-1][2])+8*roots])
+     refs+=struct.pack("<QQ",append(0x06b510a2,header),append(0x35113883,body))
+     struct.pack_into("<IIQ",data,root+40,roots+2,roots+2,append(7,refs))
+diff --git a/research/startup_component.py b/research/startup_component.py
+index 472c17e..cde8c75 100644
+--- a/research/startup_component.py
++++ b/research/startup_component.py
+@@ -5,35 +5,35 @@ from component_catalog import identity
+ 
+ WHEEL_TABLE=0x06b510a2  # tyre, rim and brake sizes per corner
+ 
+-CORNERS=("wheel_lf","wheel_rf","wheel_lr","wheel_rr")
+-
+-def wheel_sizes(value):
+-    """True keeps the donor's sizes. A dict replaces the six sizes of the named corners."""
+-    if value in (True,False,None):return {}
+-    if not isinstance(value,dict) or not value or value.keys()-set(CORNERS):
+-        raise ValueError("Wheel sizes are given per wheel joint")
+-    for row in value.values():
+-        if (not isinstance(row,list) or len(row)!=6
+-                or not all(type(x) in (int,float) and 0<x<=1 for x in row)):
+-            raise ValueError("A wheel needs six sizes between 0 and 1 m")
+-    return value
+-
++CORNERS=("wheel_lf","wheel_rf","wheel_lr","wheel_rr")
++
++def wheel_sizes(value):
++    """True keeps the donor's sizes. A dict replaces the six sizes of the named corners."""
++    if value in (True,False,None):return {}
++    if not isinstance(value,dict) or not value or value.keys()-set(CORNERS):
++        raise ValueError("Wheel sizes are given per wheel joint")
++    for row in value.values():
++        if (not isinstance(row,list) or len(row)!=6
++                or not all(type(x) in (int,float) and 0<x<=1 for x in row)):
++            raise ValueError("A wheel needs six sizes between 0 and 1 m")
++    return value
++
+ def prepare(info,table,name,add,weights_pool,wheels=False):
+     b=info[16:]
+     blocks=directory(b)
+-    shift=2 if len(blocks)==27 else 0
++    shift=2 if len(blocks)==27 else 0
+     def pool(i):
+-        i-=shift
++        i-=shift
+         _,n,p=blocks[i-1]
+         return bytearray(b[system(p):system(p)+n])
+-    if len(blocks)+shift!=29 or u("Q",pool(28),8)!=identity(name):
++    if len(blocks)+shift!=29 or u("Q",pool(28),8)!=identity(name):
+         raise ValueError("unexpected linked catalog")
+     extra=[(0x3aace08d,weights_pool)]
+     def new(tag,data):
+         extra.append((tag,data))
+         return len(table)+len(extra)
+     def typed(i,tag=None):
+-        return new(blocks[i-1-shift][0] if tag is None else tag,pool(i))
++        return new(blocks[i-1-shift][0] if tag is None else tag,pool(i))
+     def link(row,field,value):
+         struct.pack_into("<Q",row,field,value)
+     lod=pool(19)
+@@ -53,12 +53,12 @@ def prepare(info,table,name,add,weights_pool,wheels=False):
+     keys=[new(0x35113883,obj)]
+     if wheels:
+         header=pool(27)
+-        if u("Q",header,8)!=identity(name) or u("I",header,16)!=4:
++        if u("Q",header,8)!=identity(name) or u("I",header,16) not in (2,4,6):
+             raise ValueError("unexpected wheel table")
+         rows=pool(16)
+         for corner,sizes in wheel_sizes(wheels).items():
+             at=[k for k in range(0,len(rows),28) if u("I",rows,k)==hash32(corner)]
+-            if len(rows)!=112 or len(at)!=1:raise ValueError("unexpected wheel table rows")
++            if len(rows)!=28*u("I",header,16) or len(at)!=1:raise ValueError("unexpected wheel table rows")
+             struct.pack_into("<6f",rows,at[0]+4,*sizes)
+         link(header,24,new(0xfa7cf588,rows))
+         link(header,40,typed(17,0x13))
+@@ -82,12 +82,12 @@ def finish(out,stock,info,extra,pos,tail,end):
+     struct.pack_into("<Q",out,end+84*16+8,0x50000000+dst)
+     dst+=size
+     start=system(u("Q",b,40))
+-    last=u("H",b,72)
+-    if u("I",b,start+32*(last-1))==0xccc5bbe5:last-=1  # only the longer catalogs end with this type
+-    # The wheel table's three types come right before the six of the body.
+-    late=[]  # field lists that do not fit in the space of the old schema
+-    wheels=any(tag==WHEEL_TABLE for tag,_ in extra)
+-    for j in range(last-(9 if wheels else 6),last):
++    last=u("H",b,72)
++    if u("I",b,start+32*(last-1))==0xccc5bbe5:last-=1  # only the longer catalogs end with this type
++    # The wheel table's three types come right before the six of the body.
++    late=[]  # field lists that do not fit in the space of the old schema
++    wheels=any(tag==WHEEL_TABLE for tag,_ in extra)
++    for j in range(last-(9 if wheels else 6),last):
+         row=bytearray(b[start+j*32:start+(j+1)*32])
+         typ=u("I",row,0)
+         if typ not in (0xf92d846f,WHEEL_TABLE,0xfa7cf588,0xfd51a102,0xf377e8c8,0x35113883,0xa73568b2,0x100,0x101):
+@@ -121,11 +121,11 @@ def finish(out,stock,info,extra,pos,tail,end):
+             raise ValueError(f"Startup component pool {i+1} cannot be relocated in the allocated section")
+         struct.pack_into("<IIQ",out,new_end+16*i,tag,len(data),0x50000000+place)
+         out[place:place+len(data)]=data
+-    for at,fields in late:
+-        if pos+len(fields)>new_end:raise ValueError("fields overflow")
+-        out[pos:pos+len(fields)]=fields
+-        struct.pack_into("<Q",schema,at,0x50000000+pos)
+-        pos+=len(fields)
++    for at,fields in late:
++        if pos+len(fields)>new_end:raise ValueError("fields overflow")
++        out[pos:pos+len(fields)]=fields
++        struct.pack_into("<Q",schema,at,0x50000000+pos)
++        pos+=len(fields)
+     if pos+len(schema)>new_end:raise ValueError(("startup catalog overflow",pos+len(schema)-new_end,tail-len(out)))
+     struct.pack_into("<Q",out,40,0x50000000+pos)
+     struct.pack_into("<H",out,72,len(schema)//32)
+diff --git a/research/startup_family.py b/research/startup_family.py
+index a548bd8..26370e9 100644
+--- a/research/startup_family.py
++++ b/research/startup_family.py
+@@ -99,10 +99,10 @@ def omitted_groups(entries):
+         elif re.fullmatch("group:[0-9a-f]{8}",entry):out.add(int(entry[6:],16))
+     return out
+ 
+-def omitted_parts(entries):
+-    """Single parts of the donor's look named by omit_visuals as part:<hash>."""
+-    return {int(entry[5:],16) for entry in entries or [] if re.fullmatch("part:[0-9a-f]{8}",entry)}
+-
++def omitted_parts(entries):
++    """Single parts of the donor's look named by omit_visuals as part:<hash>."""
++    return {int(entry[5:],16) for entry in entries or [] if re.fullmatch("part:[0-9a-f]{8}",entry)}
++
+ def attachment_filters(donor, exclude):
+     """The blower base belongs to optional assemblies, outside the body array."""
+     allowed = ATTACHMENTS + tuple(PROPSETS) + ((PHOENIX_INDUCTION,) if donor == "phoenix" else ())
+@@ -262,14 +262,14 @@ def extend(stock, name, donor="phoenix", *, vehicle_info=None, own_body=False, e
+                 or not set(handling).issubset({item[0] for item in packages})
+                 or any(not key for key in ids32+dependencies)):
+             raise ValueError("Invalid or colliding vehicle metadata identities")
+-    from donor_profiles import require
++    from donor_profiles import EXTRA, require
+     selected = {key: require(donor.get(key) if isinstance(donor,dict) else donor)
+                 for key,*_ in packages}
+     for name,vehicle_info,early_info,paint_rgb in packages:
+         donor=selected[name]
+         year_check,make={"phoenix":(1977,hash32("imponte")),"deviant":(1972,hash32("schyster")),
+                          "schafter3":(2008,0xcfbb35aa),"italirsx":(2020,hash32("grotti")),
+-                         "vitello":(2017,hash32("pegassi"))}[donor]
++                         "vitello":(2017,hash32("pegassi")),**{k:v["yearMake"] for k,v in EXTRA.items()}}[donor]
+         if not name.isascii() or not name.isidentifier() or name.lower()!=name:
+             raise ValueError("invalid package identity")
+         if struct.pack("<Q",h64(name)) in stock or struct.pack("<I",hash32(name)) in stock:
+@@ -375,11 +375,11 @@ def extend(stock, name, donor="phoenix", *, vehicle_info=None, own_body=False, e
+                 candidates=[r for r in candidates if r[131]&1]
+                 if len(candidates)!=1:
+                     raise ValueError("Missing or ambiguous Deviant fallback appearance")
+-            if donor=="vitello":
++            if donor=="vitello" or donor in EXTRA and any(not r[128]&1 for r in candidates):
+                 # All but one stock Vitello look are named specials. The game
+                 # shows their name instead of the add-on's.
+                 candidates=[r for r in candidates if not r[128]&1]
+-                if len(candidates)!=1:
++                if donor=="vitello" and len(candidates)!=1:
+                     raise ValueError("Missing or ambiguous plain Vitello appearance")
+             def score(row):
+                 keys=installed(row)
+@@ -470,7 +470,8 @@ def extend(stock, name, donor="phoenix", *, vehicle_info=None, own_body=False, e
+         if name in (handling or ()) and not _legacy_handling:
+             for records,field in ((linked,20),(children,16)):
+                 for record in records:
+-                    if u("I",record,field)!=hash32(donor):
++                    # Builds of the mule can use a second profile; an add-on has one for all.
++                    if u("I",record,field)!=hash32(donor) and donor not in EXTRA:
+                         raise ValueError("Unexpected preset handling binding")
+                     struct.pack_into("<I",record,field,hash32(name))
+         for r in linked:
+@@ -523,7 +524,7 @@ def extend(stock, name, donor="phoenix", *, vehicle_info=None, own_body=False, e
+                 slices.append((field,loc,loc+cap*4))
+             start=min(lo for _,lo,_ in slices)
+             end=max(hi for _,_,hi in slices)
+-            if end-start!=(40 if donor in ("italirsx","vitello") else 28) or t[53][0]!=0x4a:raise ValueError("unexpected donor allocation")
++            if (donor not in EXTRA and end-start!=(40 if donor in ("italirsx","vitello") else 28)) or t[53][0]!=0x4a:raise ValueError("unexpected donor allocation")
+             payload=bytearray(stock[start:end])
+             if u("I",payload,0)!=hash32(donor+"/vehicleinfostr"):raise ValueError("wrong dependency")
+             struct.pack_into("<I",payload,0,hash32(vehicle_info))
+@@ -540,7 +541,7 @@ def extend(stock, name, donor="phoenix", *, vehicle_info=None, own_body=False, e
+         linked_keys.update(ids.values())
+     add(6,struct.pack("<"+"Q"*len(refs),*refs))
+     changes={}
+-    if len(packages)>1 or {"italirsx","vitello"}&set(selected.values()):
++    if len(packages)>1 or ({"italirsx","vitello"}|set(EXTRA))&set(selected.values()):
+         from startup_weights import compact
+         changes=compact(t,data,additions,extra)
+     out=bytearray(stock)
+diff --git a/research/startup_package.py b/research/startup_package.py
+index 42ffba4..b5a8125 100644
+--- a/research/startup_package.py
++++ b/research/startup_package.py
+@@ -12,6 +12,8 @@ def identity(name):
+ 
+ def info_resource(body,model,donor="phoenix"):
+     rows=[(system(ptr),size) for kind,size,ptr in directory(body) if kind==0xf14244fd]
++    from donor_profiles import EXTRA
++    if donor in EXTRA:rows=[(at,192) for start,size in rows for at in range(start,start+size,192) if u("Q",body,at+8)==identity(donor)]
+     if len(rows)!=1 or rows[0][1]!=192 or u("Q",body,rows[0][0]+8)!=identity(donor):
+         raise ValueError("unrecognized vehicle info donor")
+     payload=bytearray(body)

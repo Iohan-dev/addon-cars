@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "source": "graphite.glb",
+  "model": "phoenix77gt",
+  "modelYear": "1977",
+  "manufacturer": "Imponte",
+  "name": "Phoenix GT",
+  "modelName": "Phoenix",
+  "variant": "GT",
+  "category": "Muscle",
+  "version": "0.4.0",
+  "template": "phoenix",
+  "author": "",
+  "license": "Private project. Redistribution rights unspecified.",
+  "description": "Original Graphite design study. Source only.",
+  "config": {
+    "orientation": [
+      0,
+      1,
+      0,
+      0
+    ],
+    "import_mode": "manual",
+    "uniform_fit": true,
+    "wheel_source": "native",
+    "material_overrides": {
+      "paint": "metallic_paint",
+      "accent": "accent",
+      "upholstery": "interior",
+      "dark": "matte",
+      "engine_enamel": "accent",
+      "mirror_caps": "accent",
+      "pinstripe": "accent",
+      "stripe": "matte",
+      "rubber": "rubber",
+      "bright": "chrome",
+      "steel": "metal",
+      "glass": "glass",
+      "lens": "glass",
+      "plate": "matte"
+    },
+    "apply_seat_anchors": true,
+    "steering_target": [
+      -0.392,
+      0.814,
+      -0.225
+    ],
+    "steering_normal": [
+      0.0,
+      0.42261826174069944,
+      0.9063077870366499
+    ],
+    "seat_preview": {
+      "left": {
+        "position": [
+          -0.392,
+          0.501,
+          0.014
+        ],
+        "yaw": 0,
+        "confidence": "Cushion center, trial fit"
+      },
+      "right": {
+        "position": [
+          0.392,
+          0.501,
+          0.014
+        ],
+        "yaw": 0,
+        "confidence": "Cushion center, trial fit"
+      }
+    },
+    "wheels": {
+      "lf": {
+        "node": "wheel_front_left",
+        "point": [
+          0,
+          0,
+          0
+        ]
+      },
+      "rf": {
+        "node": "wheel_front_right",
+        "point": [
+          0,
+          0,
+          0
+        ]
+      },
+      "lr": {
+        "node": "wheel_rear_left",
+        "point": [
+          0,
+          0,
+          0
+        ]
+      },
+      "rr": {
+        "node": "wheel_rear_right",
+        "point": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "panels": {
+      "door_left": [
+        {
+          "node": "door_left"
+        }
+      ],
+      "door_right": [
+        {
+          "node": "door_right"
+        }
+      ],
+      "hood": [
+        {
+          "node": "hood"
+        }
+      ],
+      "trunk": [
+        {
+          "node": "trunk"
+        }
+      ]
+    }
+  },
+  "fit": {
+    "private_handling_info": true,
+    "handling_overrides": {},
+    "native_parts": {
+      "paint": 0,
+      "mirror_caps": 36,
+      "engine_enamel": 0,
+      "bright": 11,
+      "dark": 36,
+      "upholstery": 46,
+      "rubber": 36,
+      "steel": 6
+    }
+  }
+}

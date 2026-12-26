@@ -1,0 +1,49 @@
+# History, 21 to 25 December 2026
+
+What was tried, in order, including what failed. Numbers like E058 are files in `experiments/`, codes like LAM-006 files in `findings/`.
+
+## 21 December: a new car in the game, on Linux
+
+- **Goal:** native-quality add-on cars, later sold in the game's phone shops and seen in traffic. The first car is an original design, the [1977 Imponte Phoenix GT](cars/phoenix-gt/README.md).
+- **No Linux way existed.** VISE could register vehicles on Windows without touching signatures. Its method was ported to a PengVIn mod in small steps: check the addresses (stage 1), watch when the game reads its vehicle list (stage 2), register (stage 3).
+- **Vehicle Forge on Linux:** its compiler helpers were ported and run without a window ([forge-linux](kit/vfs-port/forge-linux/README.md)).
+- **The one obstacle:** the vehicle table is read from a fixed place in `packs.rpf`, past every file name. It is replaced in memory while being read, after a hash check. The archive stays as it was.
+- **Result:** the Phoenix GT spawns, seats the player and drives; all 327 stock vehicles of this build are unchanged. A save made in it loads with and without the add-on. Its name shows in the game's own panel.
+- **What failed:** physics numbers of our own (replaced by the stock Phoenix's), and the look. Smoother edges and the game's own materials helped, but the body stayed far from the game's quality.
+
+## 22 December: a port instead of an original
+
+- The Phoenix GT was put on hold. A GTA V mod of the Mazda Furai took its place, **as a port, not an import:** as true to the real car as the game allows. The model stays private.
+- On the Phoenix's skeleton nearly everything was wrong: tyres in the body, rims standing still, wrong lid roles, the player through the roof in a crash. A supercar donor with the engine behind, doors that swing up and a nose trunk fitted far better: the **Pegassi Vitello** (patches in `kit/vfs-port/forge-linux`).
+- Found on the way: every joint is stored twice, the second time as a place in a damage cage. Left at the donor's place, parts jump in the first crash (DAM-002).
+- Since then the car is edited in Blender and built by one command.
+
+## 23 December: stop and find out why
+
+- Too many cures were guesses, so a systematic investigation took over: one claim per file, each with evidence that can be repeated, one change at a time beside an unchanged control car. [RESEARCH.md](RESEARCH.md) explains the levels.
+- **Found:** a copied handling file keeps the donor's name and can crash the game (LOA-005); stock textures are only loaded for cars from the game's archives (MAT-005); glow points of lamps stand in a catalogue, not in the model (LAM-006).
+- At night the first [WORKFLOW.md](WORKFLOW.md) was written and tried with cars made of boxes on six donors.
+
+## 24 December: the list of open questions
+
+- 37 ranked questions worked through (E033 to E057). Answered among others: dials, own window glass, trunk, borrowed engine sounds, traffic, workshop parts, far shape.
+- A person heard three cars blind and named them right nine times out of nine (SOU-002).
+- After three failed attempts a question is written down as open. That happened to rims of our own: they stand still on about 3 of 162 spawns (WHE-003).
+
+## 25 December: cures into the car
+
+- The Furai got wing struts on the engine cover, a nose trunk that stays attached, door glass in its frame, light strips, a trunk that holds things, the Furia's sounds and a far shape of its own (E058).
+- Thirteen seating layouts were tried for the passenger's feet. None fits the narrow cockpit.
+- Parts of our own shape (E062, E065), working dials in a new dashboard (E066, E067), trunk sizes (E059), and how the game finds a price (E060, only read).
+- **Judged by the person driving it:** all fine except the headlights, which look like a string of bulbs. The test pictures had been taken from too far away to show it. Stock strips have a glow point every 10 mm, ours one every 27 to 119 mm.
+
+## 26 December: even lamps, a footwell, and a way in for other models
+
+- **Lamps (E068):** a glow point every 10 mm and a headlamp lit as one surface. The dots are gone. One gap of 1.5 cm is left where two light lines cross; four tries didn't close it.
+- **Footwell (E069):** pulling single corners of large panels tore the dashboard twice. Dividing the panels first and moving them softly worked: the passenger's legs fit for the first time.
+- **Trunk and shop (E070, E071):** the trunk size is one value. A price row added in memory gives the car a price; buying is still refused, because a second list lacks the car.
+- **Import (E072):** [IMPORT.md](IMPORT.md) and `tools/importcar.py` take a foreign model into the game with all decisions in one text file. An agent that knew only this folder mapped a car it had never seen, and that car spawns, drives, opens its doors and lights its lamps.
+
+## Next
+
+The last gap in the light line, buying the car, and imports onto other donors than the Vitello.

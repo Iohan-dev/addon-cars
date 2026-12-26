@@ -1,0 +1,12 @@
+/settings.toml
+/forge
+/work/
+target/
+__pycache__/
+*.pyc
+# What the kit makes or gets: game data, builds, scratch saves, other people's models
+/kit/vfs-port/build/
+/kit/vfs-port/furai/
+/kit/vfs-port/reference/
+/kit/phoenix77gt/build/
+/cars/*/build/

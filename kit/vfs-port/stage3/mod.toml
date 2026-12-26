@@ -1,0 +1,6 @@
+name = "Add-on registrar • Stage 3"
+version = "0.1.0"
+abi = "1.5"
+description = "Registers the Vehicle Forge add-on set in provider/ (VISE route) and serves its vehicle metadata entry in memory with PengVIn's read override. No file is written; disabling the mod restores stock reads. Refuses to act unless every stock and prologue check passes."
+library = "libaddon_stage3.so"
+enabled = false

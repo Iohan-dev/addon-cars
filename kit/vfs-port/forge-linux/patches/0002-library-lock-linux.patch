@@ -1,0 +1,33 @@
+diff --git a/vehicle_runtime/library.py b/vehicle_runtime/library.py
+index 64bdcb4..878a2e1 100644
+--- a/vehicle_runtime/library.py
++++ b/vehicle_runtime/library.py
+@@ -2,7 +2,11 @@
+ from project import *
+ from .package_storage import installed
+ from contextlib import contextmanager
+-import msvcrt
++try:
++    import msvcrt
++except ImportError:  # Linux/PengVIn: advisory flock, same non-blocking semantics
++    msvcrt = None
++    import fcntl
+ import stat
+ 
+ def ordinary_path(path, *, missing=False):
+@@ -65,11 +69,13 @@ def locked():
+     ordinary_path(lock, missing=True)
+     with lock.open("a+b") as f:
+         f.seek(0)
+-        msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
++        if msvcrt: msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
++        else: fcntl.lockf(f.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB,1)
+         try:yield
+         finally:
+             f.seek(0)
+-            msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
++            if msvcrt: msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
++            else: fcntl.lockf(f.fileno(),fcntl.LOCK_UN,1)
+ 
+ def publish(model,source=None,base=None,*,reviewed=None):
+     base=base or HOME

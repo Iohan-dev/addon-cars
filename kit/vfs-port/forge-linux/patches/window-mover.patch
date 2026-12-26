@@ -1,0 +1,31 @@
+diff -ru a/compiler/door_hinges.py b/compiler/door_hinges.py
+--- a/compiler/door_hinges.py
++++ b/compiler/door_hinges.py
+@@ -249,6 +249,11 @@
+                     raise ValueError(f"Unknown attached shape for {name}")
+                 put_pose(a, a+16, pose(a, a+16) @ change)
+ 
++    # The game gives window_*_mover the donor's own place below its door, whatever the file says. The
++    # joint therefore keeps those numbers, and the window joint on it takes the rest.
++    for i, b in enumerate(bones):
++        if b["name"].startswith("window_") and b["name"].endswith("_mover") and b["parent"] in moved:
++            moved[i] = bind(i) @ np.linalg.inv(bind(b["parent"])) @ moved[b["parent"]]
+     for i, b in enumerate(bones):
+         parent = b["parent"]
+         if i not in moved and parent not in moved:
+diff -ru a/tests/test_door_hinges.py b/tests/test_door_hinges.py
+--- a/tests/test_door_hinges.py
++++ b/tests/test_door_hinges.py
+@@ -127,6 +127,12 @@
+                 for a in rows:
+                     np.testing.assert_allclose(pose(f.v, a, a+16) @ world[door],
+                                                pose(old, a, a+16) @ original[door], atol=2e-6)
++            # The game places window_*_mover itself with the donor's local numbers, so only these joints
++            # move along with their door; the window joint below stays where the glass is.
++            for i, b in enumerate(bones):
++                if b["name"].startswith("window_") and b["name"].endswith("_mover") and b["parent"] is not None:
++                    if np.abs(expected[b["parent"]]-original[b["parent"]]).max() > 1e-6:
++                        expected[i] = original[i] @ np.linalg.inv(original[b["parent"]]) @ expected[b["parent"]]
+             np.testing.assert_allclose(world, expected, atol=2e-6)
+             for i in range(50, 70):
+                 at = f.ptr(sk+40)+80*i

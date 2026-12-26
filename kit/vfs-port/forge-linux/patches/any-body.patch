@@ -1,0 +1,294 @@
+diff --git a/compiler/complex_drawable.py b/compiler/complex_drawable.py
+index b0206cf..dcc88f9 100644
+--- a/compiler/complex_drawable.py
++++ b/compiler/complex_drawable.py
+@@ -222,12 +222,30 @@ def parts(doc,data,config,reference,grid,lamps=None,led_slots=None,*,panel_secti
+             raise ValueError(f"{role} primitive {index} disappeared at LOD grid {grid}")
+ 
+ 
++def rigid_section(f):
++    """First section of the first model whose vertices follow one joint each: the template for new meshes.
++
++    Section 0 in most vehicles; asterope2 starts with a weighted one (joint channel 4 bytes wide).
++    """
++    model=f.ptr(f.ptr(f.ptr(f.draw+80)))
++    count,=struct.unpack_from("<H",f.v,model+16)
++    for section in range(count):
++        geometry=f.ptr(f.ptr(model+8)+8*section);vb=f.ptr(geometry+8);decl=f.ptr(vb+64)
++        start=struct.unpack_from("<Q",f.v,vb+24)[0]-PHYSICAL
++        words=struct.unpack_from("<20I",f.p,start)
++        for ch in range(52):
++            width=f.v[decl+208+ch]
++            if width in (1,2) and words[8]>>8 and (words[8]>>8)*2==struct.unpack_from("<I",f.v,decl+4*ch)[0]:return section
++    return 0
++
++
+ class DrawableWriter:
+     channels={}
+     exact=None  # ExactRecords of the level being written, for donors with a crash lattice
+     pane_joints=()  # joints of config["own_windows"]
+ 
+-    def __init__(self,f,slot_base,*,section=0):
++    def __init__(self,f,slot_base,*,section=None):
++        if section is None:section=rigid_section(f)
+         self.f=f;self.slot_base=slot_base
+         self.deformation=None
+         self.joint_deformation={}
+@@ -449,7 +467,7 @@ class DrawableWriter:
+                 level,lo,hi,bounds=self.level_data(encoded,include_root=preserve)
+                 sections={}
+                 if config.get("panels"):
+-                    by_joint={bones[joint]:role for role,joint in JOINTS.items()}
++                    by_joint={bones[joint]:role for role,joint in JOINTS.items() if joint in bones}
+                     for index,(_,_,_,joint) in enumerate(encoded):
+                         if isinstance(joint,int) and joint in by_joint:
+                             sections.setdefault(by_joint[joint],[]).append(index)
+diff --git a/compiler/damage_lattice.py b/compiler/damage_lattice.py
+index a11be37..80b2e11 100644
+--- a/compiler/damage_lattice.py
++++ b/compiler/damage_lattice.py
+@@ -179,7 +179,8 @@ def settle(fragment, bones, moved=(), *, cages=None, children=(), cover=None):
+         return {}
+     v, cage, misses = fragment.v, Lattice(fragment), {}
+     new = bind_matrices(fragment)
+-    change = {i: np.linalg.inv(np.asarray(bones[i]["bind_matrix"]).reshape(4, 4)) @ new[i] for i in moved}
++    # Joints that hang on a moved one and have a shape of their own (the mule's lamp glasses) moved as well.
++    change = {i: np.linalg.inv(np.asarray(bones[i]["bind_matrix"]).reshape(4, 4)) @ new[i] for i in {*moved, *(j for _, j in children)}}
+     change.update({i: change[other] for i, other in (cages or {}).items()})
+ 
+     def carry(points, joint):
+diff --git a/compiler/donor_deformation.py b/compiler/donor_deformation.py
+index 0239783..1192cd0 100644
+--- a/compiler/donor_deformation.py
++++ b/compiler/donor_deformation.py
+@@ -9,6 +9,7 @@ default for unrelated parts. Keep all eight bytes together and only sample
+ rigid vertices on the corresponding part of this donor level.
+ """
+ import numpy as np
++from donor_profiles import EXTRA
+ from panels import JOINTS, PANELS, word
+ from position_buffer import decode_positions
+ from reference_fragment import PHYSICAL
+@@ -54,13 +55,18 @@ def bindings(f, lod, donor, skeleton, *, panel_roles=None):
+         raise ValueError(f"No rigid donor geometry at LOD {lod}")
+     ids, points, values = (np.concatenate(rows) for rows in zip(*samples))
+     result = {}
+-    roles = JOINTS if panel_roles is None else panel_roles
++    roles = [r for r in JOINTS if JOINTS[r] in bones] if panel_roles is None else panel_roles
+     for name in ("chassis", *(JOINTS[role] for role in roles)):
+         joint = bones[name]
+         selected = ids == joint
+         # The base Deviant and Vitello store their lids on bonnet and boot directly.
+-        if donor in ("deviant", "vitello") and name in ("bonnet_mesh", "boot_mesh") and not selected.any():
++        if (donor in ("deviant", "vitello") or donor in EXTRA) and name in ("bonnet_mesh", "boot_mesh") and not selected.any():
+             selected = ids == bones[PANELS[name]]
++        # Some stock bodies hang on "bodyshell" alone, nothing on "chassis" (granger3600lx); some doors are
++        # weighted (rumpo). These samples only serve joints the damage cage can't answer for.
++        if donor in EXTRA and not selected.any():
++            shell = ids == bones["chassis"]
++            selected = shell if shell.any() or "bodyshell" not in bones else ids == bones["bodyshell"]
+         if not selected.any():
+             raise ValueError(f"No donor deformation samples for {name} at LOD {lod}")
+         result[joint] = points[selected], values[selected]
+diff --git a/compiler/door_hinges.py b/compiler/door_hinges.py
+index a7741c4..7cf549f 100644
+--- a/compiler/door_hinges.py
++++ b/compiler/door_hinges.py
+@@ -23,6 +23,10 @@ TABLES = {
+ }
+ 
+ 
++from donor_profiles import EXTRA
++TABLES.update({k: v["hinges"] for k, v in EXTRA.items() if v.get("hinges")})
++
++
+ def tables(config):
+     return TABLES.get(config.get("donor", "phoenix"), {})
+ 
+@@ -30,8 +34,8 @@ def tables(config):
+ def settings(config):
+     hinges = config.get("door_hinges", {})
+     if (not tables(config) or not isinstance(hinges, dict)
+-            or hinges.keys() - SIGNS.keys()):
+-        raise ValueError("door_hinges requires Phoenix or Vitello panel roles")
++            or hinges.keys() - tables(config)["signs"].keys()):
++        raise ValueError("door_hinges requires panel roles that open on this donor")
+     fixed = {}
+     for role, spec in hinges.items():
+         if not isinstance(config.get("panels"), dict) or not config["panels"].get(role):
+@@ -46,7 +50,7 @@ def settings(config):
+         if math.hypot(*spec["axis"]) < 1e-8:
+             raise ValueError(f"{role} needs a nonzero opening axis")
+         angle = spec.get("angle", 1)
+-        if type(angle) not in (int, float) or not 0 < angle <= tables(config)["lids"].get(role, 72):
++        if type(angle) not in (int, float) or not 0 < angle <= tables(config)["lids"].get(role, tables(config).get("doors", {}).get(role, 72)):
+             raise ValueError(f"{role} angle must be within the native opening")
+         keys = spec.get("fixed_islands", [])
+         if not isinstance(keys, list):
+@@ -215,7 +219,7 @@ def retarget(f, bones, joints, targets, angles=None, donor="phoenix", cover=None
+                 stop = 0 if sign < 0 else 4
+                 expected[stop] = sign*math.radians(lids[role])
+             elif name == door:
+-                expected[stop] = sign*math.radians(72)
++                expected[stop] = sign*math.radians(known.get("doors", {}).get(role, 72))
+             else:
+                 expected[4] = math.radians(5)
+             check(struct.unpack_from("<8f", v, rows[0]), expected, "hinge limits")
+@@ -241,7 +245,7 @@ def retarget(f, bones, joints, targets, angles=None, donor="phoenix", cover=None
+             # Additional shapes use a joint name hash instead of a group index.
+             attached = [a for a in range(shapes, shapes+known["shapes"]*64, 64)
+                         if word(v, a+56, "I") == key]
+-            if len(attached) != (known["attached"][role if role in LIDS else "door"] if role in LIDS or name == door else 0):
++            if len(attached) != (known["attached"].get(role, known["attached"]["door"]) if role in LIDS or name == door else 0):
+                 raise ValueError(f"Unexpected attached bounds for {name}")
+             change = old @ np.linalg.inv(target)
+             for a in attached:
+diff --git a/compiler/joint_pose.py b/compiler/joint_pose.py
+index eba87da..e128bf4 100644
+--- a/compiler/joint_pose.py
++++ b/compiler/joint_pose.py
+@@ -133,7 +133,7 @@ def refit_tree(v, ptr, tree, boxes):
+         raise ValueError("Unexpected collision tree nodes")
+     for child, (least, most) in boxes.items():
+         if ((least+most)/2 < low).any() or ((least+most)/2 > high).any():
+-            raise ValueError("A moved collision shape leaves the vehicle's bounds")
++            raise ValueError(f"A moved collision shape leaves the vehicle's bounds: child {child}, middle {((least+most)/2).round(2)}, bounds {low.round(2)} to {high.round(2)}")
+         least, most = np.maximum(least, low), np.minimum(most, high)
+         row = table[leaves[child]]
+         row[:3] = np.clip(np.floor((least-centre)*scale), -32768, 32767)
+diff --git a/compiler/lamp_pose.py b/compiler/lamp_pose.py
+index ca7030b..5bee1d4 100644
+--- a/compiler/lamp_pose.py
++++ b/compiler/lamp_pose.py
+@@ -57,7 +57,7 @@ def translate(fragment, bones, positions):
+     from joint_pose import translate as translate_joints
+     # Schafter3 nests the right indicator under the high beam.
+     def lamp_child(parent, child):
+-        return child == parent + "_glass" or (
++        return child == parent + "_glass" or "glass" in child or (  # stock names vary: breaklight_lr_glass, brakelight_glass_l
+             (parent, child) == ("headlight_hi_r", "indicator_rf") and child in positions
+         )
+     translate_joints(fragment, bones, positions, allow_child=lamp_child)
+diff --git a/compiler/panels.py b/compiler/panels.py
+index e465a27..1fb64db 100644
+--- a/compiler/panels.py
++++ b/compiler/panels.py
+@@ -38,8 +38,17 @@ SINGLE_DOORS = ("vitello",)
+ MID_ENGINE = ("vitello",)
+ 
+ 
++# Donors read from VF_DONORS bring their own doors and lids (hingefacts.py), rear doors as well.
++from donor_profiles import EXTRA
++JOINTS.update(door_left_rear="door_dside_r", door_right_rear="door_pside_r")
++MID_ENGINE += tuple(k for k, v in EXTRA.items() if v.get("hinges", {}).get("signs", {}).get("hood") == -1)
++
++
+ def layout(donor):
+     """Visual joint -> parent, joint -> parent and group -> parent group for one donor."""
++    if donor in EXTRA:
++        h = EXTRA[donor]["hinges"]
++        return h["visual"], h["parents"], h["owners"]
+     if donor not in SINGLE_DOORS:
+         return PANELS, PARENTS, GROUPS
+     doors = ("door_dside_f", "door_pside_f")
+@@ -119,7 +128,7 @@ def mapping(bones, groups, donor="phoenix"):
+         if (bones[parent]["name"] if parent is not None else None) != expected:
+             raise ValueError(f"Unexpected parent for {name}, expected {expected}")
+         offset = (0, .006163, .00035298) if donor=="deviant" and name=="bonnet_mesh" else (0,0,0)
+-        if name in visual and math.dist(b["pivot"], [x+d for x,d in zip(bones[parent]["pivot"],offset)]) > 1e-5:
++        if name in visual and donor not in EXTRA and math.dist(b["pivot"], [x+d for x,d in zip(bones[parent]["pivot"],offset)]) > 1e-5:
+             raise ValueError(f"Displaced bind pivot for {name}")
+         if name in owners and (name not in groups or groups[name]["parent"] != owners[name]):
+             raise ValueError(f"Missing or inconsistent fragment group for {name}")
+@@ -191,13 +200,17 @@ def alignment(role, pivot, boxes, turned=False, donor="phoenix"):
+     if not all(map(math.isfinite, (*lo, *hi, *pivot))) or hi[1] <= lo[1]:
+         raise ValueError(f"{role} has invalid fitted panel bounds")
+     x = (lo[0]+hi[0])/2
+-    if (role == "door_left" and x >= 0) or (role == "door_right" and x <= 0):
++    if (role.startswith("door_left") and x >= 0) or (role.startswith("door_right") and x <= 0):
+         raise ValueError(f"{role} is on the wrong side of the vehicle")
+     # Doors and trunk hinge at the front. The hood hinges at the rear. Both lids are the other way
+     # round on a mid-engine donor.
+     if donor in MID_ENGINE and role in ("hood", "trunk"):
+         turned = not turned
+     edge, free = (lo[1], hi[1]) if (role == "hood") != turned else (hi[1], lo[1])
++    if role.endswith("_rear") and hi[0]-lo[0] > hi[1]-lo[1]:  # rear doors of a van lie across the car and hinge at its side
++        pivot = (pivot[1], pivot[0], pivot[2]); boxes = [((a[1], a[0], a[2]), (b[1], b[0], b[2])) for a, b in boxes]
++        lo, hi = (lo[1], lo[0], lo[2]), (hi[1], hi[0], hi[2])
++        edge, free = (lo[1], hi[1]) if role.startswith("door_left") else (hi[1], lo[1])
+     offset = abs(edge-pivot[1])
+     # A gap between disconnected pieces can disappear in their combined bounds.
+     gap = min(math.dist(pivot, [min(max(p, a), b) for p, a, b in zip(pivot, low, high)])
+diff --git a/compiler/vehicle_glass.py b/compiler/vehicle_glass.py
+index f2f906b..c7239da 100644
+--- a/compiler/vehicle_glass.py
++++ b/compiler/vehicle_glass.py
+@@ -16,6 +16,9 @@ HEADER = 0x70
+ 
+ 
+ def window_bones(donor):
++    from donor_profiles import EXTRA
++    if donor in EXTRA:
++        return {int(k): name for k, name in EXTRA[donor]["hinges"]["windows"].items()}
+     return VITELLO_WINDOWS if donor == "vitello" else WINDOW_BONES
+ 
+ 
+diff --git a/compiler/vehicle_paint.py b/compiler/vehicle_paint.py
+index b7c6437..b6ca2cb 100644
+--- a/compiler/vehicle_paint.py
++++ b/compiler/vehicle_paint.py
+@@ -12,13 +12,13 @@ def bind_vehicle_paint(section, material_count, paint_indices, accents=(), donor
+     group=ptr(ptr(24)+16)
+     table=ptr(group+16)
+     base=struct.unpack_from("<H",buf,group+24)[0]-material_count
+-    if base not in (3,25,33, 4,24,32):raise ValueError("unexpected reference shader count")
++    if not 0<base<64:raise ValueError("unexpected reference shader count")
+     if len(set(paint_indices))!=len(paint_indices):raise ValueError("duplicate paint index")
+     paint=(0x4aa38282,0x476ac73a)
+     def shader(i):return ptr(table+8*i)
+     def family(q):return struct.unpack_from("<I",buf,q)[0]
+     source=shader(0)
+-    if family(source)!=(paint[1] if base in (3,4) else paint[0]):
++    if family(source) not in paint:  # shader 0 of every stock vehicle read so far
+         raise ValueError("missing native paint permutation")
+     def diffuse(q):
+         info=ptr(q+32)
+diff --git a/research/startup_family.py b/research/startup_family.py
+index 26370e9..75f6048 100644
+--- a/research/startup_family.py
++++ b/research/startup_family.py
+@@ -485,6 +485,9 @@ def extend(stock, name, donor="phoenix", *, vehicle_info=None, own_body=False, e
+             addrow(57,r)
+         struct.pack_into("<I",group,8,ids[parent])
+         struct.pack_into("<Q",group,24,h64(name))
++        # CVehicleSpecData.gameName overrides the name of the vehicle type. Empty on most donors.
++        if u("I",group,12) and name in (localized or {}):
++            struct.pack_into("<I",group,12,hash32("vsdk_name_"+name))
+         addrow(75,group)
+         at,_=model(stock,t,donor)
+         definition=bytearray(stock[at:at+1152])
+diff --git a/tests/test_donor_deformation.py b/tests/test_donor_deformation.py
+index 6a05d06..9657311 100644
+--- a/tests/test_donor_deformation.py
++++ b/tests/test_donor_deformation.py
+@@ -44,6 +44,7 @@ class DonorDeformation(unittest.TestCase):
+         directory = os.getenv("FORGE_TEST_PHOENIX_DIR")
+         if not directory:
+             self.skipTest("set FORGE_TEST_PHOENIX_DIR to an authorized Phoenix reference directory")
++        JOINTS = {role: joint for role, joint in JOINTS.items() if not role.endswith("_rear")}  # the Phoenix has no rear doors
+         for suffix in ("_hi", "_mid", ""):
+             path = Path(directory) / ("phoenix" + suffix + ".zft")
+             fragment = ReferenceFragment(path)
+diff --git a/tests/test_panels.py b/tests/test_panels.py
+index e2a53c9..6fa1e0d 100644
+--- a/tests/test_panels.py
++++ b/tests/test_panels.py
+@@ -168,7 +168,7 @@ class PanelTests(unittest.TestCase):
+     def test_missing_joint_or_collapsed_panel(self):
+         with self.assertRaisesRegex(ValueError,"hood .*disappeared"):
+             self.compile_parts(100)
+-        self.ref["drawable"]["skeleton"].pop()
++        self.ref["drawable"]["skeleton"] = [b for b in self.ref["drawable"]["skeleton"] if b["name"] != "boot_mesh"]
+         with self.assertRaisesRegex(ValueError,"trunk needs joint boot_mesh"):
+             self.compile_parts()
+ 

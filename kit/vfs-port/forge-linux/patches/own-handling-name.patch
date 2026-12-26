@@ -1,0 +1,87 @@
+diff --git a/compiler/handling_info.py b/compiler/handling_info.py
+index 74642d1..adfae84 100644
+--- a/compiler/handling_info.py
++++ b/compiler/handling_info.py
+@@ -5,6 +5,16 @@ import zlib
+ from late_vehicle_package import hash32
+ from donor_profiles import PINS, require
+ 
++# Every pinned donor keeps the 64-bit hash of its own name here. The game shares and releases handling resources by this
++# name: with the donor's name in it, unloading the add-on frees the resource a stock donor car still uses, and the game crashes.
++NAME=16312
++
++
++def hash64(name):
++    import mmh3
++    return mmh3.hash64(name.encode(),signed=False)[0]
++
++
+ def clone(archive, model, profile="phoenix"):
+     offset,size={"phoenix":(190263312,2415),"deviant":(170303504,2406),
+                  "schafter3":(193450000,2414),"italirsx":(176295952,2418),
+@@ -29,6 +39,9 @@ def clone(archive, model, profile="phoenix"):
+     data[group]=key&127
+     struct.pack_into("<I",entry,0,key)
+     data[group+16:group+48]=entry
++    if struct.unpack_from("<Q",data,NAME)[0]!=hash64(profile):
++        raise ValueError("Unexpected donor handling name")
++    struct.pack_into("<Q",data,NAME,hash64(model))
+     return struct.pack("<4s4BII",b"RSC8",3,31,0,0,len(data),3)+data
+ 
+ 
+@@ -53,6 +66,12 @@ def inspect_private(resource, model, profile="phoenix"):
+     data[group+16:group+48]=bytes(32)
+     if data[start:start+1056]!=(bytes([128])*16+bytes(512))*2:
+         raise ValueError("Unexpected additional handling entry")
++    name=struct.unpack_from("<Q",data,NAME)[0]
++    if name==hash64(profile):
++        raise ValueError("Handling file still has the donor's resource name; build the vehicle again")
++    if name!=hash64(model):
++        raise ValueError("Incorrect handling resource name")
++    struct.pack_into("<Q",data,NAME,hash64(profile))
+     donor=hash32(require(profile))
+     slot=start+528*((donor>>7)&1)
+     data[slot]=donor&127
+diff --git a/tests/test_donor_profiles.py b/tests/test_donor_profiles.py
+index 56540ca..1798168 100644
+--- a/tests/test_donor_profiles.py
++++ b/tests/test_donor_profiles.py
+@@ -234,6 +234,7 @@ class Profiles(unittest.TestCase):
+         src=bytearray(17840)
+         src[14976:16032]=(bytes([128])*16+bytes(512))*2
+         key=hi.hash32("deviant")
++        struct.pack_into("<Q",src,hi.NAME,hi.hash64("deviant"))
+         src[14976]=key&127
+         struct.pack_into("<II",src,14992,key,983)
+         struct.pack_into("<IIQ",src,16224,0x101,1056,0x50000000+14976)
+diff --git a/tests/test_private_handling.py b/tests/test_private_handling.py
+index a8cef6c..a05a63d 100644
+--- a/tests/test_private_handling.py
++++ b/tests/test_private_handling.py
+@@ -16,6 +16,7 @@ class PrivateHandling(unittest.TestCase):
+         data[15504]=donor&127
+         struct.pack_into("<II",data,15520,donor,1234)
+         struct.pack_into("<IIQ",data,16224,257,1056,0x50000000+14976)
++        struct.pack_into("<Q",data,16312,h.hash64("phoenix"))
+         checksum=patch.dict(h.PINS,{"phoenix":h.PINS["phoenix"][:4]+(hashlib.sha256(data).hexdigest(),)})
+         checksum.start()
+         self.addCleanup(checksum.stop)
+@@ -33,9 +34,17 @@ class PrivateHandling(unittest.TestCase):
+             self.assertEqual(h.inspect_private(resource,name),h.hash32(name))
+             with self.assertRaises(ValueError):h.inspect_private(resource,"different")
+ 
++    def test_own_resource_name(self):
++        resource=h.clone(self.archive,"test")
++        self.assertEqual(resource.count(struct.pack("<Q",h.hash64("test"))),1)
++        self.assertNotIn(struct.pack("<Q",h.hash64("phoenix")),resource)
++        shared=bytearray(resource)
++        struct.pack_into("<Q",shared,16+16312,h.hash64("phoenix"))
++        with self.assertRaisesRegex(ValueError,"donor's resource name"):h.inspect_private(shared,"test")
++
+     def test_detect_damage(self):
+         resource=h.clone(self.archive,"test")
+-        for index in (0,8,16+14976,16+15504,16+16232,16+15520,-1):
++        for index in (0,8,16+14976,16+15504,16+16232,16+16312,16+15520,-1):
+             with self.subTest(index=index),self.assertRaises(ValueError):
+                 bad=bytearray(resource)
+                 bad[index]^=1

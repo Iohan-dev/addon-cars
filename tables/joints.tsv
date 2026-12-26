@@ -1,0 +1,769 @@
+name	cars	parent	moves	limit	mesh	part	shape	body	lamp
+bodyshell	vpdsiteagyrbm	chassis			bmh		vpdsiteagyrbm		dagr
+chassis	vpdsiteagyrbm	-	vpdsiteagyrbm		bmh	vpdsiteagyrbm	vpdsiteagyrbm	vpdsiteagyrm	
+chassis_dummy	vpdsiteagyrbm	chassis				vpdsiteagyrbm			
+chassis_lowlod	vpdsiteagyrbm	chassis				vpdsiteagyrbm			
+engine	vpdsiteagyrbm	chassis							
+exhaust	vpdsiteagyrbm	exhaust_pipe_break*			b				
+fuel_tank	vpdsiteagyrbm	chassis*			bmh	vpdsiteagyrbm			
+headlight_l	vpdsiteagyrbm	headlightcase_lf*	r		bmh	b			vpdsiteagyrbm
+hub_lf	vpdsiteagyrbm	camber_lf*			mh				
+hub_lr	vpdsiteagyrbm	camber_lr*			mh				
+hub_rf	vpdsiteagyrbm	camber_rf*			mh				
+hub_rr	vpdsiteagyrbm	camber_rr*			mh				
+overheat	vpdsiteagyrbm	chassis							
+overheat_2	vpdsiteagyrbm	chassis							
+wheel_lf	vpdsiteagyrbm	camber_lf*	vpdsiteagyrbm		b	vpdsiteagyrbm	vpdsiteagyrbm		
+wheel_lf_drive	vpdsiteagyrbm	spacer_sus_lf*	vpdsiteagyrbm					m	
+wheel_lr	vpdsiteagyrbm	camber_lr*	vpdsiteagyrbm		b	vpdsiteagyrbm	vpdsiteagyrbm		
+wheel_lr_drive	vpdsiteagyrbm	spacer_sus_lr*	vpdsiteagyrbm					pdgr	
+wheel_turn_lf	vpdsiteagyrbm	link_mid_lookat_lf*	m		mh				
+brake_mover	vpdsiteagyrm	interior*					ieagy		
+brakedisc_lf	vpdsiteagyrm	hub_lf				vpdsiteagyrm			
+brakedisc_lr	vpdsiteagyrm	hub_lr				vpdsiteagyrm			
+brakedisc_rf	vpdsiteagyrm	hub_rf				vpdsiteagyrm			
+brakedisc_rr	vpdsiteagyrm	hub_rr				vpdsiteagyrm			
+bumper_f	vpdsiteagyrm	chassis			bmh	vpdsiteagyrm	vpdsieagyrm	vpdsiteagyrm	
+caliper_lf	vpdsiteagyrm	camber_lf							
+caliper_lr	vpdsiteagyrm	camber_lr							
+caliper_rf	vpdsiteagyrm	camber_rf							
+caliper_rr	vpdsiteagyrm	camber_rr							
+camber_lf	vpdsiteagyrm	wheel_turn_lf	v						
+camber_lr	vpdsiteagyrm	spacer_sus_lr*	v						
+camber_rf	vpdsiteagyrm	wheel_turn_rf	v						
+camber_rr	vpdsiteagyrm	spacer_sus_rr*	v						
+dashglow	vpdsiteagyrm	chassis							
+dials	vpdsiteagyrm	interior*			mh				
+door_dside_f	vpdsiteagyrm	door_droop_dside_f*	vpdsiteagyrm	z-70 z-72 z-73 z-75	bmh	vpdsiteagyrm	vpdsiteagyrm	vpdsiteagyrm	
+door_pside_f	vpdsiteagyrm	door_droop_pside_f*	pdsieagyrm	z+70 z+72 z+73 z+75	bmh	vpdsiteagyrm	vpdsiteagyrm	vpdsiteagyrm	
+doorcard_dside_f	vpdsiteagyrm	door_dside_f	dr		mh				
+doorcard_pside_f	vpdsiteagyrm	door_pside_f	dr		mh				
+engine_mesh	vpdsiteagyrm	engineblock			mh				
+engineblock	vpdsiteagyrm	chassis	vpdsiteagyrm			vpdsiteagyrm		vpdsiteagyrm	
+exhaust_midsec_engineRev	vpdsiteagyrm	chassis	vpdsitegyr			vpdstagyrm		vpdsitegyrm	
+exhaust_pipe_break	vpdsiteagyrm	exhaust_midsec_engineRev				vditeayrm		vpdsitegyrm	
+fuel_cap	vpdsiteagrbm	chassis*							
+gas_mover	vpdsiteagyrm	interior*					ieagy		
+handle_dside_f	vpdsiteagyrm	door_dside_f							
+handle_pside_f	vpdsiteagyrm	door_pside_f							
+headlight_l_glass	vpdsiteagyrm	headlight_l*	e		bmh	m			
+headlight_r	vpdsiteagyrm	headlightcase_rf	r		bmh				vpdsiteagyrm
+headlight_r_glass	vpdsiteagyrm	headlight_r*	e		bmh	m			
+headlightcase_lf	vpdsiteagyrm	chassis*	e		bmh	vpdsteagyrm			sitag
+headlightcase_rf	vpdsiteagyrm	chassis*	e		bmh	vpdsteagyrm			sitag
+interiorlight	vpdsiteagyrm	interior*			mh				vpdsiteagyrm
+interiorlight_glass	vpdsiteagyrm	interiorlight*			mh				
+mirror_l	vpdsiteagyrm	door_dside_f*	vsitegyr		bmh	vpdsiteagyrm	vpdsiteagyrm	vdsiteagyr	
+mirror_mover	vpdsiteagyrm	interior*					vegy		
+mirror_r	vpdsiteagyrm	door_pside_f*	vsitegyr		bmh	vpdsiteagyrm	vpdsiteagyrm	vdsiteagyr	
+seat_back_lf	vpdsiteagyrm	seat_recline_lf_mover			mh	vpdsiteagyrm	pdsteayrm	vpdsiteagyrm	
+seat_back_rf	vpdsiteagyrm	seat_recline_rf_mover			mh	vpdsiteagyrm	pdsteayrm	vpdsiteagyrm	
+seat_base_lf	vpdsiteagyrm	seat_base_lf_mover			mh	vpdsiteagyrm	vpdsiteayrm	vpdsiteagyrm	
+seat_base_lf_mover	vpdsiteagyrm	interior*	vpdsiteagyrm				g	vpdsiteagyrm	
+seat_base_rf	vpdsiteagyrm	seat_base_rf_mover	a		mh	vpdsiteagyrm	vpdsiteayrm	vpdsiteagyrm	
+seat_base_rf_mover	vpdsiteagyrm	interior*	vpdsiteagyrm				g	vpdsiteagyrm	
+seat_dside_f	vpdsiteagyrm	seat_base_lf_mover							
+seat_pside_f	vpdsiteagyrm	seat_base_rf_mover							
+seat_recline_lf_mover	vpdsiteagyrm	seat_base_lf_mover					vpdsiteagyrm		
+seat_recline_rf_mover	vpdsiteagyrm	seat_base_rf_mover					vpdsiteagyrm		
+slipstream_l	vpdsiteagrbm	chassis							
+steer_parent	vpdsiteagyrm	interior*							
+steeringcolumn	vpdsiteagyrm	steer_rake_mover*			mh	vpdsiteagyrm	pdgym		
+steeringwheel	vpdsiteagyrm	steeringcolumn			mh	vpdsiteagyrm	vpdsiteagyrm		
+sunvisor_l	vpdsiteagyrm	sunvisor_l_mover			mh				
+sunvisor_l_mover	vpdsiteagyrm	interior*							
+sunvisor_r	vpdsiteagyrm	sunvisor_r_mover			mh				
+sunvisor_r_mover	vpdsiteagyrm	interior*							
+taillight_l	vpdsiteagrbm	chassis*			bmh	b			vpdsiteagrbm
+taillight_l_glass	vpdsiteagrbm	taillight_l			bmh	bm			
+wheel_rf	vpdsiteagyrm	camber_rf	vpdsiteagyrm		b	vpdsiteagyrm	vpdsiteagyrm		
+wheel_rf_drive	vpdsiteagyrm	spacer_sus_rf*	vpdsiteagyrm						
+wheel_rr	vpdsiteagyrm	camber_rr	vpdsiteagyrm		b	vpdsiteagyrm	vpdsiteagyrm		
+wheel_rr_drive	vpdsiteagyrm	spacer_sus_rr*	vpdsiteagyrm						
+wheel_turn_rf	vpdsiteagyrm	link_mid_lookat_rf*	m		mh				
+window_lf	vpdsiteagyrm	window_lf_mover			bmh	vpdsiteagyrm	pdsieagyrm		
+window_lf_mover	vpdsiteagyrm	door_dside_f	vpdsiteagyrm				t		
+window_rf	vpdsiteagyrm	window_rf_mover			bmh	vpdsiteagyrm	pdsieagyrm		
+window_rf_mover	vpdsiteagyrm	door_pside_f	vpdsiteagyrm						
+windscreen	vpdsiteagyrm	chassis			bmh	vpdsiteagyrm	vpdsiteagyrm		
+wiper_arm_lf	vpdsiteagyrm	wiper_arm_lf_mover			mh				
+wiper_arm_lf_mover	vpdsiteagyrm	wiper_arm_lf_parent	vpdsiteagyrm						
+wiper_arm_lf_parent	vpdsiteagyrm	chassis							
+wiper_arm_rf	vpdsiteagyrm	wiper_arm_rf_mover			mh				
+wiper_arm_rf_mover	vpdsiteagyrm	wiper_arm_rf_parent	vpdsiteagyrm						
+wiper_arm_rf_parent	vpdsiteagyrm	chassis							
+wiper_blade_lf	vpdsiteagyrm	wiper_blade_lf_mover			mh				
+wiper_blade_lf_mover	vpdsiteagyrm	wiper_blade_lf_parent	vsiym						
+wiper_blade_lf_parent	vpdsiteagyrm	wiper_arm_lf_mover							
+wiper_blade_rf	vpdsiteagyrm	wiper_blade_rf_mover			mh				
+wiper_blade_rf_mover	vpdsiteagyrm	wiper_blade_rf_parent	vdsiy						
+wiper_blade_rf_parent	vpdsiteagyrm	wiper_arm_rf_mover							
+deform_skinbone_002_lf	vpdsiteagyr	spacer_sus_lf*			mh				
+deform_skinbone_002_rf	vpdsiteagyr	spacer_sus_rf*			mh				
+deform_skinbone_003_lf	vpdsiteagyr	sus_dw_modern_car_lf*			mh				
+deform_skinbone_003_rf	vpdsiteagyr	sus_dw_modern_car_rf*			mh				
+deform_skinbone_004_lf	vpdsiteagyr	sus_dw_modern_car_lf*			mh				
+deform_skinbone_004_rf	vpdsiteagyr	sus_dw_modern_car_rf*			mh				
+door_droop_dside_f	pdsiteagyrm	chassis		x+5		pdsiteagyrm		pdsiteagyrm	
+door_droop_pside_f	pdsiteagyrm	chassis		x+5		pdsiteagyrm		pdsiteagyrm	
+driveshaft_lookat_lr	vpdsiteagyr	spacer_sus_lr*			mh				
+driveshaft_target_lr	vpdsiteagyr	link_mid_lookat_lr*	pdyr		mh				
+gas	vpdsieagyrm	gas_mover			mh		vpdsrm		
+indicator_lr	vpdsiteagrm	chassis*			bmh				vpdsiteagrm
+indicator_rr	vpdsiteagrm	chassis*			bmh				vpdsiteagrm
+interior	vpdsieagyrm	chassis			bmh		vpdsieagyrm		
+link_lwr_lookat_lf	vpdsiteagyr	spacer_sus_lf			mh				
+link_lwr_lookat_rf	vpdsiteagyr	spacer_sus_rf			mh				
+link_lwr_target_lf	vpdsiteagyr	wheel_lf_drive							
+link_lwr_target_rf	vpdsiteagyr	wheel_rf_drive							
+link_mid_lookat_lf	vpdsiteagyr	link_lwr_lookat_lf							
+link_mid_lookat_rf	vpdsiteagyr	link_lwr_lookat_rf							
+link_mid_target_lf	vpdsiteagyr	link_upr_lookat_lf*							
+link_mid_target_rf	vpdsiteagyr	link_upr_lookat_rf*							
+mirror	vpdsiteagrm	mirror_mover			mh	m	pdsitarm		
+mod_seat_dside_f_attach	vpdsiteagyr	seat_base_lf_mover							
+mod_seat_pside_f_attach	vpdsiteagyr	seat_base_rf_mover							
+neon_b	vpdsiteagyr	chassis							
+neon_f	vpdsiteagyr	chassis							
+neon_l	vpdsiteagyr	chassis							
+neon_r	vpdsiteagyr	chassis							
+plate_r	vpdsiteagrm	bumper_r*				vpdsiteagrm			
+platelight	vpdsiteagrm	bumper_r*	s		bmh				vpdsiteagm
+reversinglight_l	vpdsiteagrm	chassis*			bmh				vpdsiteagrm
+reversinglight_r	vpdsiteagrm	chassis*			bmh				vpdsiteagrm
+shock_01_female_lookat_lf	vpdsiteagyr	shock_01_male_target_lf*			mh				
+shock_01_female_lookat_lr	vpdsiteagyr	shock_01_male_target_lr*			mh				
+shock_01_female_lookat_rf	vpdsiteagyr	shock_01_male_target_rf*			mh				
+shock_01_female_lookat_rr	vpdsiteagyr	shock_01_male_target_rr*			mh				
+shock_01_female_target_lf	vpdsiteagyr	link_lwr_lookat_lf*							
+shock_01_female_target_lr	vpdsiteagyr	axle_lookat_lr*							
+shock_01_female_target_rf	vpdsiteagyr	link_lwr_lookat_rf*							
+shock_01_female_target_rr	vpdsiteagyr	axle_lookat_lr*							
+shock_01_male_lookat_lf	vpdsiteagyr	shock_01_female_target_lf			mh				
+shock_01_male_lookat_lr	vpdsiteagyr	shock_01_female_target_lr			mh				
+shock_01_male_lookat_rf	vpdsiteagyr	shock_01_female_target_rf			mh				
+shock_01_male_lookat_rr	vpdsiteagyr	shock_01_female_target_rr			mh				
+shock_01_male_target_lf	vpdsiteagyr	sus_dw_modern_car_lf*							
+shock_01_male_target_lr	vpdsiteagyr	sus_classic_r*							
+shock_01_male_target_rf	vpdsiteagyr	sus_dw_modern_car_rf*							
+shock_01_male_target_rr	vpdsiteagyr	sus_classic_r*							
+slipstream_r	vpdsiteagrm	chassis							
+spacer_sus_lf	vpdsiteagyr	sus_dw_modern_car_lf*	vpdsiteagyr		mh				
+spacer_sus_lr	vpdsiteagyr	axle_lookat_lr*	vpdsiteagyr		mh				
+spacer_sus_rf	vpdsiteagyr	sus_dw_modern_car_rf*	vpdsiteagyr		mh				
+spacer_sus_rr	vpdsiteagyr	axle_lookat_lr*	vpdsiteagyr		mh				
+spacer_wheel_lf	vpdsiteagyr	camber_lf	vpdsiteagyr		mh				
+spacer_wheel_lr	vpdsiteagyr	camber_lr	vpdsiteagyr		mh				
+spacer_wheel_rf	vpdsiteagyr	camber_rf	vpdsiteagyr		mh				
+spacer_wheel_rr	vpdsiteagyr	camber_rr	vpdsiteagyr		mh				
+steer_male_lookat_lf	vpdsiteagyr	wheel_turn_lf			mh				
+steer_male_lookat_rf	vpdsiteagyr	wheel_turn_rf			mh				
+steer_male_target_lf	vpdsiteagyr	spacer_sus_lf							
+steer_male_target_rf	vpdsiteagyr	spacer_sus_rf							
+steer_rake_mover	vpsiteagyrm	steer_reach_mover							
+steer_reach_mover	vpsiteagyrm	steer_parent	vpsiteagyrm						
+taillight_r	vpdsiteagrm	chassis*			bmh				vpdsiteagrm
+taillight_r_glass	vpdsiteagrm	taillight_r			bmh	m			
+Trans_Ext_Left	vpdsiteagyr	chassis							
+Trans_Ext_Right	vpdsiteagyr	chassis							
+windscreen_r	vpdsiteagym	chassis*			bmh	vpdsiteagym			
+wing_lf	vpdsiteagyr	chassis	e		bmh	vpdsiteagyr	vpsagyr	vpdsiteagyr	
+wing_rf	vpdsiteagyr	chassis	e		bmh	vpdsiteagyr	vpsagyr	vpdsiteagyr	
+bonnet_lock	vpdsiagyrm	chassis	vm						
+boot_lock	vpdsitagrb	chassis	b						
+brake	vpsieagyrm	brake_mover			mh		vpsrm		
+bumper_r	vpdsiteagr	chassis			bmh	vpdsiteagr	vpdsiagr	vpsiteagr	ter
+deform_skinbone_003_lr	vpdsiteagy	axle_lookat_lr*			mh				
+deform_skinbone_003_rr	vpdsiteagy	axle_lookat_lr*			mh				
+deform_skinbone_005_lf	vpsiteagyr	spacer_sus_lf*			mh				
+deform_skinbone_005_rf	vpsiteagyr	spacer_sus_rf*			mh				
+exhaust_midsec_mesh	vpdstagyrm	exhaust_midsec_engineRev			mh				
+link_upr_lookat_lf	vpdsitegyr	spacer_sus_lf			mh				
+link_upr_lookat_rf	vpdsitegyr	spacer_sus_rf			mh				
+link_upr_target_lf	vpdsitegyr	wheel_lf_drive							
+link_upr_target_rf	vpdsitegyr	wheel_rf_drive							
+mirrorglass_l	vpdsieagyr	mirror_l			mh				
+plate_f	pdsieagyrm	bumper_f*				pdsieagyrm			
+platelight_glass	vpdsiteagm	platelight*	s		bmh				
+Trans_Ext_Bonnet	vpdsiteagy	chassis							
+body_storage	vpdsitagr	chassis							
+bonnet	vpdiagyrm	chassis	m	x+58 x+60 x+70 x+72 x+73 x+75 x-50	b	vpdiagyrm	vpdiagyrm	vpdiagyrm	
+bonnet_catch_l_pos1_attach	vpdsitagy	bonnet*							
+bonnet_catch_r_pos1_attach	vpdsitagy	bonnet*							
+bonnet_latch	vpdsagyrm	bonnet*							
+bonnet_mesh	vpdsiagyr	bonnet*	psiayr		bmh				
+boot_breakin	vpdsitagr	boot*							
+boot_latch	vpdsitagr	boot*							
+cargo_volume	vpdsitagr	chassis	vag			vpdsitagr			
+deform_skinbone_002_lr	vpdsiteay	axle_lookat_lr*			mh				
+deform_skinbone_002_rr	vpdsiteay	axle_lookat_lr*			mh				
+driveshaft_target_lf	vsiteagyr	wheel_turn_lf			mh				
+driveshaft_target_rf	vsiteagyr	wheel_turn_rf			mh				
+engine_fan_mesh	pdseagyrm	engine_fan_mover			mh	pdseagyrm			
+engine_fan_mover	pdseagyrm	engineblock*	pdseagyrm						
+headlight_hi_l	vpsteagyr	headlightcase_lf	r		bmh				vpsteagyr
+headlight_hi_r	vpsteagyr	headlightcase_rf	r		bmh				vpsteagyr
+indicator_lf	pdsiagyrm	headlightcase_lf*	r		bmh				pdsiagyrm
+indicator_lf_glass	pdsiagyrm	indicator_lf	r		bmh	m			
+indicator_rf	pdsiagyrm	headlightcase_rf*	r		bmh				pdsiagyrm
+indicator_rf_glass	pdsiagyrm	indicator_rf	r		bmh	m			
+mirror_cable_l_lwr	vsiteagyr	mirror_l			mh				
+mirror_cable_l_upr	vsiteagyr	door_dside_f*			mh				
+mirror_cable_r_lwr	vsiteagyr	mirror_r			mh				
+mirror_cable_r_upr	vsiteagyr	door_pside_f*			mh				
+mirrorglass_r	vpdieagyr	mirror_r			mh				
+reversinglight_l_glass	vpditearm	reversinglight_l			bmh	m			
+reversinglight_r_glass	vpditearm	reversinglight_r			bmh	m			
+boot	vpdsitag	chassis	vit	x+50 x+55 x+72 x-72 x-75 x-90	bmh	vpdsitag	vpdsitag	vpdsitag	
+boot_mesh	vpdsitag	boot	vpsita		bmh				
+deform_skinbone_001	vpsigyrm	engineblock*			mh				
+deform_skinbone_001_lf	vpdsitgy	spacer_sus_lf*			mh				
+deform_skinbone_001_rf	vpdsitgy	spacer_sus_rf*			mh				
+deform_skinbone_002	vpsigyrm	engineblock*			mh				
+deform_skinbone_003	vpsiagym	engineblock*			mh				
+deform_skinbone_004	vpsiagym	chassis*			mh				
+deform_skinbone_005	vpsiagrm	engineblock*			mh				
+deform_skinbone_006	vpsiagrm	chassis*			mh				
+deform_skinbone_007	vpsiagrm	engineblock*			mh				
+deform_skinbone_008	vpsiagrm	chassis*			mh				
+driveshaft_r_rotation	pdsagyrm	driveshaft_lookat_lr*			mh	m			
+engine_belt	pdsagyrm	engineblock			mh				
+headlight_hi_l_glass	vpsteagy	headlight_hi_l			mh				
+headlight_hi_r_glass	vpsteagy	headlight_hi_r			mh				
+indicator_lr_glass	vpditeam	indicator_lr			bmh	m			
+indicator_rr_glass	vpditeam	indicator_rr			bmh	m			
+mod_attach_exhaust_lr	vpdsiteg	exhaust_pipe_break							
+mod_plaque_attach	pdseagyr	interior*							
+radiator	pdsagyrm	chassis			mh	pdsagyrm			
+archliner_lf	vsteagm	chassis			mh	vsteagm		vsteagm	
+archliner_rf	vsteagm	chassis			mh	vsteagm		vsteagm	
+brakelight_l	psteagm	chassis*			bmh				psteagm
+brakelight_m	vseagyr	chassis*			bmh				vseagyr
+brakelight_r	psteagm	chassis*			bmh				psteagm
+damper_lr	pdgyrbm	shock_01_female_lookat_lr*			mh				
+deform_skinbone_001_lr	vpdstey	spacer_sus_lr*			mh				
+deform_skinbone_001_rr	vpdstey	spacer_sus_rr*			mh				
+deform_skinbone_010	sieagrm	chassis*			mh				
+driveshaft_lookat_lf	vsitagy	spacer_sus_lf			mh				
+driveshaft_lookat_rf	vsitagy	spacer_sus_rf			mh				
+mod_attach_exhaust_rr	pdsiarm	exhaust_pipe_break_1*							
+mod_shifter_head_attach	pstagyr	shifter_head							
+shifter_head	pstagyr	interior*			mh	g			
+spacer_driveshaft_lf	vsitagy	spacer_sus_lf*	vsitagy		mh				
+spacer_driveshaft_rf	vsitagy	spacer_sus_rf*	vsitagy		mh				
+axle_r	pdgyrm	axle_lookat_lr*			mh	pdgyrm			
+brakelight_m_glass	seagyr	brakelight_m			bmh				
+brakelight_r_glass	pstegm	brakelight_r			bmh	m			
+CMN_suspension_hinge_lower_lf	pditeg	sus_dw_modern_car_lf*			mh				
+CMN_suspension_hinge_lower_rf	pditeg	sus_dw_modern_car_rf*			mh				
+damper_rr	pdgyrm	shock_01_female_lookat_rr*			mh				
+deform_skinbone_004_lr	pdsiay	sus_classic_r*			mh				
+deform_skinbone_004_rr	pdsiay	sus_classic_r*			mh				
+deform_skinbone_009	siagrm	engineblock			mh				
+deform_skinbone_012	itegym	chassis*			mh				
+deform_skinbone_013	tegyrm	chassis*			mh				
+deform_skinbone_017	dteyrm	chassis*			mh				
+doorlight_lf	vsitgy	doorcard_dside_f			mh				vsitgy
+doorlight_lf_glass	vsitgy	doorlight_lf			mh				
+doorlight_rf	vsitgy	doorcard_pside_f			mh				vsitgy
+doorlight_rf_glass	vsitgy	doorlight_rf			mh				
+driveshaft_lookat_rr	vsitea	spacer_sus_rr			mh				
+driveshaft_target_rr	vsitea	link_mid_lookat_rr*			mh				
+drlight_lf	vitegy	headlightcase_lf*	e		bmh				vitegy
+drlight_lf_glass	vitegy	drlight_lf	e		mh				
+drlight_rf	vitegy	headlightcase_rf*	e		bmh				vitegy
+drlight_rf_glass	vitegy	drlight_rf	e		mh				
+exhaust_2	pdsitg	exhaust_pipe_break*							
+exhaust_pipe_lr	vpdseg	exhaust_pipe_break			mh	psg			
+grill	dstgym	chassis*			bmh	dstgym	m		
+indicator_lm	vpster	wing_lf*	e		bmh				vpster
+indicator_lm_glass	vpster	indicator_lm	e		bmh				
+indicator_rm	vpster	wing_rf*	e		bmh				vpster
+indicator_rm_glass	vpster	indicator_rm	e		bmh				
+link_lwr_lookat_lr	vsitea	spacer_sus_lr			mh				
+link_lwr_lookat_rr	vsitea	spacer_sus_rr			mh				
+link_lwr_target_lr	vsitea	wheel_lr_drive							
+link_lwr_target_rr	vsitea	wheel_rr_drive							
+link_mid_lookat_lr	vsitea	link_lwr_lookat_lr			mh				
+link_mid_lookat_rr	vsitea	link_lwr_lookat_rr			mh				
+link_mid_target_lr	vsitea	link_upr_lookat_lr*							
+link_mid_target_rr	vsitea	link_upr_lookat_rr*							
+mod_spoiler_attach	vpdsag	boot*							
+spacer_driveshaft_lr	vsitea	spacer_sus_lr*	vsitea		mh				
+spacer_driveshaft_rr	vsitea	spacer_sus_rr*	vsitea		mh				
+strut_female_lf	vsiagy	bonnet*							
+strut_female_mesh_lf	vsiagy	strut_female_lf			mh				
+strut_female_target_lf	vsiagy	chassis*							
+strut_male_lf	vsiagy	chassis*							
+strut_male_mesh_lf	vsiagy	strut_male_lf			mh				
+strut_male_target_lf	vsiagy	bonnet*							
+truck_shock_lr_mesh	pdgyrm	shock_01_male_lookat_lr*			mh				
+truck_shock_rr_mesh	pdgyrm	shock_01_male_lookat_rr*			mh				
+axle_lookat_lr	pdgyr	wheel_lr_drive						pdgr	
+axle_lookat_rr	pdgyr	wheel_rr_drive							
+brakelight_l_glass	pstem	brakelight_l			bmh	m			
+deform_skinbone_011	iegym	engineblock*			mh				
+deform_skinbone_014	tegym	engineblock*			mh				
+deform_skinbone_016	dteym	chassis*			mh				
+deform_skinbone_018	deyrm	engineblock*			mh				
+deform_skinbone_019	deyrm	chassis*			mh				
+drive_shaft_end_cap_lf	dsita	sus_dw_modern_car_lf*			mh				
+drive_shaft_end_cap_rf	dsita	sus_dw_modern_car_rf*			mh				
+handbrake_mover	dayrm	interior	a						
+mirror_mount	vseay	interior			mh	vseay			
+platelight1	vsieg	boot*	s		bmh				vsieg
+platelight1_glass	vsieg	platelight1	s		bmh				
+roof	dsite	chassis*			bmh	d			
+strut_female_mesh_rf	siagy	strut_female_rf			mh				
+strut_female_rf	siagy	bonnet*							
+strut_female_target_rf	siagy	chassis*							
+strut_male_mesh_rf	siagy	strut_male_rf			mh				
+strut_male_rf	siagy	chassis*							
+strut_male_target_rf	siagy	bonnet*							
+window_lr	dsagr	window_lr_mover*	sr		bmh	dsagr	sagr		
+window_rr	dsagr	window_rr_mover*	r		bmh	dsagr	sagr		
+bootlight_m	vpda	interior*			mh				vpda
+bootlight_m_glass	vpda	bootlight_m			mh				
+bootlight_rs	sitg	chassis*	s		bmh				sitg
+bootlight_rs_glass	sitg	bootlight_rs	s		mh				
+brakedisc_guard_lf	piyr	camber_lf							
+brakedisc_guard_rf	piyr	camber_rf							
+CMN_suspension_hinge_lower_lr	vite	sus_dw_modern_car_lr*			mh				
+CMN_suspension_hinge_lower_rr	vite	sus_dw_modern_car_rr*			mh				
+deform_skinbone_015	teym	chassis*			mh				
+deform_skinbone_020	deym	engineblock*			mh				
+door_droop_dside_r	sagr	chassis		x+5		sagr		sagr	
+door_droop_pside_r	sagr	chassis		x+5		sagr		sagr	
+door_dside_r	sagr	door_droop_dside_r	sagr	z-135 z-72 z-73	bmh	sagr	sagr	sagr	
+door_pside_r	sagr	door_droop_pside_r	sagr	z+135 z+72 z+73	bmh	sagr	sagr	sagr	
+exhaust_pipe_break_1	pdsi	exhaust_midsec_engineRev				di		pdsi	
+exhaust_pipe_rr	pdsm	exhaust_pipe_break_1*			mh	p			
+handbrake	ayrm	handbrake_mover			mh				
+handle_dside_r	sagr	door_dside_r							
+handle_pside_r	sagr	door_pside_r					r		
+link_upr_lookat_lr	vste	spacer_sus_lr			mh				
+link_upr_lookat_rr	vste	spacer_sus_rr			mh				
+link_upr_target_lr	vste	wheel_lr_drive							
+link_upr_target_rr	vste	wheel_rr_drive							
+marker_rs	dgym	headlightcase_rf*			bmh				dgym
+marker_rs_glass	dgym	marker_rs			bmh	m			
+mod_intake_attach	pgrm	engineblock							
+mod_towingr_attach	vsie	bumper_r							
+mod_towingr_attach_mnt	vsie	bumper_r							
+seat_dside_r	sagr	interior*							
+seat_pside_r	sagr	interior*							
+winder_lf	pdrm	winder_lf_mover	d		mh		pdr		
+winder_lf_mover	pdrm	door_dside_f*					m		
+winder_rf	pdrm	winder_rf_mover	d		mh		pdr		
+winder_rf_mover	pdrm	doorcard_pside_f*	r				m		
+active_aero	ite	wing_parent*	ite						
+bootlight_ls	sit	chassis*	s		bmh				sit
+bootlight_ls_glass	sit	bootlight_ls	s		mh				
+deform_skinbone_005_lr	sia	spacer_sus_lr*			mh				
+deform_skinbone_005_rr	sia	spacer_sus_rr*			mh				
+deform_skinbone_021	dem	engineblock*			mh				
+deform_skinbone_024	drm	chassis*			mh				
+doorcard_dside_r	sag	door_dside_r			mh				
+doorcard_pside_r	sag	door_pside_r			mh				
+drive_shaft_end_cap_lr	ste	sus_dw_modern_car_lr*			mh				
+drive_shaft_end_cap_rr	ste	sus_dw_modern_car_rr*			mh				
+engine_parent	vrm	chassis							
+foglight_lf	agm	bumper_f*			bmh				agm
+foglight_lf_glass	agm	foglight_lf			bmh	m		m	
+foglight_rf	agm	bumper_f*			bmh				agm
+foglight_rf_glass	agm	foglight_rf			bmh	m		m	
+indicator_lm1	vpe	chassis*			bmh				vpe
+indicator_lm1_glass	vpe	indicator_lm1			bmh				
+indicator_rm1	vpe	chassis*			bmh				vpe
+indicator_rm1_glass	vpe	indicator_rm1			bmh				
+link_01_lookat_lr	vsg	spacer_sus_lr*			mh				
+link_01_lookat_rr	vsg	spacer_sus_rr*			mh				
+link_01_target_lr	vsg	link_mid_lookat_lr*							
+link_01_target_rr	vsg	link_mid_lookat_rr*							
+marker_ls	dgy	headlightcase_lf*			bmh				dgy
+marker_ls_glass	dgy	marker_ls			bmh				
+strut_female_lr	vig	bonnet*							
+strut_female_mesh_lr	vig	strut_female_lr			mh				
+strut_female_mesh_rr	vig	strut_female_rr			mh				
+strut_female_rr	vig	bonnet*							
+strut_female_target_lr	vig	chassis							
+strut_female_target_rr	vig	chassis							
+strut_male_lr	vig	chassis							
+strut_male_mesh_lr	vig	strut_male_lr			mh				
+strut_male_mesh_rr	vig	strut_male_rr			mh				
+strut_male_rr	vig	chassis							
+strut_male_target_lr	vig	bonnet*							
+strut_male_target_rr	vig	bonnet*							
+sus_classic_r	pdg	chassis							
+sus_dw_modern_car_lf	ite	chassis							
+sus_dw_modern_car_rf	ite	chassis							
+window_lr_mover	sag	door_dside_r	sag						
+window_quarter_lf	vtg	chassis*			bmh	vtg			
+window_quarter_rf	vtg	chassis*			bmh	vtg			
+window_rr_mover	sag	door_pside_r	sag						
+wing	ite	active_aero			bmh	ite			
+wing_parent	ite	chassis							
+anti_roll_bar_link_lookat_lf	pa	wheel_turn_lf*			mh				
+anti_roll_bar_link_lookat_lr	ia	driveshaft_target_lr			mh				
+anti_roll_bar_link_lookat_rf	pa	wheel_turn_rf*			mh				
+anti_roll_bar_link_lookat_rr	ia	driveshaft_target_rr			mh				
+anti_roll_bar_link_target_lf	pa	anti_roll_bar_lookat_lf							
+anti_roll_bar_link_target_lr	ia	anti_roll_bar_lookat_lr							
+anti_roll_bar_link_target_rf	pa	anti_roll_bar_lookat_rf							
+anti_roll_bar_link_target_rr	ia	anti_roll_bar_lookat_rr							
+anti_roll_bar_lookat_lf	pa	spacer_sus_lf			mh				
+anti_roll_bar_lookat_lr	ia	spacer_sus_lr			mh				
+anti_roll_bar_lookat_rf	pa	spacer_sus_rf			mh				
+anti_roll_bar_lookat_rr	ia	spacer_sus_rr			mh				
+anti_roll_bar_orient_lr	ia	sus_mp_car_lr			mh				
+anti_roll_bar_orient_rr	ia	sus_mp_car_rr			mh				
+anti_roll_bar_target_lf	pa	link_lwr_lookat_lf*			mh				
+anti_roll_bar_target_lr	ia	wheel_lr_drive			mh				
+anti_roll_bar_target_rf	pa	link_lwr_lookat_rf*			mh				
+anti_roll_bar_target_rr	ia	wheel_rr_drive			mh				
+bumper_r_fins	ve	bumper_r			mh				
+CMN_suspension_hinge_top_lf	pd	sus_dw_classic_small_lf*			mh				
+CMN_suspension_hinge_top_rf	pd	sus_dw_classic_small_rf*			mh				
+deform_skinbone_022	dm	chassis*			mh				
+deform_skinbone_023	dm	engineblock*			mh				
+deform_skinbone_026	dr	chassis*			mh				
+deform_skinbone_027	dr	engineblock*			mh				
+deform_skinbone_029	dr	engineblock*			mh				
+doorlight_lr	sg	doorcard_dside_r			mh				sg
+doorlight_lr_glass	sg	doorlight_lr			mh				
+doorlight_rr	sg	doorcard_pside_r			mh				sg
+doorlight_rr_glass	sg	doorlight_rr			mh				
+engine_fan_mesh_02	ea	engine_fan_mover_02			mh	ea			
+engine_fan_mover_02	ea	chassis*	ea						
+engine_headers	pd	engineblock			mh				
+exhaust_3	pt	exhaust_pipe_break_1*							
+exhaust_4	pt	exhaust_pipe_break_1*							
+exhaust_tip_lr	it	exhaust_pipe_break			mh				
+hyd_01_female_lookat	te	wing_parent*							
+hyd_01_female_target	te	active_aero							
+hyd_01_male_lookat	te	active_aero*							
+hyd_01_male_target	te	wing_parent							
+hyd_02_female_lookat	te	wing_parent*							
+hyd_02_female_target	te	active_aero							
+hyd_02_male_lookat	te	active_aero*							
+hyd_02_male_target	te	wing_parent							
+int_fixlight	pr	interior			mh				pr
+int_fixlight_glass	pr	int_fixlight			mh				
+marker_rs1	dm	bodyshell*			bmh				dm
+marker_rs1_glass	dm	marker_rs1			bmh	m			
+mirrorbase_l	vm	door_dside_f			bmh	vm			
+mirrorbase_r	vm	door_pside_f			bmh	vm			
+mod_lights_bon_attach	vt	boot							
+no_deformation_001	ym	chassis							
+shock_02_female_lookat_lr	sg	shock_02_male_target_lr			mh				
+shock_02_female_lookat_rr	sg	shock_02_male_target_rr			mh				
+shock_02_female_target_lr	sg	link_lwr_lookat_lr*							
+shock_02_female_target_rr	sg	link_lwr_lookat_rr*							
+shock_02_male_lookat_lr	sg	shock_02_female_target_lr			mh				
+shock_02_male_lookat_rr	sg	shock_02_female_target_rr			mh				
+shock_02_male_target_lr	sg	sus_air_std_lr*							
+shock_02_male_target_rr	sg	sus_air_std_rr*							
+splitter_f	ie	bumper_f			mh	ie		ie	
+strut_01_female	te	hyd_01_female_lookat			mh				
+strut_01_male	te	hyd_01_male_lookat			mh				
+strut_02_female	te	hyd_02_female_lookat			mh				
+strut_02_male	te	hyd_02_male_lookat			mh				
+sus_dw_modern_car_lr	te	chassis							
+sus_dw_modern_car_rr	te	chassis							
+sus_mp_car_lr	ia	chassis							
+sus_mp_car_rr	ia	chassis							
+window_lm	ey	door_dside_f*			bmh	ey			
+window_quarter_lr	sa	door_dside_r			bmh	sa			
+window_quarter_rr	sa	door_pside_r			bmh	sa			
+window_rm	ey	door_pside_f*			bmh	ey			
+aerial	r	wing_rf			mh	r			
+aerial2	r	chassis			mh				
+antenna_01	m	bodyshell							
+anti_roll_bar_orient_lf	a	sus_mp_car_lf			mh				
+anti_roll_bar_orient_rf	a	sus_mp_car_rf			mh				
+archliner_l	y	chassis			mh	y		y	
+archliner_r	y	chassis			mh	y		y	
+arcliner_lf	i	chassis			mh	i		i	
+arcliner_rf	i	chassis			mh	i		i	
+axle_f	m	axle_lf_bone			mh	m			
+axle_lf_bone	m	wheel_lf_drive						m	
+axle_lr_bone	m	wheel_lr_drive							
+axle_rf_bone	m	wheel_rf_drive							
+axle_rr_bone	m	wheel_rr_drive							
+bed_attach	m	no_deformation_001		y+2 y-2					
+bikedisc_f	b	wheel_lf			mh	b			
+bikedisc_r	b	wheel_lr			mh	b			
+bon_mesh	m	bonnet			bmh				
+Bonnet	s	chassis		x+72	b	s	s	s	
+boot_escape	r	chassis							
+bootlight	y	chassis			bmh				y
+bootlight_glass	y	bootlight			mh				
+bootlight_rs1	s	chassis			mh				s
+bootlight_rs1_glass	s	bootlight_rs1			mh				
+Brake	t	brake_mover			mh		t		
+brake_cable_f_end	b	wheel_lf_drive			mh				
+brake_cable_f_start	b	handlebars			mh				
+brake_f_mesh	b	brake_f_mover			mh	b			
+brake_f_mod_attach	b	brake_f_mover							
+brake_f_mover	b	handlebars					b		
+brake_r	b	brake_r_mover			mh	b			
+brake_r_mover	b	chassis					b		
+brakelight_glass_l	g	brakelight_l			mh				
+brakelight_glass_m	v	brakelight_m			bmh				
+break	d	brake_mover			mh		d		
+breaklight_lr_glass	a	brakelight_l			mh				
+breaklight_rr_glass	a	brakelight_r			mh				
+bumper_f2	d	bumper_f			mh	d		d	
+bumper_r2	d	bumper_r			mh	d		d	
+bumper_trim_l	e	bumper_f	e		bmh				
+bumper_trim_r	e	bumper_f	e		bmh				
+cable_brake_r_skinbone	b	chassis			mh				
+cables_f_end	b	chassis			mh				
+caliper_f	b	wheel_lf_drive	b		mh				
+chain	b	swingarm_lookat							
+chain_no_move	b	chassis			mh				
+chain_skinbone	b	chain			mh				
+chain_spring	b	chain	b		mh				
+clutch_mesh	b	clutch_mover			mh	b			
+clutch_mod_attach	b	clutch_mover							
+clutch_mover	b	handlebars					b		
+CMN_suspension_hinge_lf	r	sus_dw_heavy_lf			mh				
+CMN_suspension_hinge_lower	v	sus_pushrod_rf			mh				
+CMN_suspension_hinge_lower006_lf	y	sus_dw_modern_pickup_lf			mh				
+CMN_suspension_hinge_lower006_rf	y	sus_dw_modern_pickup_rf			mh				
+CMN_suspension_hinge_lower007	v	sus_pushrod_lf			mh				
+CMN_suspension_hinge_rf	r	sus_dw_heavy_rf			mh				
+cmnb_truckbed_attach	m	no_deformation_001							
+control_arm_lwr_mp_lr_mesh	g	link_01_lookat_lr			mh				
+control_arm_lwr_mp_rr_mesh	g	link_01_lookat_rr			mh				
+damper_lf	m	truck_shock_female_lf			mh				
+damper_rf	m	truck_shock_female_rf			mh				
+deform_skinbone_006_lf	p	spacer_sus_lf			mh				
+deform_skinbone_006_rf	p	spacer_sus_rf			mh				
+deform_skinbone_025	d	engineblock			mh				
+deform_skinbone_028	d	chassis			mh				
+deform_skinbone_030	d	chassis			mh				
+deform_skinbone_031	d	engineblock			mh				
+deform_skinbone_032	d	chassis							
+deform_skinbone_033	d	engineblock							
+deform_skinbone_034	d	chassis			mh				
+deform_skinbone_035	d	engineblock			mh				
+deform_skinbone_036	d	chassis			mh				
+deform_skinbone_037	d	engineblock			mh				
+drive_shaft_end_cap	v	sus_pushrod_rf			mh				
+drive_shaft_end_cap001	v	sus_pushrod_lf			mh				
+driveshaft_r	m	axle_lr_bone							
+driveshaft_r_lookat	m	suspension_r_truck	m						
+engineblock_no_movement	p	chassis							
+exhaust_01_mtrbk_engineRev	b	chassis	b		h	b			
+exhaust_01_mtrbk_skinbone	b	chassis	b		h				
+exhaust_assembly	i	chassis			mh				
+exhaust_pipe	y	exhaust_pipe_break			mh				
+exhaust_pipr_rr	a	exhaust_pipe_break			mh				
+exhaust_tip	y	exhaust_pipe_break			mh				
+exhaust_tip_rr	i	exhaust_pipe_break_1			mh				
+fairing_01_mtrbk_engineRev	b	chassis	b		mh	b			
+fairing_01_mtrbk_skinbone	b	chassis	b		mh				
+fairing_mod_attach	b	frag_fairing	b						
+forks_l_mesh	b	wheel_lf_drive	b		bmh	b			
+forks_mod_attach	b	wheel_lf_drive							
+forks_u	b	handlebars			bmh	b			
+frag_fairing	b	chassis							
+frag_fuel_fairing	b	chassis			bmh	b			
+frag_mudguard	b	forks_u							
+frame_extn	m	chassis			mh	m		m	
+front_plate	b	forks_u			bmh	b			
+fuel_cap_mesh	b	fuel_cap			mh	b			
+fuel_door	p	bodyshell			mh	p		p	
+Gas	t	gas_mover			mh		t		
+gears	b	gears_mover			mh	b			
+gears_mover	b	chassis							
+grill_trim	d	chassis			bmh	d		d	
+grille	r	chassis			bmh	r			
+hand_brake	d	handbrake_mover			mh				
+handlebars	b	wheel_turn_lf		z+180 z-180	mh	b	b		
+handlebars_mesh	b	handlebars			bmh				
+handlebars_mod_attach	b	forks_u							
+headlight_glass_l	b	headlight_l			mh	b			
+headlight_l_parent	b	front_plate							
+indicator_glass_lr	g	indicator_lr			mh				
+indicator_glass_rr	g	indicator_rr			mh				
+indicator_lm_parent	t	mirror_l							
+indicator_rm_parent	t	mirror_r							
+int_fixlight1	g	interior			mh				g
+int_fixlight1_glass	g	int_fixlight1			mh				
+intake_attach	d	engineblock							
+Interior	t	chassis			bmh		t		
+interiorlight2	r	chassis							
+interiorlight3	a	interior			mh				a
+kickstand	b	kickstand_mover			bmh	b			
+kickstand_mover	b	chassis					b		
+kickstart	b	kickstart_updw_mover			mh	b			
+kickstart_lfrt_mover	b	chassis							
+kickstart_updw_mover	b	kickstart_lfrt_mover					b		
+link_01_lookat_lf	v	spacer_sus_lf			mh				
+link_01_lookat_rf	v	spacer_sus_rf			mh				
+link_01_target_lf	v	link_mid_lookat_lf							
+link_01_target_rf	v	link_mid_lookat_rf							
+link_02_lookat_lr	s	spacer_sus_lr			mh				
+link_02_lookat_rr	s	spacer_sus_rr			mh				
+link_02_target_lr	s	link_mid_lookat_lr							
+link_02_target_rr	s	link_mid_lookat_rr							
+marker_fs	m	headlightcase_lf			mh				m
+marker_fs1	m	headlightcase_lf			mh				m
+marker_fs1_glass	m	marker_fs1			mh	m			
+marker_fs_glass	m	marker_fs			mh	m			
+marker_ls1	d	bodyshell			bmh				d
+marker_ls1_glass	d	marker_ls1			bmh				
+marker_ls2	m	bodyshell			bmh				m
+marker_ls2_glass	m	marker_ls2			bmh	m		m	
+marker_roof	m	chassis			bmh	m			m
+marker_roof1	m	chassis			bmh	m			m
+marker_roof1_glass	m	marker_roof1			bmh				
+marker_roof2	m	chassis			bmh	m			m
+marker_roof2_glass	m	marker_roof2			bmh				
+marker_roof_glass	m	marker_roof			bmh				
+marker_rs2	m	bodyshell			bmh				m
+marker_rs2_glass	m	marker_rs2			bmh	m		m	
+Mirror	y	mirror_mover			mh				
+mirror_l_glass	t	mirror_l			bmh				
+mirror_r_glass	t	mirror_r			bmh				
+mirrorglass_R	s	mirror_r			mh				
+mod_attach_exhaust	y	exhaust_pipe_break							
+mod_bed_attach	y	chassis							
+mod_col_1	t	chassis							
+mod_col_2	t	chassis							
+mod_col_3	t	chassis							
+mod_col_4	t	chassis							
+mod_col_5	t	chassis							
+mod_towingf_attach	s	bumper_f							
+mod_towingf_attach_mnt	s	bumper_f							
+mudflap_lf	m	archliner_lf							
+mudflap_lr	m	no_deformation_001							
+mudflap_rf	m	archliner_rf							
+mudflap_rr	m	no_deformation_001							
+mudguard_f_01_mtrbk_engineRev	b	frag_mudguard	b		bmh				
+mudguard_f_01_mtrbk_skinbone	b	frag_mudguard	b		bmh	b			
+neon_wheel_well_lf	y	chassis							
+neon_wheel_well_rf	y	chassis							
+park_brake	d	park_brake_mover			mh				
+park_brake_mover	d	park_brake_parent	d						
+park_brake_parent	d	interior	d						
+petroltank	b	chassis							
+platelight_ls	r	bumper_r			mh				r
+platelight_ls_glass	r	platelight_ls			mh				
+platelight_rs	r	bumper_r			mh				r
+platelight_rs_glass	r	platelight_rs			mh				
+platelightcase	m	chassis			mh				
+pushrod_lookat_lf	v	link_lwr_lookat_lf			mh				
+pushrod_lookat_lr	v	link_lwr_lookat_lr			mh				
+pushrod_lookat_rf	v	link_lwr_lookat_rf			mh				
+pushrod_lookat_rr	v	link_lwr_lookat_rr			mh				
+pushrod_target_lf	v	link_01_lookat_lf							
+pushrod_target_lr	v	link_01_lookat_lr							
+pushrod_target_rf	v	link_01_lookat_rf							
+pushrod_target_rr	v	link_01_lookat_rr							
+radio	r	chassis							
+reversinglight_glass_l	g	reversinglight_l			mh				
+reversinglight_glass_r	g	reversinglight_r			mh				
+roof_rails	g	bodyshell			bmh				
+roof_scoop	e	roof			mh	e		e	
+running_board_l	g	chassis			bmh	g		g	
+running_board_r	g	chassis			bmh	g		g	
+screenglow	t	Interior							
+seat_dside	b	chassis			bmh	b			
+seat_dside_r1	r	interior							
+seat_f	b	chassis							
+seat_pside_r1	r	interior							
+seat_r	b	chassis	b						
+shifter_arm	p	interior			mh				
+shock_female_lr	b	shock_mount_upr_lr			mh				
+shock_lr	b	swingarm_lookat							
+shock_lr_mesh	b	shock_male_lr			mh	b			
+shock_male_lr	b	shock_lr			mh				
+shock_mount_upr_lr	b	chassis							
+sillls_l	e	chassis			mh	e		e	
+sillls_r	e	chassis			mh	e		e	
+sills	i	chassis			mh				
+spoiler	e	chassis			bmh	e		e	
+spoiler_base	v	chassis			mh				
+spolier	v	chassis			bmh	v		v	
+sprocket_mesh	b	wheel_lr			mh				
+steer_f	m	steer_lf			mh				
+steer_lf	m	wheel_turn_lf							
+steer_male_lookat_lr	i	link_mid_lookat_lr			mh				
+steer_male_lookat_rr	i	link_mid_lookat_rr			mh				
+steer_male_target_lr	i	spacer_sus_lr							
+steer_male_target_rr	i	spacer_sus_rr							
+steer_rf	m	subaxle_rf							
+subaxle_lf	m	wheel_turn_lf			mh				
+subaxle_rf	m	wheel_turn_rf			mh				
+sumpguard	b	chassis			mh				
+sus_air_std_lr	s	chassis							
+sus_air_std_rr	s	chassis							
+sus_dw_air_large_lf	s	chassis							
+sus_dw_air_large_rf	s	chassis							
+sus_dw_classic_compact_lf	d	chassis							
+sus_dw_classic_compact_rf	d	chassis							
+sus_dw_classic_small_lf	p	chassis							
+sus_dw_classic_small_rf	p	chassis							
+sus_dw_heavy_lf	r	chassis							
+sus_dw_heavy_rf	r	chassis							
+sus_dw_modern_pickup_lf	y	chassis							
+sus_dw_modern_pickup_rf	y	chassis							
+sus_dw_modern_suv_lf	g	chassis							
+sus_dw_modern_suv_rf	g	chassis							
+sus_mp_car_lf	a	chassis							
+sus_mp_car_rf	a	chassis							
+sus_pickup_r	y	no_deformation_001							
+sus_pushrod_lf	v	chassis							
+sus_pushrod_lr	v	chassis							
+sus_pushrod_rf	v	chassis							
+sus_pushrod_rr	v	chassis							
+sus_van_r	r	chassis							
+suspension_f_truck	m	chassis							
+suspension_r_mesh	g	sus_classic_r			mh				
+suspension_r_truck	m	no_deformation_001							
+swingarm_lookat	b	chassis							
+swingarm_mesh	b	swingarm_lookat			bmh	b			
+swingarm_target	b	wheel_lr_drive							
+taillight_m	i	wing			bmh				i
+taillight_m_glass	i	taillight_m			bmh				
+taillightcase_l	m	no_deformation_001			bmh	m			
+taillightcase_r	m	chassis			bmh	m			
+throttle_mesh	b	throttle_mover			mh	b			
+throttle_mod_attach	b	throttle_mover							
+throttle_mover	b	handlebars					b		
+trailer_hitch_cover	g	bumper_r			mh	g		g	
+truck_shock_female_lf	m	truck_shock_mount_upr_lf							
+truck_shock_female_lr	m	truck_shock_mount_upr_lr							
+truck_shock_female_rf	m	truck_shock_mount_upr_rf							
+truck_shock_female_rr	m	truck_shock_mount_upr_rr							
+truck_shock_lf	m	axle_lf_bone							
+truck_shock_lf_mesh	m	truck_shock_male_lf			mh				
+truck_shock_lr	m	axle_lr_bone							
+truck_shock_male_lf	m	truck_shock_lf							
+truck_shock_male_lr	m	truck_shock_lr							
+truck_shock_male_rf	m	truck_shock_rf							
+truck_shock_male_rr	m	truck_shock_rr							
+truck_shock_mount_upr_lf	m	suspension_f_truck							
+truck_shock_mount_upr_lr	m	suspension_r_truck							
+truck_shock_mount_upr_rf	m	suspension_f_truck							
+truck_shock_mount_upr_rr	m	suspension_r_truck							
+truck_shock_rf	m	axle_lf_bone							
+truck_shock_rf_mesh	m	truck_shock_male_rf			mh				
+truck_shock_rr	m	axle_lr_bone							
+trunk	a	chassis			mh				
+wheel_lr_inr	m	camber_lr			b	m			
+wheel_parent_lr	b	swingarm_lookat							
+wheel_rr_inr	m	camber_rr			b	m			
+wheel_turn_lr	v	link_mid_lookat_lr							
+wheel_turn_rr	v	link_mid_lookat_rr							
+windscreen_r2	e	chassis			mh	e			
+windscreen_rm	i	chassis			bmh	i			
+wiper_arm_lr	g	wiper_arm_lr_mover			mh				
+wiper_arm_lr_mover	g	wiper_arm_lr_parent	g						
+wiper_arm_lr_parent	g	boot							
+wiper_blade_lr	g	wiper_blade_lr_mover			mh				
+wiper_blade_lr_mover	g	wiper_blade_lr_parent							
+wiper_blade_lr_parent	g	wiper_arm_lr_mover							
