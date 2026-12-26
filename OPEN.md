@@ -8,7 +8,7 @@ One row per finding with open questions; the questions themselves are in the fin
 
 | Finding | Not known | Effect on production |
 |---|---|---|
-| BUY-001 | whether an own item can be bought and kept once it has a row in both lists; what a save does with it when the mod is gone | **Limit:** an item of its own works only while a mod answers the lookup. A price works (E071); buying is refused until the item also has a row in the list of what items consist of |
+| BUY-001 | whether an own item can be bought and kept once it also has a row in the table of unlocks; what a save does with it when the mod is gone | **Limit:** an item of its own works only while a mod answers the lookup. A price works and the item list is passed (E071); buying is refused until the item also has a row in the table of unlocks, a third list that needs the user's yes |
 | BUY-002, LOA-008 | whether loading a garage hangs when an owned add-on is gone (the program itself copes, E050) | **Risk:** tell players not to store an add-on as an owned car; a story save made while sitting in one is safe (LOA-008) |
 | TRA-004 | how an add-on in a street group drives over a longer way; what a save or a running game does when the entry changes | **Limit:** works in a test with one entry of `data.rpf` changed in memory, which needs the user's word; it then is as common as each other model of its group. The route by script works in parts (TRA-002, TRA-003) |
 | TRA-002, TRA-003 | more than three scripted cars at once; a longer drive watched live | Low gain: three work, and a person has judged the pictures of driver and passenger as good |
@@ -27,7 +27,7 @@ One row per finding with open questions; the questions themselves are in the fin
 | DAM-004, DAM-007, DAM-009, DAM-010 | when doors and lids come off by a crash alone; whether a bumper or wing can be kept on for certain; what the record "damage of a car" does | **Risk:** keep the donor's bodies and mounts and hang panels on the donor's joints; check a crash in game |
 | DOO-003 | where the 60 % come from to which a prompt opens the engine cover. The angle follows the limit, so nothing depends on it | *None* |
 | HAN-004, HAN-002, MET-007 | meaning of most handling numbers | *Keep the donor's* and change only the tested ones: mass, torque, shift point, wheel mass, lock, grip, drag, centre of mass, engine inertia, roll centre |
-| DOO-007 | when a trunk offers a loadout or a place for a bag; whether it takes as many bags as reported | **Limit:** the size can be chosen by one field; the choices themselves were not seen in a test, on a stock car neither |
+| DOO-007 | which script gives a car the mark for the loadout; whether a trunk takes as many bags as reported | **Limit:** bag, storage and loadout work on the Furai as on a stock car (E074); the script side isn't ours |
 | WHE-001 | whether the tyre's width follows the collision disc as its radius does | *None:* tyre radius from the four tyre discs, rim size apart from it by the slot `wheel_rim_size` (E059) |
 | SKE-005 | meaning of flag 0x40000 | *Keep the donor's* joints and flags; don't invent joints |
 

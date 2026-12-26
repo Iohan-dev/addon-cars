@@ -1,5 +1,5 @@
 +++
-claim = "The shop item of a car is the field itemId of its family record. 364 of 367 families have one, nearly all their own. An add-on made from a donor keeps the donor's key. A key of its own is accepted only while a mod answers the game's item lookup for it. A row added to the running game's price list gives it any price; a purchase is still refused, because the game also wants a row in the list of what an item consists of."
+claim = "The shop item of a car is the field itemId of its family record. 364 of 367 families have one, nearly all their own. An add-on made from a donor keeps the donor's key. A key of its own is accepted only while a mod answers the game's item lookup for it. A row added to the running game's price list gives it any price; a purchase also needs a row in the list of what an item consists of, and with that it is still refused, because the item is missing in the table of what is unlocked for purchase."
 system = "buying"
 level = "verified"
 build = "1.0.2.1"
@@ -7,7 +7,7 @@ vehicles = ["all 367 stock families"]
 scope = "any vehicle"
 depends_on = ["LOA-008", "WOR-002"]
 affects = []
-unknown = ["Whether an own item can be bought and kept once it has a row in both lists", "What happens to an owned add-on when the mod is removed; a public project saw saved items the game doesn't know being dropped (clothes)"]
+unknown = ["Whether an own item can be bought and kept once it also has a row in the table of unlocks", "What happens to an owned add-on when the mod is removed; a public project saw saved items the game doesn't know being dropped (clothes)"]
 
 [[evidence]]
 kind = "game"
@@ -30,6 +30,11 @@ says = "looks a 32-bit key up in the item manager's sorted table and answers wit
 kind = "code"
 rva = ["0x20a0680", "0x3e8d040", "0x3e9b950"]
 says = "the script call for the number of costs of an item searches the sorted list at +0x30 (number at +0x38) of the loaded price file; the same search over the list at +0x60 gives the number of its selling prices. In the file these are the maps 11f28028 and 6778ed8b"
+
+[[evidence]]
+kind = "code"
+rva = ["0x2ed2440", "0x2ec3ca0", "0x6132a0"]
+says = "the purchase asks for mark 8 of the item in the table of unlocks (pointer at +0xa922f90); a key without a row there is refused with code b1362542, the one seen in E071 (bq1)"
 
 [[evidence]]
 kind = "record"

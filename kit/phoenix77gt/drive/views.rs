@@ -21,7 +21,10 @@ const BONE_POS: u64 = 0xcb97_e35a_7d30_5af1;
 const BONE_ROT: u64 = 0x8d09_b8c0_c54c_5889;
 const DOOR_OPEN: u64 = 0x5b98_dbed_aaf3_1c6d;
 const DOORS_SHUT: u64 = 0xa4ee_0da5_5b00_329b;
+/// Second number: 1 the left side, 0 the right side; one puts the other out.
 const INDICATORS: u64 = 0x1561_a233_a564_614a;
+/// Hazard lights, both sides (wrapper +0x4a93780, sets name 45497c0d); switching one side on puts them out.
+const HAZARD: u64 = 0x8863_8e3b_8c68_73ba;
 const FULLBEAM: u64 = 0x9408_ec23_8c9c_66b2;
 const INTERIOR: u64 = 0x0a0e_b658_a091_99b2;
 const TEMP_ACTION: u64 = 0x4cc6_1ed6_3bd6_2311;
@@ -130,6 +133,10 @@ pub const fn joaat(name: &str) -> u32 {
 
 // Diagnosis views (natives.h:4795, 1538, 3205, 7304, 7072, 7064, 538-542, 544).
 const WARP_OUT: u64 = 0x44C8_8ED0_1F49_E127;
+/// GET_ and SET_TRANSPORT_CONFIG_FLAG, and the flag the loadout prompt needs.
+const MARK: u64 = 0x33e3_3243_0c7d_36d3;
+const SET_MARK: u64 = 0xd9cc_aff5_4577_e7de;
+const LOADOUT: u64 = 49;
 /// SET_VEHICLE_HAS_BEEN_OWNED_BY_PLAYER
 const OWNED: u64 = 0x12C6_863A_44A5_C057;
 const PLACE: u64 = 0x41ED_1695_DFC4_1002;
@@ -240,6 +247,8 @@ enum Effect {
     Interior,
     Brake,
     Blink,
+    /// Both sides at once, the hazard lights.
+    Hazard,
     Beam,
     Doors,
     /// Pushed forward at this many m/s.
@@ -282,7 +291,7 @@ enum Effect {
     Ride,
 }
 /// Name, what to switch on, horizontal field of view in degrees.
-const VIEWS: [(&str, Effect, f32); 101] = [
+const VIEWS: [(&str, Effect, f32); 113] = [
     ("front", Effect::None, 45.),
     ("rear", Effect::None, 45.),
     ("left", Effect::None, 45.),
@@ -408,6 +417,19 @@ const VIEWS: [(&str, Effect, f32); 101] = [
     ("beamnear", Effect::Beam, 24.),
     ("stripnear", Effect::None, 30.),
     ("tailnear", Effect::None, 32.),
+    // Hazard lights, whole and from 2 m on both sides, and the brake lines from 2 m (E073).
+    ("blinkhazard", Effect::Hazard, 45.),
+    ("blinkhazardrear", Effect::Hazard, 40.),
+    ("blinknear", Effect::Hazard, 24.),
+    ("blinknearright", Effect::Hazard, 24.),
+    ("blinktail", Effect::Hazard, 32.),
+    ("blinktailright", Effect::Hazard, 32.),
+    ("blinkside", Effect::Hazard, 40.),
+    ("blinksideright", Effect::Hazard, 40.),
+    ("blinkfender", Effect::Hazard, 40.),
+    ("blinkflank", Effect::Hazard, 40.),
+    ("brakenear", Effect::Brake, 32.),
+    ("brakenearright", Effect::Brake, 32.),
     // On foot at eight places in turn, 9 s each, pressing the title's own enter key: which door does the player take?
     ("enter", Effect::Hood, 60.),
 ];
@@ -460,7 +482,14 @@ fn framing(name: &str, head: Point, pelvis: Point) -> (Point, Point) {
         "far45" => ([0., -45., 2.5], [0., 0., 0.1]),
         "far80" => ([0., -80., 4.], [0., 0., 0.1]),
         "top" => ([-0.3, 0., 6.5], [0., 0., 0.]),
-        "brake" | "blinkrear" | "stop" => ([-5., 0., 0.7], [0., 0., 0.1]),
+        "blinkhazard" => ([5.2, 0., 0.5], [0.8, 0., 0.]),
+        "blinknearright" => ([3.7, -0.95, 0.4], [1.7, -0.75, 0.05]),
+        "blinktailright" | "brakenearright" => ([-4.1, -0.5, 0.5], [-2.0, -0.45, 0.1]),
+        "blinkside" => ([-0.4, 3.0, 0.35], [-0.4, 0.8, 0.05]),
+        "blinksideright" => ([-0.4, -3.0, 0.35], [-0.4, -0.8, 0.05]),
+        "blinkfender" => ([1.2, 2.6, 0.35], [1.2, 0.8, 0.]),
+        "blinkflank" => ([-1.2, 2.7, 0.4], [-1.15, 0.8, 0.15]),
+        "brake" | "blinkrear" | "blinkhazardrear" | "stop" => ([-5., 0., 0.7], [0., 0., 0.1]),
         "after" => ([1.6, -2.6, 1.3], [0.4, 0., 0.2]),
         "bumpnose" => ([4.4, -2.4, 1.3], [1.3, 0., 0.05]),
         "doors" => ([4.2, 3.6, 1.9], [0., 0., 0.1]),
@@ -475,9 +504,9 @@ fn framing(name: &str, head: Point, pelvis: Point) -> (Point, Point) {
         "trypartend" => ([-3.0, 1.45, 0.75], [-2.134, 1.95, 0.72]),
         "trypartalone" => ([-2.6, 1.35, 0.75], [-2.13, 2.23, 0.6]),
         "wing" => ([-5.2, 3.2, 1.9], [-1.0, 0., 1.0]),
-        "lampnear" | "beamnear" => ([3.7, 0.95, 0.4], [1.7, 0.75, 0.05]),
+        "lampnear" | "beamnear" | "blinknear" => ([3.7, 0.95, 0.4], [1.7, 0.75, 0.05]),
         "stripnear" => ([4.1, 0.4, 0.3], [2.1, 0.4, -0.12]),
-        "tailnear" => ([-4.1, 0.5, 0.5], [-2.0, 0.45, 0.1]),
+        "tailnear" | "blinktail" | "brakenear" => ([-4.1, 0.5, 0.5], [-2.0, 0.45, 0.1]),
         "lidside" => ([1.3, 2.2, 1.0], [1.7, 0., 0.35]),
         "trunk" => ([3.6, 1.1, 1.5], [1.6, 0., 0.05]),
         "out" | "in" | "in2" | "in3" => ([2.6, 2.7, 1.3], [0.4, 0.5, 0.2]),
@@ -811,7 +840,10 @@ impl Rig {
         // pair, car pair, action 1 = brake, ms (natives.h:6504).
         unsafe {
             n.call_void(INTERIOR, &[a, b, on(Effect::Interior)]);
-            n.call_void(INDICATORS, &[a, b, on(Effect::Blink), on(Effect::Blink)]);
+            n.call_void(HAZARD, &[a, b, on(Effect::Hazard)]);
+            if effect != Effect::Hazard {
+                n.call_void(INDICATORS, &[a, b, 1, on(Effect::Blink)]); // off while the hazard lights are on would take the left side out of them
+            }
             n.call_void(FULLBEAM, &[a, b, on(Effect::Beam)]);
             let effect = if effect == Effect::Chase { Effect::Gas(300., 0.) } else { effect };
             match effect {
@@ -955,6 +987,12 @@ impl Rig {
                     unsafe { n.call_void(OWNED, &[car[0], car[1], 1]) };
                     self.spins.push(format!("owned {t}"));
                 }
+                // PHOENIX_LOADOUT=1: the car gets the mark that the title's condition for the loadout prompt asks for (E074).
+                let marked = unsafe { n.call::<1>(MARK, &[car[0], car[1], LOADOUT]) }.map_or(-1, |v| (v[0] & 0xff) as i32);
+                if std::env::var_os("PHOENIX_LOADOUT").is_some_and(|v| v == "1") {
+                    unsafe { n.call_void(SET_MARK, &[car[0], car[1], LOADOUT, 1]) };
+                }
+                self.spins.push(format!("loadout {t} before={marked} now={}", unsafe { n.call::<1>(MARK, &[car[0], car[1], LOADOUT]) }.map_or(-1, |v| (v[0] & 0xff) as i32)));
                 let (spot, turn) = spots[part];
                 let [xy, z] = super::pack(world(origin, heading, spot));
                 unsafe { n.call_void(PLACE, &[ped[0], ped[1], xy, z, bits(heading + turn), 0, 0, 0]) };
@@ -963,8 +1001,13 @@ impl Rig {
             let at = t % stay;
             if at > 4000 {
                 let list: Vec<_> = actions.split(',').filter(|a| !a.is_empty()).collect();
-                let (i, held) = (((at - 4000) / 2500) as usize, (at - 4000) % 2500 < 800);
-                if let (Some(action), true) = (list.get(i), held) {
+                let (i, since) = (((at - 4000) / 2500) as usize, (at - 4000) % 2500);
+                // A dot in front: only tapped, since one key can do two things (hold X clears the trunk, tap X stows).
+                let action = list.get(i).map(|a| (a.trim_start_matches('.'), if a.starts_with('.') { 200 } else { 800 }));
+                if let Some((action, true)) = action.map(|(a, held)| (a, since < held)) {
+                    if since < 30 {
+                        self.spins.push(format!("press {t} {action}"));
+                    }
                     let hash = action.strip_prefix("0x").and_then(|h| u64::from_str_radix(h, 16).ok())
                         .unwrap_or_else(|| u64::from(joaat(&action.to_lowercase())));
                     unsafe { n.call_void(PRESS, &[0, hash, bits(1.)]) };

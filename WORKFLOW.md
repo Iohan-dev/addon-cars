@@ -180,7 +180,7 @@ Always beside the donor (`CMP=DONOR`), so that a fault of the test or of the gam
 ```sh
 tools/lab/queue.sh add my-day startup-mycar 3 front,left,rear,doors,wheelfl,dash,eye,seat CMP=DONOR
 tools/lab/queue.sh add my-in startup-mycar 4 out,in,in2,in3 CMP=DONOR
-tools/lab/queue.sh add my-night startup-mycar 4 front,stop,brake,blink,beam,rear CMP=DONOR PHOENIX_CLOCK=22:00
+tools/lab/queue.sh add my-night startup-mycar 4 front,stop,brake,blink,blinkhazard,blinkhazardrear,beam,rear CMP=DONOR PHOENIX_CLOCK=22:00
 tools/lab/queue.sh add my-lamps startup-mycar 3 lampnear,stripnear,tailnear,beamnear CMP=DONOR PHOENIX_CLOCK=22:00
 tools/lab/queue.sh add my-drive startup-mycar 8 sprint,circle,circleright,crawl CMP=DONOR
 tools/lab/queue.sh add my-crash startup-mycar 8 tryfacts,crash,after CMP=DONOR
@@ -190,7 +190,9 @@ tools/lab/queue.sh work
 build/forge-venv/bin/python tools/lab/sheet.py day.png front,left,rear,doors,eye my-day
 ```
 
-The test place lies on a runway: about 46 s after the spawn an airliner lands and rolls over it. A car flung away in a view that long is no fault of the car; look at the pictures (`PHOENIX_KEEP=1`).
+The test place lies on a runway: about 46 s after the spawn an airliner lands and rolls over it. A car flung away in a view that long is no fault of the car; look at the pictures (`PHOENIX_KEEP=1`). Aircraft also hit cars much earlier (`tb0`, `tb4`, `fi1`).
+
+The game writes its prompts at the bottom right of the picture. Look there at full size before noting that a prompt is missing (E074).
 
 The first view of a run is taken before the player sits: begin with an outside view, or with `dash` when all others are inside.
 
@@ -201,7 +203,7 @@ The first view of a run is taken before the player sits: begin with an outside v
 | day | paint, trim and glass right from all sides; no holes; lids and doors open flat, about their hinges; rims face out | table below |
 | eye, seat | road visible over the wheel rim; both hands on the rim; hips in the seat, head below the roof | move `steeringwheel`, `seat_l` |
 | in | the player opens the door, gets in and out; legs through the sill are a **limit** if the sill is higher than the donor's | lower the sill, or another donor |
-| night | each lamp lights its own lens; brake lamps only while braking; the left indicators flash (the call in `blink` and `blinkrear` lights only that side, on stock cars too) | step 5 lens names |
+| night | each lamp lights its own lens without a break; brake lamps only while braking; the left indicators flash in `blink` and `blinkrear`, both sides in `blinkhazard` and `blinkhazardrear` | step 5 lens names |
 | drive | four wheels turn; numbers from `measure.py` near the brief | step 8 |
 | crash | dents where it was hit, some windows broken, nothing jumps to another place | table below |
 | far | same outline at every distance, no missing part, no comb | build again; vertices |

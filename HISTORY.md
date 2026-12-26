@@ -1,4 +1,4 @@
-# History, 21 to 25 December 2026
+# History, 21 to 26 December 2026
 
 What was tried, in order, including what failed. Numbers like E058 are files in `experiments/`, codes like LAM-006 files in `findings/`.
 
@@ -43,7 +43,10 @@ What was tried, in order, including what failed. Numbers like E058 are files in 
 - **Footwell (E069):** pulling single corners of large panels tore the dashboard twice. Dividing the panels first and moving them softly worked: the passenger's legs fit for the first time.
 - **Trunk and shop (E070, E071):** the trunk size is one value. A price row added in memory gives the car a price; buying is still refused, because a second list lacks the car.
 - **Import (E072):** [IMPORT.md](IMPORT.md) and `tools/importcar.py` take a foreign model into the game with all decisions in one text file. An agent that knew only this folder mapped a car it had never seen, and that car spawns, drives, opens its doors and lights its lamps.
+- **Lines without breaks (E073):** the last gap, and breaks in turn signals and brake lines, came from dark holders in front of the lines. A script that looks along the line of sight ([crossings.py](kit/vfs-port/tools/lab/crossings.py)) shows them without the game. Lamps and footwell are now in the car.
+- **Stash bags (E074):** with a bag on the shoulder the trunk offers to stow it, on the port as on a stock car. Earlier tests carried no bag, and the prompt at the bottom right of the picture had been overlooked.
+- **Buying, once more (E071):** with rows in both lists the price is right. The purchase is refused by a third list, the one of what is unlocked.
 
 ## Next
 
-The last gap in the light line, buying the car, and imports onto other donors than the Vitello.
+Buying the car (the third list), and imports onto other donors than the Vitello.

@@ -2,6 +2,7 @@
 //! PHOENIX_BUY=look|row|buy|owned, for the first pair of PHOENIX_ITEM_AS (item.rs answers the item lookup for it).
 //!   look   reads the list of costs and the player's inventory. Changes nothing.
 //!   row    puts a longer copy of the list in place, with the donor's costs under our key; the game's own list goes back at the end.
+//!          The same for the list of what an item consists of: without a row there the game refuses to sell it (code 1ae73071).
 //!   buy    row, then the purchase and a save.   owned   only looks for the car, after such a save was loaded.
 //! PHOENIX_PRICE=N names the full price of our row; otherwise it is the donor's.
 //! Layouts of the list and the requests: read in PandaMart 7 (Leering, MIT) and checked in the program; the code is our own.
@@ -12,6 +13,13 @@ const LIST: usize = 0xabb_9aa8;
 const ROWS: usize = 0x30;
 const COUNT: usize = 0x38;
 const STOCK_ROWS: usize = 25_064;
+/// The list of items in the same file: what each consists of. Its number of rows and the fingerprint of its keys, from the file (catalog.py).
+const ITEMS: usize = 0x18;
+const ITEM_COUNT: usize = 0x20;
+const STOCK_ITEMS: (usize, u64) = (26_696, 0xc4a4_2655_997a_4364);
+/// In a row of it: the key once more, and the record that names the item's places (0x30 bytes, the key first).
+const SECOND_KEY: usize = 8;
+const RECORD: usize = 0x20;
 const CASH: u32 = 0x7c40_7083;
 const FULL: u32 = 0xc96f_ec6b;
 /// The third way to have a car, the one PandaMart asks for when the game takes the money.
@@ -38,6 +46,7 @@ const GARAGES: [(u32, usize); 3] = [(0xb614_395b, 1), (0x87d5_5cde, 2), (0xfb90_
 const PROPERTY: u32 = 0xe99f_1e83;
 
 type Row = [u8; 0x28];
+type ItemRow = [u8; 0x40];
 type Guid = [u32; 4];
 
 const fn joaat(name: &str) -> u32 {
@@ -64,7 +73,7 @@ fn word(b: &[u8], at: usize) -> u64 {
 }
 
 /// The list with one more row, `own` with the costs of `donor`; None when the list is not what the file says.
-fn longer(old: &[Row], own: u32, donor: u32) -> Option<Vec<Row>> {
+fn longer<const N: usize>(old: &[[u8; N]], own: u32, donor: u32) -> Option<Vec<[u8; N]>> {
     if old.len() + 1 > usize::from(u16::MAX) || !old.windows(2).all(|w| key(&w[0]) < key(&w[1])) {
         return None;
     }
@@ -236,10 +245,26 @@ impl Asker<'_> {
     }
 }
 
+/// A list of the game's that a longer copy stands in for: where its two fields are, and what they said.
 struct Lent {
-    root: usize,
+    rows_at: usize,
+    count_at: usize,
     rows: usize,
     count: [u16; 2],
+}
+impl Lent {
+    /// Puts `new` in the place of a list. On the script thread, which searches it.
+    fn lend<const N: usize>(root: usize, at: (usize, usize), rows: usize, count: [u16; 2], new: Vec<[u8; N]>) -> Self {
+        let new: &'static [[u8; N]] = Box::leak(new.into_boxed_slice());
+        let n = new.len() as u16;
+        let lent = Self { rows_at: root + at.0, count_at: root + at.1, rows, count };
+        // SAFETY: the list's own two fields; the longer list first, so that the old number still finds what it found. It stays for good.
+        unsafe {
+            (lent.rows_at as *mut usize).write_volatile(new.as_ptr() as usize);
+            (lent.count_at as *mut [u16; 2]).write_volatile([n, n]);
+        }
+        lent
+    }
 }
 
 pub struct Buyer {
@@ -248,7 +273,7 @@ pub struct Buyer {
     donor: u32,
     step: u32,
     next: Option<Instant>,
-    lent: Option<Lent>,
+    lent: Vec<Lent>,
     others: Vec<(u32, String)>,
     cash: i64,
     cars: Vec<Guid>,
@@ -262,25 +287,46 @@ pub struct Buyer {
     /// The request that is followed from frame to frame: inventory, and what was last seen of it.
     watch: Option<(u32, Option<(i32, u32)>)>,
     refused: Option<u32>,
+    waited: u32,
 }
 
 impl Buyer {
     pub fn new() -> Option<Self> {
         let mode = std::env::var("PHOENIX_BUY").ok()?;
         let (own, donor) = *super::item::wanted(&std::env::var("PHOENIX_ITEM_AS").ok()?).first()?;
-        Some(Self { mode, own, donor, step: 0, next: None, lent: None, others: Vec::new(), cash: 0, cars: Vec::new(), bought: [0; 4], bay: None, goal: ([0; 4], 0), until: 0, asked: (0, 0), watch: None, refused: None })
+        Some(Self { mode, own, donor, step: 0, next: None, lent: Vec::new(), others: Vec::new(), cash: 0, cars: Vec::new(), bought: [0; 4], bay: None, goal: ([0; 4], 0), until: 0, asked: (0, 0), watch: None, refused: None, waited: 0 })
     }
 
-    /// Where the list is, and a copy of it.
-    fn list(host: &Host) -> Option<(usize, usize, [u16; 2], Vec<Row>)> {
+    /// Where a list is, and a copy of it.
+    fn rows<const N: usize>(host: &Host, at: (usize, usize)) -> Option<(usize, usize, [u16; 2], Vec<[u8; N]>)> {
         let m = host.memory();
         // SAFETY: plain numbers, read through the host, which checks that the memory is there.
         let (root, rows, count) = unsafe {
             let root = m.read_val::<usize>(host.title_base() + LIST).filter(|r| *r != 0)?;
-            (root, m.read_val::<usize>(root + ROWS)?, m.read_val::<[u16; 2]>(root + COUNT)?)
+            (root, m.read_val::<usize>(root + at.0)?, m.read_val::<[u16; 2]>(root + at.1)?)
         };
-        let mut raw = vec![0; usize::from(count[0]) * 0x28];
-        m.read(rows, &mut raw).then(|| (root, rows, count, raw.chunks_exact(0x28).map(|r| r.try_into().unwrap_or([0; 0x28])).collect()))
+        let mut raw = vec![0; usize::from(count[0]) * N];
+        m.read(rows, &mut raw).then(|| (root, rows, count, raw.chunks_exact(N).map(|r| r.try_into().unwrap_or([0; N])).collect()))
+    }
+    fn list(host: &Host) -> Option<(usize, usize, [u16; 2], Vec<Row>)> {
+        Self::rows(host, (ROWS, COUNT))
+    }
+    /// The item list with a row for our key: the donor's places under our name. None when it isn't the file's list.
+    fn item_row(host: &Host, own: u32, donor: u32) -> Option<(usize, usize, [u16; 2], Vec<ItemRow>)> {
+        let (root, at, count, old) = Self::rows::<0x40>(host, (ITEMS, ITEM_COUNT))?;
+        if (old.len(), print(old.iter().map(|r| key(r)))) != STOCK_ITEMS {
+            return None;
+        }
+        let mut new = longer(&old, own, donor)?;
+        let row = new.iter_mut().find(|r| key(&r[..]) == own)?;
+        let mut record = [0; 0x30];
+        if key(&row[SECOND_KEY..]) != donor || row[RECORD + 8] != 1 || !host.memory().read(word(row, RECORD) as usize, &mut record) || key(&record) != donor {
+            return None;
+        }
+        record[..4].copy_from_slice(&own.to_le_bytes());
+        row[SECOND_KEY..SECOND_KEY + 4].copy_from_slice(&own.to_le_bytes());
+        row[RECORD..RECORD + 8].copy_from_slice(&kept(&record).to_le_bytes());
+        Some((root, at, count, new))
     }
     /// The costs in a row, as text: name of the cost, then what is paid.
     fn costs(host: &Host, row: &Row) -> String {
@@ -306,6 +352,11 @@ impl Buyer {
         new[0x18..0x20].copy_from_slice(&kept(&costs).to_le_bytes());
         Some(new)
     }
+    /// The full price in cash in the item's row.
+    fn full(host: &Host, rows: &[Row], item: u32) -> Option<u32> {
+        let text = Self::costs(host, &rows[rows.binary_search_by_key(&item, |r| key(r)).ok()?]);
+        text.split(' ').find_map(|c| c.strip_prefix(&format!("{FULL:08x}:{CASH:08x}=")))?.parse().ok()
+    }
     /// What the game finds for an item now: the row its own search comes to, and its answer to the number of costs.
     fn price(host: &Host, ask: &Asker, rows: &[Row], item: u32) -> String {
         let costs = rows.binary_search_by_key(&item, |r| key(r)).map_or("none".into(), |i| Self::costs(host, &rows[i]));
@@ -325,14 +376,15 @@ impl Buyer {
         }
     }
 
-    pub fn back(&mut self) -> Option<String> {
-        let l = self.lent.take()?;
-        // SAFETY: the two fields written by `lend`, on the script thread; the number first, so that it never goes past the shorter list.
-        unsafe {
-            ((l.root + COUNT) as *mut [u16; 2]).write_volatile(l.count);
-            ((l.root + ROWS) as *mut usize).write_volatile(l.rows);
-        }
-        Some(format!("buy list back: {} rows at {:#x}", l.count[0], l.rows))
+    pub fn back(&mut self) -> Vec<String> {
+        self.lent.drain(..).map(|l| {
+            // SAFETY: the two fields written by `lend`, on the script thread; the number first, so that it never goes past the shorter list.
+            unsafe {
+                (l.count_at as *mut [u16; 2]).write_volatile(l.count);
+                (l.rows_at as *mut usize).write_volatile(l.rows);
+            }
+            format!("buy list back: {} rows at {:#x}", l.count[0], l.rows)
+        }).collect()
     }
 
     /// One step a second, on the script thread with the world loaded. Lines for the log.
@@ -396,16 +448,11 @@ impl Buyer {
                     let ours = new.iter_mut().find(|r| key(&r[..]) == own).ok_or("no row")?;
                     *ours = Self::priced(host, ours, price).ok_or("the donor has no full price in cash")?;
                 }
-                let new: &'static [Row] = Box::leak(new.into_boxed_slice());
-                let n = new.len() as u16;
-                // SAFETY: the list's own two fields, on the script thread that searches it; the longer list first, so that the old number
-                // still finds what it found. It stays for good.
-                unsafe {
-                    ((root + ROWS) as *mut usize).write_volatile(new.as_ptr() as usize);
-                    ((root + COUNT) as *mut [u16; 2]).write_volatile([n, n]);
-                }
-                self.lent = Some(Lent { root, rows: at, count });
+                let (n, m) = (new.len(), Self::item_row(host, own, donor).ok_or("the item list isn't the file's")?);
+                self.lent.push(Lent::lend(root, (ROWS, COUNT), at, count, new));
                 say.push(format!("buy row added: {} -> {n} rows", count[0]));
+                say.push(format!("buy item row added: {} -> {} rows", m.2[0], m.3.len()));
+                self.lent.push(Lent::lend(m.0, (ITEMS, ITEM_COUNT), m.1, m.2, m.3));
             }
             4 => {
                 let (_, _, _, rows) = Self::list(host).ok_or("no list")?;
@@ -418,6 +465,8 @@ impl Buyer {
                 if self.mode == "row" {
                     say.extend(self.back());
                     let (_, _, count, rows) = Self::list(host).ok_or("no list")?;
+                    let items = Self::rows::<0x40>(host, (ITEMS, ITEM_COUNT)).ok_or("no item list")?.3;
+                    say.push(format!("buy end item list as in the file={}", (items.len(), print(items.iter().map(|r| key(r)))) == STOCK_ITEMS));
                     say.push(format!("buy end item {own:08x} {} rows={} print={:016x}", Self::price(host, ask, &rows, own), count[0], print(rows.iter().map(|r| key(r)))));
                     self.step = u32::MAX;
                 }
@@ -425,6 +474,16 @@ impl Buyer {
             5 => {
                 let i = ask.inventory().ok_or("no inventory")?;
                 let payer = i.cash.iter().max_by_key(|c| c.count).ok_or("no cash")?;
+                // The test player is given the money meanwhile (PHOENIX_BAG=7c407083:750000): wait for it up to a minute.
+                let price = Self::list(host).and_then(|(_, _, _, rows)| Self::full(host, &rows, own)).ok_or("our row has no price")?;
+                if payer.count < i64::from(price) {
+                    self.waited += 1;
+                    if self.waited > 60 {
+                        return Err(format!("{} in cash, the car costs {price}", payer.count));
+                    }
+                    self.step = 4;
+                    return Ok(());
+                }
                 let storage = i.storage.ok_or("no storage")?;
                 let mut room = places(2).filter(|s| i.cars.iter().all(|c| c.parent != storage || c.slot != *s));
                 let slot = room.next().ok_or("the storage is full")?;
@@ -514,6 +573,21 @@ mod tests {
         assert!(longer(&old, 5, 1).is_none(), "a key the game knows stays");
         assert!(longer(&old, 6, 2).is_none(), "no donor");
         assert!(longer(&[row(5, 0), row(1, 0)], 6, 1).is_none(), "not in order");
+    }
+    #[test]
+    fn a_lent_list_goes_back() {
+        let (old, new) = ([1u8; 0x40], vec![[2u8; 0x40]; 3]);
+        let mut root = [0u64; 8];
+        (root[3], root[4]) = (old.as_ptr() as u64, 0x7_0001_0001);
+        let base = root.as_mut_ptr() as usize;
+        let l = Lent::lend(base, (ITEMS, ITEM_COUNT), old.as_ptr() as usize, [1, 1], new);
+        // SAFETY: our own array, written by `lend` through its address.
+        let now = || unsafe { [3, 4].map(|i| (base as *const u64).add(i).read_volatile()) };
+        assert_eq!((now()[1], now()[0] == old.as_ptr() as u64), (0x7_0003_0003, false));
+        let mut b = Buyer { mode: String::new(), own: 0, donor: 0, step: 0, next: None, lent: vec![l], others: vec![], cash: 0, cars: vec![], bought: [0; 4], bay: None, goal: ([0; 4], 0), until: 0, asked: (0, 0), watch: None, refused: None, waited: 0 };
+        assert_eq!(b.back().len(), 1);
+        assert_eq!(now(), [old.as_ptr() as u64, 0x7_0001_0001], "what follows the number stays");
+        assert!(b.back().is_empty());
     }
     #[test]
     fn a_purchase_names_the_item_its_place_and_who_pays() {

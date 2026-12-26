@@ -18,6 +18,7 @@ import numpy as np
 from PIL import Image
 
 sys.path[:0] = ["studio", "compiler", "research", ".", str(Path(__file__).parent)]
+import light_lines
 import nose_lid
 import struts
 import project
@@ -80,7 +81,6 @@ SEAT_SHIFT = (0.0, -0.05, -0.05)
 # The first person camera hangs on the steering wheel (50 cm behind, 24 cm above), and the Furai's wheel is
 # high under a low roof: the windscreen's upper frame hid the horizon. Swept with the camera following
 # (diagnose/first_person.py): 0.08 down opens -5..+2 degrees, 0.12 -5..+6, 0.16 -2..+9. In metres.
-LINE_OUT = .014                     # see day_lines, metres
 STEER_SHIFT = (0.0, -0.12, 0.0)
 # Vitello component groups that would put its own parts on the Furai: body kit, lids, exhaust and
 # random props. Its rims (5fbd8e4d), tyres and brakes stay: the game turns those itself, while
@@ -439,29 +439,6 @@ def wing_struts(doc, rest):
     return struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob)
 
 
-def day_lines(doc, rest):
-    """Three lines run round the nose. The lowest is a day light, the middle one the indicator. Where they cross, the lowest dips 3 to 6 mm behind
-    the indicator's dark backing: a gap of 3 cm in the light (E068, traced from the camera). There it comes out by LINE_OUT, so that it passes in front."""
-    blob = bytearray(rest[8:]); body = node(doc, "bodyshell"); m = world(doc)[doc["nodes"].index(body)]
-    prim = next(q for q in doc["meshes"][body["mesh"]]["primitives"] if doc["materials"][q["material"]]["name"].split(" ")[1:2] == ["dy_h_lg_on"])
-    raw = array(doc, blob, prim["attributes"]["POSITION"]).reshape(-1, 3); points = raw@m[:3, :3].T+m[:3, 3]
-    faces = array(doc, blob, prim["indices"]).reshape(-1, 3)
-    lines = [ids for ids in map(np.asarray, map(sorted, islands(faces.reshape(-1)).values())) if points[ids][:, 2].max() < 0 and np.isin(faces[:, 0], ids).sum() > 9]
-    low, middle, _ = sorted(lines, key=lambda ids: points[ids][:, 1].max()); new = points.copy(); moved = 0
-    for sign in (-1, 1):
-        a, b = (np.unique(ids[points[ids][:, 0]*sign > .3]) for ids in (middle, low))
-        gap = np.linalg.norm(points[a][:, None, :2]-points[b][None, :, :2], axis=2); at = points[a[gap.min(1).argmin()]]
-        if gap.min() < .01:
-            far = np.linalg.norm(points[b]-at, axis=1); out = np.array([.2*sign, .3, -.93])      # outwards, up, ahead: the way the nose looks there
-            new[b] += LINE_OUT*np.clip((.13-far)/.07, 0, 1)[:, None]*out; moved += (far < .13).sum()   # all of it for 6 cm to each side, then less
-    print("day lines:", moved, "corners of the lowest line in front of the indicator")
-    data = ((new-m[:3, 3])@np.linalg.inv(m[:3, :3]).T).astype("<f4"); blob += bytes(-len(blob) % 4)
-    doc["bufferViews"].append(dict(buffer=0, byteOffset=len(blob), byteLength=data.nbytes, target=34962)); blob += data.tobytes()
-    doc["accessors"].append(dict(bufferView=len(doc["bufferViews"])-1, componentType=5126, count=len(data), type="VEC3", min=data.min(0).tolist(), max=data.max(0).tolist()))
-    prim["attributes"]["POSITION"] = len(doc["accessors"])-1; blob += bytes(-len(blob) % 4); doc["buffers"][0]["byteLength"] = len(blob)
-    return struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob)
-
-
 def lower_wheel(doc, scale):
     """The drawn wheel and, through its place, the hands' and the camera's target. Not in the Blender file."""
     wheel, before = node(doc, "steeringwheel"), world(doc)
@@ -481,7 +458,7 @@ def fit(out):
         surface = m.get("pbrMetallicRoughness", {})
         if "normalTexture" in m and not surface.keys() & {"baseColorTexture", "baseColorFactor"}:
             m["pbrMetallicRoughness"] = surface | dict(baseColorFactor=[.03, .03, .03, 1], roughnessFactor=.85)
-    write_glb(glb, doc, breakable_panes(doc, wing_struts(doc, trunk_lid(doc, day_lines(doc, rest)))))
+    write_glb(glb, doc, breakable_panes(doc, wing_struts(doc, trunk_lid(doc, light_lines.close(doc, rest, world)))))
     doc, blob = project.read_geometry_source(glb)
     matrices = world(doc)
     cfg = p["config"]

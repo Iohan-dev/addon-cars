@@ -21,8 +21,11 @@
 | [realistic-trunks](https://github.com/Tokochev23/realistic-trunks) | the trunk size field |
 | [Back-Seat-Bags](https://github.com/ZBGC/Back-Seat-Bags) | where bags can go |
 | [vicerpf](https://github.com/0x000NULL/vicerpf) | converting GTA V cars; size of far models |
-| [Vice City Studio](https://github.com/DVS-code/Vice-City-Studio) | lamps and seats that jump back after a crash; seats lowered under a low roof |
-| [PandaMart](https://github.com/Leering/PandaMart), [Palmshift](https://github.com/Piixell/Palmshift) | how cars are sold, priced and delivered |
+| [Vice City Studio](https://github.com/DVS-code/Vice-City-Studio) | lamps and seats that jump back after a crash; seats lowered under a low roof; what to look for by day (shade around a car, dark patches) |
+| [PandaMart](https://github.com/Leering/PandaMart), [Palmshift](https://github.com/Piixell/Palmshift) | how cars are sold, priced and delivered; the item of a stash bag |
+| Kerosene (part of PengVIn's mod browser) and ViceHook's `natives.h` | which script calls make an object, hand over an item and let a person carry something |
+| [VI Native Reference](https://github.com/EMUMUI/VI-Native-Reference) | names of script calls, with how sure each is |
+| [Too Much Baggage](https://github.com/sjackp/Too-Much-Baggage) | check of the stash bag's item |
 | [Uno-VI](https://github.com/PedroRBC/Uno-VI), [s21carloader](https://github.com/Parricidium/s21carloader) | first examples of new cars; the second one's switched-off signature check is not used here |
 | [redline-suite](https://github.com/ywsav/redline-suite) | engine sound records |
 | GTA-VI-Car-Tool (no longer public) | glow points in front of the lens |

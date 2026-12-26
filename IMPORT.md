@@ -90,6 +90,7 @@ Some mods come as "Legacy" and "Enhanced": take Legacy. Locked or encrypted mods
 Decide these with care, the tool can't:
 
 - **Two lamps on one lens.** A corner of a lens belongs to one lamp. If tail and brake light share a lens, both shine, but brake light only as a row of points. If the lens has separate parts, give some of them to `brakelight_...` with `box`.
+- **Lines of light that cross.** Where one line passes in front of another, the upper one, or the dark holder behind it, cuts the lower one: a break by night that looks like a fault of the lamp. Before the first run, look along every line from several places in front, behind and beside the car (rays against the built mesh, `tools/lab/crossings.py` does it for the Furai). Cures that worked, in this order: holder drawn in behind its own line, the line that is always lit in front of the one that flashes, and the flashing one narrowed for a few centimetres (`tools/gta5/light_lines.py`, E073).
 - **A lamp the donor lacks** shines always (`newcar.py` names it): make its material `glass` and its piece `body`.
 - **Glass in a door** is a pane of its own (`window_l`), one skin. If a GTA V pane has an inner skin (`vehglass_inner`), `drop` that.
 - **Lids:** front lid of a car with the engine behind is `boot`.
@@ -118,7 +119,7 @@ The pictures show the colours the game will show: what is white in them is white
 
 ### 6. Game
 
-`newcar.sh DIR NAME` and the runs of `WORKFLOW.md`, step 7, always with `CMP=DONOR`. `newcar.sh` lights long lenses as strips with a point every 10 mm and others as one bulb that fills the lens, so nothing more is needed for lamps; look at them by night **from 2 m** (`lampnear`, `stripnear`, `tailnear`), because dots and dark spots don't show from 6 m (E068).
+`newcar.sh DIR NAME` and the runs of `WORKFLOW.md`, step 7, always with `CMP=DONOR`. `newcar.sh` lights long lenses as strips with a point every 10 mm and others as one bulb that fills the lens, so nothing more is needed for lamps; look at them by night **from 2 m** (`lampnear`, `stripnear`, `tailnear`), because dots and dark spots don't show from 6 m (E068). Switch each lamp on once by itself, both sides: brake (`stop,brakenear`), left signal (`blink`) and hazard lights (`blinkhazard`, `blinkhazardrear`, `blinknear`, `blinktail`); a break shows only while its lamp is lit (E073).
 
 Two things look like faults and are none:
 

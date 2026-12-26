@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 mod person;
 mod breaks;
+mod bag;
 mod buy;
 mod dents;
 mod item;
@@ -110,6 +111,8 @@ struct Test {
     quiet: bool,
     clear_each: bool,
     strangers: bool,
+    /// PHOENIX_BAG: items for the player, and what they carry (E074).
+    bags: bool,
     /// Sound recordings: the car's radio off, and the car and state last logged.
     hush: bool,
     radio: Mutex<Option<(Handle, Option<[u64; 3]>)>>,
@@ -992,6 +995,7 @@ impl NativeMod for Test {
             quiet: auto.is_some() && auto_env(TRAFFIC_ENV)?.is_none(),
             clear_each: auto_env(CLEAR_ENV)?.is_some(),
             strangers: auto_env(STRANGERS_ENV)?.is_some(),
+            bags: auto.is_some() && std::env::var_os("PHOENIX_BAG").is_some(),
             hush: auto.is_some() && std::env::var_os("PHOENIX_SOUND").is_some() && std::env::var_os("PHOENIX_RADIO").is_none(),
             radio: Mutex::new(None),
             buyer: Mutex::new(auto.as_ref().and_then(|_| buy::Buyer::new())),
@@ -1068,6 +1072,9 @@ impl NativeMod for Test {
                 if let Some(line) = sound::car(&self.host, model).and_then(|c| trunk::news(&self.host, model, c)) {
                     self.info(&line);
                 }
+            }
+            if self.bags && ready && n.on_script_thread() && let Some((ped, _, _)) = player(&n) && let Some(line) = bag::tick(&self.host, &n, ped) {
+                self.info(&line);
             }
             if self.strangers && frame % 60 == 0 && ready && n.on_script_thread() {
                 let own = player(&n).and_then(|(p, _, _)| riding(&n, p)).unwrap_or(NONE);

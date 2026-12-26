@@ -12,6 +12,7 @@ A GTA V mod of the Mazda Furai, rebuilt on the Pegassi Vitello. **The model is n
 | nose trunk | [gta5/nose_lid.py](../../kit/vfs-port/tools/gta5/nose_lid.py) | cuts a lid out of the closed nose, with a tub below |
 | wing | [gta5/struts.py](../../kit/vfs-port/tools/gta5/struts.py) | hangs the struts on the engine cover |
 | lamps | [gta5/furai_lamps.py](../../kit/vfs-port/tools/gta5/furai_lamps.py) | glow points and lenses |
+| crossing lines | [gta5/light_lines.py](../../kit/vfs-port/tools/gta5/light_lines.py), check: [lab/crossings.py](../../kit/vfs-port/tools/lab/crossings.py) | dark holders behind their own line, so that no line of light has a break where two cross (E073) |
 | finish | [blender/finish.sh](../../kit/vfs-port/tools/blender/finish.sh) | lamp sizes, trunk floor, far shape, ray-tracing files, sounds |
 | all of it | [blender/furai.sh](../../kit/vfs-port/tools/blender/furai.sh) `build` | from the saved Blender file to game files, about 3 minutes |
 
