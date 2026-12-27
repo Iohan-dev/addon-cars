@@ -83,15 +83,16 @@ pub struct Label {
     pub text: String,
 }
 
-/// Parses `vehicles.lang` (`label<TAB>text` lines). Only `vsdk_name_<stem>` and
-/// `vsdk_make_<stem>` for the given add-on stems, each at most once, with non-empty bounded
+/// Parses `vehicles.lang` (`label<TAB>text` lines). Only `vsdk_name_<stem>`,
+/// `vsdk_make_<stem>` and `vsdk_part_<stem>_<part>` for the given add-on stems, each at most once, with non-empty bounded
 /// UTF-8 text without control characters. Anything else rejects the whole file.
 pub fn parse_lang(text: &str, stems: &[&str]) -> Result<Vec<Label>, String> {
     let mut out: Vec<Label> = Vec::new();
     for line in text.lines().filter(|l| !l.trim().is_empty()) {
         let (label, value) = line.split_once('\t').ok_or_else(|| format!("malformed line {line:?}"))?;
         let stem = label.strip_prefix("vsdk_name_").or_else(|| label.strip_prefix("vsdk_make_"));
-        if !stem.is_some_and(|s| stems.contains(&s)) {
+        let part = label.strip_prefix("vsdk_part_").is_some_and(|p| stems.iter().any(|s| p.strip_prefix(s).is_some_and(|r| r.len() > 1 && r.starts_with('_'))));
+        if !part && !stem.is_some_and(|s| stems.contains(&s)) {
             return Err(format!("unexpected label {label:?}"));
         }
         if value.is_empty() || value.len() > MAX_TEXT || value.chars().any(char::is_control) {
@@ -268,7 +269,10 @@ mod tests {
         let l = parse_lang(ok, &["phoenix77gt"]).unwrap();
         assert_eq!(l.len(), 2);
         assert_eq!((l[0].hash, l[0].text.as_str()), (0x02d4_337d, "Phoenix GT (1977)"));
+        assert_eq!(parse_lang("vsdk_part_phoenix77gt_wing\tTall Wing\n", &["phoenix77gt"]).unwrap().len(), 1);
         for bad in [
+            "vsdk_part_phoenix77gt\tX\n",                           // no part
+            "vsdk_part_other_wing\tX\n",                            // not our stem
             "vsdk_name_other\tX\n",                                  // not our stem
             "vsdk_name_phoenix77gt\t\n",                             // empty
             "vsdk_name_phoenix77gt Phoenix\n",                       // no tab

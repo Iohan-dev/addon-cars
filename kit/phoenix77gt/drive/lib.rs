@@ -7,6 +7,8 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 mod person;
+mod parts;
+mod shop;
 mod breaks;
 mod bag;
 mod buy;
@@ -98,8 +100,10 @@ struct Test {
     host: Host,
     // Model key the next manual press asks for, 0 when none.
     manual: AtomicU64,
-    // Optional second add-on for manual or automatic tests (PHOENIX_DRIVE_EXTRA), 0 when none.
-    extra: u64,
+    // The add-ons with a button in a manual run (PHOENIX_DRIVE_EXTRA).
+    extras: Vec<u64>,
+    /// The spawned add-on that already counts as the player's.
+    theirs: AtomicU64,
     control: bool,
     settled: AtomicU32,
     once: AtomicBool,
@@ -359,9 +363,9 @@ impl Timing {
         self.look = text
             .parse::<u64>()
             .ok()
-            .filter(|&v| v <= 90 && text.bytes().all(|b| b.is_ascii_digit()))
+            .filter(|&v| v <= 240 && text.bytes().all(|b| b.is_ascii_digit()))
             .map(Duration::from_secs)
-            .ok_or_else(|| format!("Invalid {LOOK_ENV} {text:?}, expected 0..=90 seconds"))?;
+            .ok_or_else(|| format!("Invalid {LOOK_ENV} {text:?}, expected 0..=240 seconds"))?;
         Ok(self)
     }
 
@@ -842,13 +846,13 @@ unsafe extern "C" fn press(user: usize, _: ConfigId) {
         t.manual.store(GT, Ordering::Release);
     }
 }
-unsafe extern "C" fn press_extra(user: usize, _: ConfigId) {
+unsafe extern "C" fn press_extra<const I: usize>(user: usize, _: ConfigId) {
     // SAFETY: stable Test address from register through shutdown (SDK lib.rs:453-456).
     if let Some(t) = unsafe { (user as *const Test).as_ref() } {
-        t.manual.store(t.extra, Ordering::Release);
+        t.manual.store(t.extras.get(I).copied().unwrap_or(0), Ordering::Release);
     }
 }
-/// Up to four add-on keys, comma-separated; the manual button uses the first.
+/// Up to four add-on keys, comma-separated; each gets a button in a manual run.
 fn extra_keys(value: Option<&str>) -> Result<Vec<u64>, String> {
     let keys: Vec<u64> = value.map_or(Ok(vec![]), |v| v.split(',').map(|k| extra_key(Some(k.trim()))).collect())?;
     if keys.len() > 4 { Err("At most four PHOENIX_DRIVE_EXTRA keys".into()) } else { Ok(keys) }
@@ -962,7 +966,6 @@ impl NativeMod for Test {
         let enabled = |name| armed(std::env::var(name).ok().as_deref(), host.data_dir());
         let control = enabled("PHOENIX_STOCK_TEST_DIR");
         let extras = extra_keys(auto_env("PHOENIX_DRIVE_EXTRA")?.as_deref())?;
-        let extra = extras.first().copied().unwrap_or(0);
         views::select(auto_env("PHOENIX_DRIVE_VIEWS")?.as_deref())?;
         let auto = if enabled("PHOENIX_DRIVE_AUTO_DIR") {
             let items = sequence(auto_env("PHOENIX_DRIVE_AUTO_SEQUENCE")?.as_deref(), &extras)?;
@@ -987,7 +990,10 @@ impl NativeMod for Test {
         if auto.is_some() && let Some(done) = wheels::start(&host) {
             host.log(LogLevel::Info, &format!("wheels watched: {done}"));
         }
-        if auto.is_some() && let Some(done) = item::start(&host) {
+        if auto.is_some() && let Some(done) = shop::start(&host) {
+            host.log(LogLevel::Info, &format!("workshop lists watched: {done}"));
+        }
+        if (auto.is_some() || std::env::var_os("PHOENIX_ITEMS_FILE").is_some()) && let Some(done) = item::start(&host) {
             host.log(LogLevel::Info, &format!("own shop items: {done:?}"));
         }
         Ok(Self {
@@ -1004,7 +1010,8 @@ impl NativeMod for Test {
             rig: Mutex::default(),
             reply: AtomicU32::new(WAITING),
             manual: AtomicU64::new(0),
-            extra,
+            extras,
+            theirs: AtomicU64::new(0),
             settled: AtomicU32::new(0),
             once: AtomicBool::new(false),
             subscription: AtomicU64::new(0),
@@ -1023,9 +1030,13 @@ impl NativeMod for Test {
         if self.auto.is_none() && !self.control {
             host.config().register_button("drive","Check and spawn Phoenix GT",
             "On foot in an open area, leave six metres clear ahead. Requires the GT to be registered.",press,ptr).ok_or("no test button")?;
-            if self.extra != 0 {
-                host.config().register_button("extra","Check and spawn imported car",
-                "On foot in an open area, leave six metres clear ahead. Spawns the second test add-on.",press_extra,ptr).ok_or("no extra button")?;
+            // PHOENIX_DRIVE_NAMES: what the buttons say, in the order of the keys.
+            let names = std::env::var("PHOENIX_DRIVE_NAMES").unwrap_or_default();
+            let mut names = names.split(',').map(str::trim);
+            for ((key, press), _) in [("extra", press_extra::<0> as unsafe extern "C" fn(usize, ConfigId)), ("extra2", press_extra::<1>), ("extra3", press_extra::<2>), ("extra4", press_extra::<3>)].into_iter().zip(&self.extras) {
+                let name = names.next().filter(|n| !n.is_empty()).unwrap_or("imported car");
+                host.config().register_button(key, &format!("Check and spawn {name}"),
+                "On foot in an open area, leave six metres clear ahead. The car counts as yours, so workshops take it.",press,ptr).ok_or("no extra button")?;
             }
         }
         host.log(
@@ -1041,12 +1052,19 @@ impl NativeMod for Test {
         Ok(())
     }
     fn tick(&self, frame: u32, _dt: f64, ready: bool) {
+        if ready && !parts::done() && self.host.natives().on_script_thread() {
+            parts::once(&self.host).iter().for_each(|l| self.info(l));
+        }
+        if ready && frame % 32 == 0 && self.host.natives().on_script_thread() {
+            parts::keep_lists(&self.host).iter().for_each(|l| self.info(l));
+            parts::looks().iter().for_each(|l| self.info(l));
+        }
         if let Some(auto) = &self.auto {
             let Ok(mut run) = auto.try_lock() else { return };
             if run.items.is_empty() {
                 return;
             }
-            for line in sound::news().into_iter().chain(sound::still(&self.host)).chain(item::news()).chain(dents::news()).chain(breaks::news()).chain(wheels::news()) {
+            for line in sound::news().into_iter().chain(sound::still(&self.host)).chain(item::news()).chain(dents::news()).chain(breaks::news()).chain(wheels::news()).chain(shop::news()) {
                 self.info(&line);
             }
             let n = self.host.natives();
@@ -1070,6 +1088,10 @@ impl NativeMod for Test {
                 && let Some(car) = player(&n).and_then(|(p, _, _)| riding(&n, p)).filter(|c| *c != NONE)
                 && let Some(model) = model(&n, car)
             {
+                if self.auto.is_none() && !self.control && self.extras.contains(&model) && self.theirs.swap(car[0], Ordering::Relaxed) != car[0] {
+                    views::make_theirs(&n, car);
+                    self.info(&format!("car={:x} counts as the player's", car[0]));
+                }
                 if let Some(line) = sound::car(&self.host, model).and_then(|c| trunk::news(&self.host, model, c)) {
                     self.info(&line);
                 }
@@ -1409,7 +1431,7 @@ mod tests {
         let q = car_frame([0.; 3], FRAC_PI_2, [-1., 0., 0.]);
         assert!((q[0] - 1.).abs() < 1e-5 && q[1].abs() < 1e-5);
         assert_eq!(Timing::default().with_look(Some("3")).unwrap().look, Duration::from_secs(3));
-        assert!(Timing::default().with_look(Some("91")).is_err());
+        assert!(Timing::default().with_look(Some("241")).is_err());
     }
 
     #[test]

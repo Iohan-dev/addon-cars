@@ -6,9 +6,10 @@
 //!          And a row in the table of unlocks (unlock.rs, code b1362542), which goes out again before the save.
 //!   buy    row, then the purchase and a save.   owned   only looks for the car, after such a save was loaded.
 //!   keep   the same, and saves: to see whether a car the game does not know outlives that.
+//! PHOENIX_BUY_PART=place:item (hex) buys a workshop part for the new car, before the save.
 //! PHOENIX_PRICE=N names the full price of our row; otherwise it is the donor's.
 //! Layouts of the list and the requests: read in PandaMart 7 (Leering, MIT) and checked in the program; the code is our own.
-use super::unlock;
+use super::{parts, unlock};
 use pengvin_mod::{Host, hooks::Natives};
 use std::time::Instant;
 
@@ -89,7 +90,7 @@ fn longer<const N: usize>(old: &[[u8; N]], own: u32, donor: u32) -> Option<Vec<[
 }
 
 /// FNV-1a over the keys, to compare the loaded list with the file (tools/pricelist.py).
-fn print(keys: impl Iterator<Item = u32>) -> u64 {
+pub fn print(keys: impl Iterator<Item = u32>) -> u64 {
     keys.flat_map(u32::to_le_bytes).fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3))
 }
 
@@ -112,7 +113,7 @@ fn cells(n: usize) -> &'static mut [u64] {
     Box::leak(vec![0; n].into_boxed_slice())
 }
 /// A copy that stays for good, at an address the game can read.
-fn kept(bytes: &[u8]) -> u64 {
+pub fn kept(bytes: &[u8]) -> u64 {
     let c = cells(bytes.len().div_ceil(8));
     for (to, from) in c.iter_mut().zip(bytes.chunks(8)) {
         *to = from.iter().rev().fold(0, |n, b| n << 8 | u64::from(*b));
@@ -171,6 +172,12 @@ fn attach(item: Guid, slot: u32, property: u32) -> u64 {
     let s = request(0x7945_8ebd_7706_446f_u64.wrapping_neg(), &w);
     s[5] = data.as_ptr() as u64;
     s.as_ptr() as u64
+}
+
+fn wanted_part() -> Option<(u32, u32)> {
+    let text = std::env::var("PHOENIX_BUY_PART").ok()?;
+    let (slot, item) = text.split_once(':')?;
+    Some((u32::from_str_radix(slot, 16).ok()?, u32::from_str_radix(item, 16).ok()?))
 }
 
 struct Bay {
@@ -249,7 +256,7 @@ impl Asker<'_> {
 }
 
 /// A list of the game's that a longer copy stands in for: where its two fields are, and what they said.
-struct Lent {
+pub struct Lent {
     rows_at: usize,
     count_at: usize,
     rows: usize,
@@ -257,7 +264,7 @@ struct Lent {
 }
 impl Lent {
     /// Puts `new` in the place of a list. On the script thread, which searches it.
-    fn lend<const N: usize>(root: usize, at: (usize, usize), rows: usize, count: [u16; 2], new: Vec<[u8; N]>) -> Self {
+    pub fn lend<const N: usize>(root: usize, at: (usize, usize), rows: usize, count: [u16; 2], new: Vec<[u8; N]>) -> Self {
         let new: &'static [[u8; N]] = Box::leak(new.into_boxed_slice());
         let n = new.len() as u16;
         let lent = Self { rows_at: root + at.0, count_at: root + at.1, rows, count };
@@ -268,6 +275,32 @@ impl Lent {
         }
         lent
     }
+}
+
+/// Where a list is, and a copy of it.
+pub fn rows<const N: usize>(host: &Host, file: usize, at: (usize, usize)) -> Option<(usize, usize, [u16; 2], Vec<[u8; N]>)> {
+    let m = host.memory();
+    // SAFETY: plain numbers, read through the host, which checks that the memory is there.
+    let (root, rows, count) = unsafe {
+        let root = m.read_val::<usize>(host.title_base() + file).filter(|r| *r != 0)?;
+        (root, m.read_val::<usize>(root + at.0)?, m.read_val::<[u16; 2]>(root + at.1)?)
+    };
+    let mut raw = vec![0; usize::from(count[0]) * N];
+    m.read(rows, &mut raw).then(|| (root, rows, count, raw.chunks_exact(N).map(|r| r.try_into().unwrap_or([0; N])).collect()))
+}
+/// The row with costs of its own, in which both prices in cash are `price`. The donor's stay as they are.
+pub fn priced(host: &Host, row: &Row, price: u32) -> Option<Row> {
+    let m = host.memory();
+    let read = |at: u64, n: usize| { let mut b = vec![0; n]; m.read(at as usize, &mut b).then_some(b) };
+    let mut costs = read(word(row, 0x18), usize::from(row[0x20]).min(16) * 0x30)?;
+    for cost in costs.chunks_exact_mut(0x30).filter(|c| [FULL, OTHER].contains(&key(c))) {
+        let mut paid = read(word(cost, 0x10), usize::from(cost[0x18]).min(8) * 8)?;
+        paid.chunks_exact_mut(8).find(|p| key(p) == CASH)?[4..].copy_from_slice(&price.to_le_bytes());
+        cost[0x10..0x18].copy_from_slice(&kept(&paid).to_le_bytes());
+    }
+    let mut new = *row;
+    new[0x18..0x20].copy_from_slice(&kept(&costs).to_le_bytes());
+    Some(new)
 }
 
 pub struct Buyer {
@@ -303,24 +336,14 @@ impl Buyer {
         Some(Self { mode, own, donor, step: 0, next: None, lent: Vec::new(), unlocked: None, marks: Vec::new(), others: Vec::new(), cash: 0, cars: Vec::new(), bought: [0; 4], bay: None, goal: ([0; 4], 0), until: 0, asked: (0, 0), watch: None, refused: None, waited: 0 })
     }
 
-    /// Where a list is, and a copy of it.
-    fn rows<const N: usize>(host: &Host, at: (usize, usize)) -> Option<(usize, usize, [u16; 2], Vec<[u8; N]>)> {
-        let m = host.memory();
-        // SAFETY: plain numbers, read through the host, which checks that the memory is there.
-        let (root, rows, count) = unsafe {
-            let root = m.read_val::<usize>(host.title_base() + LIST).filter(|r| *r != 0)?;
-            (root, m.read_val::<usize>(root + at.0)?, m.read_val::<[u16; 2]>(root + at.1)?)
-        };
-        let mut raw = vec![0; usize::from(count[0]) * N];
-        m.read(rows, &mut raw).then(|| (root, rows, count, raw.chunks_exact(N).map(|r| r.try_into().unwrap_or([0; N])).collect()))
-    }
     fn list(host: &Host) -> Option<(usize, usize, [u16; 2], Vec<Row>)> {
-        Self::rows(host, (ROWS, COUNT))
+        rows(host, LIST, (ROWS, COUNT))
     }
     /// The item list with a row for our key: the donor's places under our name. None when it isn't the file's list.
     fn item_row(host: &Host, own: u32, donor: u32) -> Option<(usize, usize, [u16; 2], Vec<ItemRow>)> {
-        let (root, at, count, old) = Self::rows::<0x40>(host, (ITEMS, ITEM_COUNT))?;
-        if (old.len(), print(old.iter().map(|r| key(r)))) != STOCK_ITEMS {
+        let (root, at, count, old) = rows::<0x40>(host, LIST, (ITEMS, ITEM_COUNT))?;
+        let stock = || old.iter().map(|r| key(r)).filter(|k| !parts::is_own(*k));
+        if (stock().count(), print(stock())) != STOCK_ITEMS {
             return None;
         }
         let mut new = longer(&old, own, donor)?;
@@ -343,20 +366,6 @@ impl Buyer {
             let paid = read(word(c, 0x10), usize::from(c[0x18]).min(8) * 8);
             format!("{:08x}:{}", key(c), paid.chunks_exact(8).map(|p| format!("{:08x}={}", key(p), key(&p[4..]))).collect::<Vec<_>>().join("+"))
         }).collect::<Vec<_>>().join(" ")
-    }
-    /// The row with costs of its own, in which both prices in cash are `price`. The donor's stay as they are.
-    fn priced(host: &Host, row: &Row, price: u32) -> Option<Row> {
-        let m = host.memory();
-        let read = |at: u64, n: usize| { let mut b = vec![0; n]; m.read(at as usize, &mut b).then_some(b) };
-        let mut costs = read(word(row, 0x18), usize::from(row[0x20]).min(16) * 0x30)?;
-        for cost in costs.chunks_exact_mut(0x30).filter(|c| [FULL, OTHER].contains(&key(c))) {
-            let mut paid = read(word(cost, 0x10), usize::from(cost[0x18]).min(8) * 8)?;
-            paid.chunks_exact_mut(8).find(|p| key(p) == CASH)?[4..].copy_from_slice(&price.to_le_bytes());
-            cost[0x10..0x18].copy_from_slice(&kept(&paid).to_le_bytes());
-        }
-        let mut new = *row;
-        new[0x18..0x20].copy_from_slice(&kept(&costs).to_le_bytes());
-        Some(new)
     }
     /// The full price in cash in the item's row.
     fn full(host: &Host, rows: &[Row], item: u32) -> Option<u32> {
@@ -451,7 +460,9 @@ impl Buyer {
                 say.push(format!("buy inventory {:x} storage={} cash={:?} cars={} free={}", i.inventory, i.storage.is_some(), i.cash.iter().map(|c| c.count).collect::<Vec<_>>(), i.cars.len(), i.free.as_ref().map_or("none".into(), |b| format!("{:08x} in {:08x}", b.slot, b.property))));
                 say.push(format!("buy garages {:?}", i.garages));
                 for c in &i.cars {
-                    say.push(format!("buy car {:08x} at {:08x} of {:08x}{}", c.id, c.slot, c.parent[3], if c.id == own { " OURS" } else { "" }));
+                    // What hangs below the car's own row: its workshop parts, as place:item.
+                    let parts: Vec<_> = ask.below(i.inventory, c.guid).iter().map(|t| format!("{:08x}:{:08x}", t.slot, t.id)).collect();
+                    say.push(format!("buy car {:08x} at {:08x} of {:08x}{} has {}", c.id, c.slot, c.parent[3], if c.id == own { " OURS" } else { "" }, parts.join(" ")));
                 }
                 if matches!(self.mode.as_str(), "look" | "owned" | "keep") {
                     if self.mode == "keep" {
@@ -460,7 +471,7 @@ impl Buyer {
                     self.step = u32::MAX;
                     return Ok(());
                 }
-                if rows.len() != STOCK_ROWS || !sorted {
+                if rows.len() != STOCK_ROWS + parts::added() || !sorted {
                     return Err("the list isn't the file's".into());
                 }
             }
@@ -469,7 +480,7 @@ impl Buyer {
                 let mut new = longer(&old, own, donor).ok_or("no place for the row")?;
                 if let Some(price) = std::env::var("PHOENIX_PRICE").ok().and_then(|p| p.parse().ok()) {
                     let ours = new.iter_mut().find(|r| key(&r[..]) == own).ok_or("no row")?;
-                    *ours = Self::priced(host, ours, price).ok_or("the donor has no full price in cash")?;
+                    *ours = priced(host, ours, price).ok_or("the donor has no full price in cash")?;
                 }
                 let (n, m) = (new.len(), Self::item_row(host, own, donor).ok_or("the item list isn't the file's")?);
                 self.lent.push(Lent::lend(root, (ROWS, COUNT), at, count, new));
@@ -499,7 +510,7 @@ impl Buyer {
                     let now = unlock::marks(host).ok_or("the table of unlocks can't be read")?;
                     say.push(format!("buy end unlocks rows={} as before={} asked own={:?}", now.len(), now == self.marks, unlock::buyable(host, own)));
                     let (_, _, count, rows) = Self::list(host).ok_or("no list")?;
-                    let items = Self::rows::<0x40>(host, (ITEMS, ITEM_COUNT)).ok_or("no item list")?.3;
+                    let items = self::rows::<0x40>(host, LIST, (ITEMS, ITEM_COUNT)).ok_or("no item list")?.3;
                     say.push(format!("buy end item list as in the file={}", (items.len(), print(items.iter().map(|r| key(r)))) == STOCK_ITEMS));
                     say.push(format!("buy end item {own:08x} {} rows={} print={:016x}", Self::price(host, ask, &rows, own), count[0], print(rows.iter().map(|r| key(r)))));
                     self.step = u32::MAX;
@@ -579,12 +590,22 @@ impl Buyer {
                 let parked = new.len() == 1 && new[0].id == own && (new[0].parent, new[0].slot) == self.goal;
                 let cash: i64 = i.cash.iter().map(|c| c.count).sum();
                 say.push(format!("buy done parked={parked} new cars={} paid={} cash={cash}", new.len(), self.cash - cash));
+                // PHOENIX_BUY_PART=place:item: a workshop part for the new car, bought the same way, as something below the car's own row.
+                if let Some((slot, item)) = wanted_part() {
+                    let payer = i.cash.iter().max_by_key(|c| c.count).ok_or("no cash")?;
+                    say.push(format!("buy part {item:08x} into {slot:08x}: request {:x}", ask.one(ADD, &[u64::from(i.inventory), add(item, self.bought, slot, FULL, payer.guid)]) as u32));
+                }
+            }
+            _ if self.step == self.until + 10 => {
+                let i = ask.inventory().ok_or("no inventory")?;
+                let parts: Vec<_> = ask.below(i.inventory, self.bought).iter().map(|t| format!("{:08x}:{:08x}", t.slot, t.id)).collect();
+                say.push(format!("buy car has {}, cash={}", parts.join(" "), i.cash.iter().map(|c| c.count).sum::<i64>()));
                 // Out before the save, which stores every row of the table.
                 say.extend(self.lock_again());
                 say.push(format!("buy unlocks before the save: asked own={:?} others changed={:x?}", unlock::buyable(host, own), self.others_unlocked(host)?));
                 say.push(format!("buy save accepted={}", ask.one(SAVE, &[]) & 0xff));
             }
-            _ if self.step == self.until + 25 => {
+            _ if self.step == self.until + 30 => {
                 say.extend(self.back());
                 self.step = u32::MAX;
             }

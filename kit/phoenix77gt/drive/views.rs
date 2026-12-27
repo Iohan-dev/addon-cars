@@ -289,9 +289,11 @@ enum Effect {
     Leave,
     /// That drive goes on.
     Ride,
+    /// Into a workshop (PHOENIX_SHOP), then PHOENIX_PRESS in turn, filmed by the title's own camera.
+    Shop,
 }
 /// Name, what to switch on, horizontal field of view in degrees.
-const VIEWS: [(&str, Effect, f32); 113] = [
+const VIEWS: [(&str, Effect, f32); 119] = [
     ("front", Effect::None, 45.),
     ("rear", Effect::None, 45.),
     ("left", Effect::None, 45.),
@@ -432,6 +434,13 @@ const VIEWS: [(&str, Effect, f32); 113] = [
     ("brakenearright", Effect::Brake, 32.),
     // On foot at eight places in turn, 9 s each, pressing the title's own enter key: which door does the player take?
     ("enter", Effect::Hood, 60.),
+    // The surroundings of a place, from above and from its four sides, to find a door (E076); then through that door.
+    ("sitetop", Effect::None, 60.),
+    ("siten", Effect::None, 60.),
+    ("sites", Effect::None, 60.),
+    ("sitew", Effect::None, 60.),
+    ("sitee", Effect::None, 60.),
+    ("shop", Effect::Shop, 60.),
 ];
 /// How many of them a run shows by default: without first person and the crash.
 const DEFAULT: usize = 21;
@@ -454,13 +463,21 @@ pub fn select(names: Option<&str>) -> Result<(), String> {
 pub fn count() -> u8 {
     PICKED.get().map_or(DEFAULT, Vec::len) as u8
 }
+/// "Mod shops won't service stolen vehicles with advanced trackers": the car is the player's, and has none.
+pub fn make_theirs(n: &Natives, [a, b]: Handle) {
+    // SAFETY: car pair and true -> void; car pair and a workshop item -> void, on the script thread.
+    unsafe {
+        n.call_void(OWNED, &[a, b, 1]);
+        n.call_void(UNFIT, &[a, b, ADVANCED_TRACKER]);
+    }
+}
 /// The driver may be out of the car during this view.
 pub fn on_foot(step: u8) -> bool {
     let away = |s: u8| view(s).1;
     // In the passenger seat from "swap" until "back".
     let passenger = PICKED.get().is_some()
         && (0..=step).rev().map(away).find(|e| matches!(e, Effect::Swap | Effect::Back)) == Some(Effect::Swap);
-    passenger || view(step).0.starts_with("letgo") || matches!(away(step), Effect::Out | Effect::In | Effect::Boarding | Effect::Back | Effect::Hood | Effect::Leave | Effect::Ride)
+    passenger || view(step).0.starts_with("letgo") || matches!(away(step), Effect::Out | Effect::In | Effect::Boarding | Effect::Back | Effect::Hood | Effect::Leave | Effect::Ride | Effect::Shop)
 }
 fn view(step: u8) -> (&'static str, Effect, f32) {
     let step = usize::from(step);
@@ -476,12 +493,17 @@ fn framing(name: &str, head: Point, pelvis: Point) -> (Point, Point) {
         "blink" | "beam" => ([4.3, 1.2, 0.5], [0.8, 0., 0.]),
         "rear" => ([-5.2, 2.6, 1.1], [-0.3, 0., 0.]),
         "left" => ([0., 5.6, 0.4], [0., 0., 0.1]),
-        "right" | "first" | "firstrev" | "chase" | "back" | "health" | "hood" | "nose" | "enter" => ([0., -5.6, 0.4], [0., 0., 0.1]),
+        "right" | "first" | "firstrev" | "chase" | "back" | "health" | "hood" | "nose" | "enter" | "shop" => ([0., -5.6, 0.4], [0., 0., 0.1]),
         "far10" => ([0., -10., 0.8], [0., 0., 0.1]),
         "far22" => ([0., -22., 1.5], [0., 0., 0.1]),
         "far45" => ([0., -45., 2.5], [0., 0., 0.1]),
         "far80" => ([0., -80., 4.], [0., 0., 0.1]),
         "top" => ([-0.3, 0., 6.5], [0., 0., 0.]),
+        "sitetop" => ([-0.3, 0., 60.], [0., 0., 0.]),
+        "siten" => ([16., 0., 7.], [0., 0., 1.]),
+        "sites" => ([-16., 0., 7.], [0., 0., 1.]),
+        "sitew" => ([0., 16., 7.], [0., 0., 1.]),
+        "sitee" => ([0., -16., 7.], [0., 0., 1.]),
         "blinkhazard" => ([5.2, 0., 0.5], [0.8, 0., 0.]),
         "blinknearright" => ([3.7, -0.95, 0.4], [1.7, -0.75, 0.05]),
         "blinktailright" | "brakenearright" => ([-4.1, -0.5, 0.5], [-2.0, -0.45, 0.1]),
@@ -615,6 +637,10 @@ fn show(n: &Natives, w: Handle) -> bool {
         }
         was
     }
+}
+
+fn shop_way() -> Option<(Point, f32, f32)> {
+    super::shop::way(&std::env::var("PHOENIX_SHOP").ok()?)
 }
 
 /// The candidates for keeping a lid shut whose latch a crash has broken.
@@ -803,8 +829,8 @@ impl Rig {
             n.call_void(SET_ROT, &[id, pair(pitch, 0.), bits(yaw), 2, 0]);
             n.call_void(SET_ACTIVE, &[id, 1]);
         }
-        self.chase = matches!(effect, Effect::Chase | Effect::Health | Effect::Hood);
-        self.probe = ["enter", "first", "firstrev", "health", "hood", "nose", "crash", "wear1", "wear2", "wear3", "after", "swap", "back", "sprint", "stop", "circle", "circleright", "crawl", "rev", "quiet", "hold", "dialsrev", "out", "in", "in2", "in3", "ride1", "ride2", "ridecab", "rideside", "letgo1", "letgo2", "letgo3"]
+        self.chase = matches!(effect, Effect::Chase | Effect::Health | Effect::Hood | Effect::Shop);
+        self.probe = ["shop", "enter", "first", "firstrev", "health", "hood", "nose", "crash", "wear1", "wear2", "wear3", "after", "swap", "back", "sprint", "stop", "circle", "circleright", "crawl", "rev", "quiet", "hold", "dialsrev", "out", "in", "in2", "in3", "ride1", "ride2", "ridecab", "rideside", "letgo1", "letgo2", "letgo3"]
             .contains(&name)
             .then_some((name, ped))
             .or(name.starts_with("try").then_some((name, ped)));
@@ -849,6 +875,15 @@ impl Rig {
             match effect {
                 Effect::Brake => {
                     n.call_void(TEMP_ACTION, &[ped[0], ped[1], a, b, 1, 6000]);
+                }
+                Effect::Shop => {
+                    make_theirs(n, [a, b]);
+                    if let Some((at, heading, _)) = shop_way() {
+                        let [xy, z] = super::pack(at);
+                        n.call_void(PLACE, &[a, b, xy, z, u64::from(heading.to_bits()), 0, 0, 0]);
+                    }
+                    n.call_void(HANDBRAKE, &[a, b, 0]);
+                    n.call_void(ENGINE_ON, &[a, b, 1, 1, 0]);
                 }
                 Effect::Drive(..) | Effect::Rev | Effect::Full | Effect::First => {
                     if matches!(effect, Effect::Drive(..)) {
@@ -1042,6 +1077,46 @@ impl Rig {
                 let [f, side, u] = coords(n, ped).map_or([0.; 3], |p| car_frame(origin, heading, p));
                 self.spins.push(format!("enter {part} {at} ped={f:.2},{side:.2},{u:.2} seat={} left={:.3} right={:.3}",
                     if seat(super::DRIVER) { "driver" } else if seat(0) { "passenger" } else { "none" }, l - b, r - b));
+            }
+        }
+        if name == "shop" && let Some((from, way, metres)) = shop_way() {
+            let press = |action: &str, value: f32| {
+                let hash = action.strip_prefix("0x").and_then(|h| u64::from_str_radix(h, 16).ok()).unwrap_or_else(|| u64::from(joaat(action)));
+                unsafe { n.call_void(PRESS, &[0, hash, bits(value)]) };
+            };
+            let ([ahead, side, up], v) = (car_frame(from, way, origin), super::speed(n, car).unwrap_or(0.));
+            let driving = super::riding(n, ped) == Some(car);
+            // PHOENIX_SHOP_AT: the way in begins this many seconds after the launch, so that PengVIn's scripted keys (dev.keys.always) fit.
+            let launched = super::shop::seconds();
+            let wait = std::env::var("PHOENIX_SHOP_AT").ok().and_then(|s| s.parse().ok()).unwrap_or(0.);
+            // At walking pace to the point inside, then on the brake for 2 s. The title may take the wheel at any time.
+            if self.stage == 0 && t > 1500 && launched > wait {
+                if self.knocks == 0 { self.knocks = 1; self.fastest = launched; }
+                if ahead < metres && launched < self.fastest + 12.5 {
+                    if v < 4. { press("input_veh_accelerate", 1.); press("input_veh_car_accelerate", 1.); }
+                } else {
+                    self.stage = 1;
+                    self.back = now;
+                }
+            } else if self.stage == 1 && now < self.back + 2000 && v > 0.3 {
+                press("input_veh_brake", 1.);
+                press("input_veh_car_brake", 1.);
+            }
+            // PHOENIX_PRESS from PHOENIX_PRESS_FROM seconds on (16), each held for 0.2 s of its 2.5 s; "-" waits, "a+b" presses both.
+            let from_ms = std::env::var("PHOENIX_PRESS_FROM").ok().and_then(|s| s.parse().ok()).unwrap_or(16u64) * 1000;
+            if t > from_ms {
+                let actions = std::env::var("PHOENIX_PRESS").unwrap_or_default();
+                let (i, since) = (((t - from_ms) / 2500) as usize, (t - from_ms) % 2500);
+                if let Some(action) = actions.split(',').nth(i).filter(|a| !a.is_empty() && *a != "-") && since < 200 {
+                    if since < 30 { self.spins.push(format!("press {t} {action}")); }
+                    action.to_lowercase().split('+').for_each(|a| press(a, 1.));
+                }
+            }
+            if now >= self.looked + 500 {
+                self.looked = now;
+                let camera = unsafe { n.call::<2>(CAM_COORD, &[]) }.map(unpack).map(|c| car_frame(from, way, c)).unwrap_or([0.; 3]);
+                self.spins.push(format!("shop {t} launched={launched:.1} ahead={ahead:.2} side={side:.2} up={up:.2} turn={:.2} v={v:.2} driving={driving} camera={:.1},{:.1},{:.1}",
+                    heading - way, camera[0], camera[1], camera[2]));
             }
         }
         let effect = VIEWS.iter().find(|v| v.0 == name).map(|v| v.1);

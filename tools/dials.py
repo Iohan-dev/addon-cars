@@ -103,12 +103,18 @@ def picture(across):
     return b"\x89PNG\r\n\x1a\n"+part(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0))+part(b"IDAT", zlib.compress(rows))+part(b"IEND", b"")
 
 
-def add(glb, donor, by=(0, 0, 0)):
-    """puts both surfaces into a Glb of testbody.py"""
+def onto(donor, at, width, tilt):
+    """places the donor's dials on a foreign screen: middle of the screen, width in metres, tilt in degrees (top leaning ahead); they float 4 mm before it"""
+    p = donor_dials(donor)[1]["film"][1]; lo, hi = p.min(0), p.max(0); a = np.radians(tilt); R = np.array([[1, 0, 0], [0, np.cos(a), np.sin(a)], [0, -np.sin(a), np.cos(a)]]); k = np.array([1, 0, 1])*width/(hi-lo)[0]+[0, 1, 0]
+    return lambda q: ((q-(lo+hi)/2)*k-[0, .004, 0])@R.T+at
+
+
+def add(glb, donor, by=(0, 0, 0), to=None):
+    """puts both surfaces into a Glb of testbody.py, moved by `by` or by the function `to`"""
     from testbody import gltf
     doc = glb.doc
     for kind, across in (("print", 0), ("film", 1)):
-        _, xyz, uv, tri = donor_dials(donor)[1][kind]; p = gltf(xyz+np.array(by)).astype("<f4"); a, b, c = (p[tri[:, k]] for k in range(3)); flat = np.cross(b-a, c-a); normal = np.zeros_like(p)
+        _, xyz, uv, tri = donor_dials(donor)[1][kind]; p = gltf(to(xyz) if to else xyz+np.array(by)).astype("<f4"); a, b, c = (p[tri[:, k]] for k in range(3)); flat = np.cross(b-a, c-a); normal = np.zeros_like(p)
         for k in range(3):
             np.add.at(normal, tri[:, k], flat)
         normal /= np.maximum(np.linalg.norm(normal, axis=1), 1e-9)[:, None]; image = picture(across); glb.blob += bytes(-len(glb.blob) % 4)

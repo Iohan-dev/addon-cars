@@ -47,6 +47,15 @@ What was tried, in order, including what failed. Numbers like E058 are files in 
 - **Stash bags (E074):** with a bag on the shoulder the trunk offers to stow it, on the port as on a stock car. Earlier tests carried no bag, and the prompt at the bottom right of the picture had been overlooked.
 - **Buying, once more (E071):** with rows in both lists the price is right. The purchase was refused by a third list, the one of what is unlocked. With a row there too, **the game sold the car:** exact price, one car in the storage, still there after loading. Loaded and saved once without the mod, the car is lost.
 
+## 27 December: the workshop, and a third car
+
+- **The game's workshop takes add-on cars (E076).** It asks the same 402 questions as for the donor and sells the donor's parts at their prices. A crash another project warns of didn't show.
+- **Own parts (E077).** `tools/addparts.py` turns a mesh into a part with its own name and price. The first part flew about in pieces: the head of every triangle list says "all corners on one joint", and ours didn't (MES-005).
+- **Bought, fitted, saved (E078).** The Furai at 750,000 and a wing at 1,234 were paid to the dollar and are still there after a new start.
+- **A road car as a test of the whole way:** a BMW i8 from a GTA V mod (no licence, so nothing of it is in this folder) went from the file to a car with eight own parts, the donor's dials on its own screen (`[dials]`), a narrower track (`[wheels]`, E079) and its real weight and acceleration (E081). It showed what the guide lacked.
+- **Own splitters flew into long strips in hard crashes (E082).** Splitting the question in halves with test parts found it: a bumper tears at the borders of three damage cells, and each corner carries a place on a tear map. The tool now cuts shapes at those borders. That made the strips thinner but didn't end them: a front splitter of our own still tears in most hard crashes that knock it off. Open.
+- **Not reached: a new part for a stock car (E080).** Three tries, each refused by the mod's own check before it changed anything. The cause is known: the list of parts stands one field further on than thought.
+
 ## Next
 
-A shop to buy the car in, taking it out of a garage, and imports onto other donors than the Vitello.
+A shop to buy the car in, driving it out of a garage, a part for a stock car, and imports onto other donors than the Vitello.

@@ -26,8 +26,8 @@ zopfli.zlib.compress = compress
 
 def pack(body):
     """the body as it is stored in packs.rpf, padded to the stock entry's size"""
-    for n in (2, 5, 12):
-        out = compress(body, n)
+    for press in (compress, lambda x: SLOW(x, numiterations=5)):   # zopfli saves another 10 KB of 9.1 MB in about 90 s, which a second car in the set can need
+        out = press(body)
         if len(out) <= STORED-25:
             return pad_deflate(out, STORED)
     raise SystemExit(f"packed table too large: {len(out)} of {STORED}")

@@ -49,9 +49,10 @@ if __name__ == "__main__":
                 n = names(DONORS/f"{car}{tier}.zft"); best = min(own, key=lambda r: len(r ^ n))
                 print(car+tier, len(n), "names,", len(best), "in the list,", len(best & n), "the same" + "".join(f", only {w} {x:016x}" for w, r in (("in the model", n-best), ("in the list", best-n)) for x in r))
         sys.exit()
-    d = Path(sys.argv[1]); rows = []
+    d = Path(sys.argv[1]); cars = {f.name[:-len("_vehicleinfostr.zmt")]: set() for f in (d/"sdk_addons").glob("*_vehicleinfostr.zmt")}
     for f in sorted((d/"sdk_addons").glob("*_hi.zft")):
-        car = f.name[:-7]
-        for n in sorted(set().union(*(names(f.with_name(car+t+".zft")) for t in ("", "_mid", "_hi")))):
-            rows.append(f"{car}\t{n:016x}\n")
-    (d/"textures.tsv").write_text("".join(rows)); print(len(rows), "texture names for", len({r.split()[0] for r in rows}), "models")
+        stem = f.name[:-7]; car = max((c for c in cars if stem == c or stem.startswith(c+"_")), key=len, default=None)      # a workshop part's names (addparts.py) go with its car's
+        if car:                                                 # a part for a stock car: its pictures are the stock parts', which the game asks for
+            cars[car] |= set().union(*(names(f.with_name(stem+t+".zft")) for t in ("", "_mid", "_hi")))
+    rows = [f"{c}\t{n:016x}\n" for c, v in sorted(cars.items()) for n in sorted(v)]
+    (d/"textures.tsv").write_text("".join(rows)); print(len(rows), "texture names for", sum(map(bool, cars.values())), "models")

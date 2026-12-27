@@ -8,13 +8,16 @@ One row per finding with open questions; the questions themselves are in the fin
 
 | Finding | Not known | Effect on production |
 |---|---|---|
-| BUY-001 | whether a bought add-on can be taken out of the storage and driven; whether a purchase in one of the game's own shops works the same | **Works in a test (E071):** three rows in memory (price, item, unlock), bought and kept after loading. Next: a save with a garage, then a shop. A player who loads and saves without the mod loses the car |
+| BUY-001 | whether a bought add-on can be driven out of its garage; whether a purchase in one of the game's own shops works the same | **Works in a test (E071, E078):** three rows in memory (price, item, unlock), bought at 750,000 and kept in a garage after loading, with an own part on it. Left for a player: walk in and drive it out. A player who loads and saves without the mod loses the car |
 | BUY-002, LOA-008 | whether loading a garage hangs when an owned add-on is gone (the program itself copes, E050) | **Risk:** tell players not to store an add-on as an owned car; a story save made while sitting in one is safe (LOA-008) |
 | TRA-004 | how an add-on in a street group drives over a longer way; what a save or a running game does when the entry changes | **Limit:** works in a test with one entry of `data.rpf` changed in memory, which needs the user's word; it then is as common as each other model of its group. The route by script works in parts (TRA-002, TRA-003) |
 | TRA-002, TRA-003 | more than three scripted cars at once; a longer drive watched live | Low gain: three work, and a person has judged the pictures of driver and passenger as good |
 | WOR-001 | whether a look can be chosen at the spawn or is used in traffic | *None:* several looks work by the game's own call (`ownlook.py`) |
-| WOR-002 | how a part of another shape dents and collides; what the workshop's own menu shows | **Risk:** an own part may be narrower or wider than its original (E062, E065). **Limit:** keep it inside the car's outline; what stands far beyond it is left out when the car itself is not in the picture |
+| WOR-002 | how a part of another shape dents and collides | **Risk:** an own part may be narrower or wider than its original (E062, E065). **Limit:** keep it inside the car's outline; what stands far beyond it is left out when the car itself is not in the picture |
 | MES-004 | whether distance counts for a group's sphere, or only the picture's edge | *None:* the compiler makes the spheres right, `checkcar.py` tests them |
+| WOR-005, MES-005 | other workshops than Euroform Automotive; the cause of a crash another project warns of, not seen here; parts for slots without a page in the menu (chassis, interior) | **Works (E076 to E078):** the workshop lists, sells and fits own parts with own names and prices, while the test mod runs. **Limit:** a new part for a *stock* car isn't possible yet (E080) |
+| BUY-003 | what happens to the car when only the part's mod is gone | **Risk:** see BUY-003; keep the id of a part for ever |
+| WHE-006 | whether driving changes with the drawn track; what a change of wheels in the workshop does to it | *None* seen in two drives (E079) |
 | WOR-003 | how far a part is dented itself; parts on lids and wings in a crash | *None* for stock parts on bumper and chassis: they follow the body that carries them |
 | WOR-004, WHE-003 | why mesh on a wheel joint sometimes stands still for the life of a car (3 spawns in 162); the normal start is late too, by about 100 updates | **Risk:** use the game's rims and tyres. Rims of our own only as an experiment |
 | INS-001 | whether the dial surfaces may be bent for another dashboard | *None:* a new dashboard gets working dials with `dials.py`, also smaller and tilted ones (E066, E067). **Limit:** the face is that of a stock car |
@@ -24,6 +27,7 @@ One row per finding with open questions; the questions themselves are in the fin
 | SEA-003 | what in the model file shifts the passenger's pose by up to 12 cm between cars of one layout | **Limit:** the footwell must fit the pose of the layout, not the other way round; another stock layout may be chosen |
 | SOU-001 | whether a sound record under an add-on's own name would be found | **Limit:** an add-on sounds like the game's general car unless a mod sets its sounds (SOU-002) |
 | SOU-002 | engine speed with another gearbox | **Risk:** let a person listen, an electric car while it drives. **Limit:** only the sounds of a stock car, no sound of its own |
+| DAM-012 | why a front splitter of our own still tears into thin strips when a hard crash knocks it off | **Limit:** only to be seen, no exception; the stock splitter doesn't do it (E082) |
 | DAM-004, DAM-007, DAM-009, DAM-010 | when doors and lids come off by a crash alone; whether a bumper or wing can be kept on for certain; what the record "damage of a car" does | **Risk:** keep the donor's bodies and mounts and hang panels on the donor's joints; check a crash in game |
 | DOO-003 | where the 60 % come from to which a prompt opens the engine cover. The angle follows the limit, so nothing depends on it | *None* |
 | HAN-004, HAN-002, MET-007 | meaning of most handling numbers | *Keep the donor's* and change only the tested ones: mass, torque, shift point, wheel mass, lock, grip, drag, centre of mass, engine inertia, roll centre |

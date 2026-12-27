@@ -39,6 +39,8 @@ cd .. && python3 -m venv forge-venv && forge-venv/bin/pip install \
 | `hinge-in-cage.patch` | Both clones, after `any-body.patch`. A lid whose hinge lies beside it (the Furai's engine cover, 25 cm ahead) pulls its damage cage out to that hinge; before, the lid jumped there in the first hard crash. |
 | `window-mover.patch` | Both clones. A moved door keeps the donor's local numbers for its `window_*_mover` joint, because the game places that joint itself; the window joint takes the rest. Without it the door glass stands beside the door by the distance of the two hinges (E058). |
 | `far-model.patch` | Both clones, after the others. Lighter far file: door hardware and steering wheel are simplified too, seams keep 6 cm instead of 2, and `config.far_coarse` (`{node name: metres per vertex}`) thins parts one hardly sees. Furai: 37,035 to 14,967 vertices. |
+| `far-lenses.patch` | Both clones, after `far-model.patch`. Lamp lenses are thinned in the far file too, to one vertex per 2 cm; before, a finely made car's lenses alone could be 28,000 vertices there. |
+| `small-pieces.patch` | Both clones. The compiler stopped with "missing paint geometry" when a small piece with one of the donor's own surfaces (a black dial screen of 82 triangles) had no triangle left in the far file. Now only the paint must be in every level. |
 
 Patch 0003 was dropped with the move from `2d09ff3`: upstream now keeps the source lamp strength itself. If a build stops with "Original game files changed" although they did not, the disk got another device number after a reboot: run `prepare` again. `FORGE_CLONE=<dir>` points `compile.py` at another clone.
 

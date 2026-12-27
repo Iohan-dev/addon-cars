@@ -74,6 +74,14 @@ Some mods come as "Legacy" and "Enhanced": take Legacy. Locked or encrypted mods
 
 **`[tub]`**: a lid with nothing below it shows the road. Depth in metres of a black box under it; 0 if the model has a luggage or engine space of its own.
 
+**`[dials]`** (optional): the donor's working dials on the model's screen. `at` = middle of the screen, `width` in metres, `tilt` in degrees (top leaning ahead). `$PY dials.py --look DONOR` gives the size of the donor's. Give the model's own printed screen `as = "p9 black"` with a `box`, or it shows behind them.
+
+**`[wheels]`** (optional): `spacing_front`, `spacing_rear` (metres each wheel moves out; negative: in, at most 0.08) and `width_front`, `width_rear`. The body is fitted to the donor's wheelbase, but the wheels stay as far apart and as wide as the donor's; a road car on a wide sports car then stands on wheels outside its body. Compare half the body's width at the arches, times the scale, with hub distance plus half the tyre (`findings/WHE-006`).
+
+**`[[own]]`** (optional): workshop parts, see below.
+
+**`sound`** in `[car]`: the stock car whose sounds it takes, for example `raiden` (electric) or the donor. Without it the car sounds like the game's general car (`findings/SOU-001`, `SOU-002`). **`[handling]`**: `fMass` in kg and `fEngineTorqueMultiplier`; the donor's torque x (your mass / its mass) x (its time to 100 km/h / yours) is a good first value (E081).
+
 **`[materials]`**: prefer the game's own surfaces to flat colours of the model; they take dirt, light and paint like stock cars. Paint is `p0`. Often useful: `p9` black, `p11` chrome, `p23` aluminium, `p30` rubber, `p31` steel, `p44` cabin (`findings/MAT-004`). `keep` for what has a picture that matters: badges, stickers, carbon, leather; its own glow is taken away, so a lit screen becomes dark. A nearly black "paint" is trim, not `p0`, or it changes colour with the car. `drop` for tyres, rims, brakes and licence plates (the game brings its own) and for GTA V's dials (`script_rt_...`).
 
 **`[[piece]]`**, one per object and material:
@@ -84,6 +92,8 @@ Some mods come as "Legacy" and "Enhanced": take Legacy. Locked or encrypted mods
 | lamps | `headlight_l`, `headlight_hi_l`, `drlight_lf`, `taillight_l`, `brakelight_l`, `reversinglight_l`, `indicator_lf`, `indicator_lr`, and `_r` |
 | `split = true` | what lies left of the middle becomes `_l`, the rest `_r`. A strip that runs round the nose is cut in the middle |
 | `box = [[...], [...]]` | only the separate parts whose middle lies in this box. `$PY importcar.py parts DIR OBJECT [MATERIAL]` lists them (after `propose`, like `heights`). The entry with the box comes **before** the one that takes the rest |
+| `share = [from, to]` | one light strip, two lamps: this entry gets the part of its breadth between the two numbers (0 = the edge towards the middle of the strip's curve, 1 = the outer edge); a second entry takes the rest |
+| `as = "p9 black"` | another surface than its material has, for this entry only |
 | `mirror = true` | turned over to the other side |
 | `sure` | below 0.7: open the pictures, decide, set 1. `build` lists what is left |
 
@@ -128,9 +138,32 @@ Two things look like faults and are none:
 
 Give the person: what it can do, what can't open or light up and why, author and licence, and the command for their own drive.
 
+### 7. Workshop parts
+
+The game's own workshops sell parts of your own on an add-on, with their own name, shape and price (`findings/WOR-005`, tried in one workshop).
+
+```toml
+[[own]]                          # in map.toml; `build` writes parts.glb and the entries in car.toml
+id = "wing"                      # final once a save holds it
+source = "src/wing.glb"          # placed like the car itself; gta5/mod.sh convert makes one for every part model of a GTA V mod
+like = "vitello_spoiler_01"      # stock part it follows: page of the menu, shops, collision, damage cage
+hides = []                       # joints of the car that disappear with it; [] for none
+name = "Track Wing"
+price = 2400
+```
+
+- Pages exist for bonnet, spoiler, splitter, side splitter, canards, bumpers, diffuser, roof scoops, exhaust, intakes and side steps. **No page:** roll cage and cabin. Leave such parts out and say so.
+- Names for `like`: `$PY partfiles.py DONOR --each`. Take one of the same page, near in size.
+- The donor's shaped parts are taken out of the list by themselves; paint, wheels, liveries and engine parts stay.
+- `newcar.sh` adds the parts. Without rebuilding the car: `$PY addparts.py FROM TO CAR car.toml build.vehicle`.
+- **Parts on a bumper:** take a `like` from the same bumper with about the same reach. The game tears bumper and part into pieces in a crash; `addparts.py` cuts your shape where that happens and carries the tear map over (DAM-012). Crash the car with each of them, hard enough that the bumper comes off. A front splitter still tears into thin strips then (E082, open): only to be seen, so tell the user and go on.
+- Look at every part in the game (view `tryparts` with `PHOENIX_PARTS=slot:part,...`), then buy one in the workshop (`tools/lab/workshop.sh`). `corners up to N cm outside` the damage cage means that place dents roughly.
+- Name and price are rows in the running game's lists, added by the test mod (`drive/parts.rs`). A save made with a part, loaded without the mod, keeps the car and loses the part (E078, `by9`).
+- **A stock car** can get a part too: `addparts.py FROM TO vitello PARTS.toml` (E080).
+
 ## What doesn't work yet
 
-An engine sound of its own; rims of its own that turn; wipers, roofs and spoilers that move; working dials in a foreign dashboard without placing the donor's (`WORKFLOW.md`, step 5); motorcycles and lorries; models in one single mesh beyond a body that drives.
+An engine sound of its own; rims of its own that turn; wipers, roofs and spoilers that move; dials with the model's own faces (the donor's are placed on its screen, `[dials]`); motorcycles and lorries; models in one single mesh beyond a body that drives.
 
 ## Tried with
 
@@ -138,3 +171,4 @@ An engine sound of its own; rims of its own that turn; wipers, roofs and spoiler
 |---|---|---|---|
 | Mazda Furai | GTA V mod, private | Vitello | in the game by day and night, driven, doors and engine cover open; 10 mm light strips closed. Nose lid not cut out, lettering on the turned steering wheel reads backwards, hands above the small wheel |
 | Car Concept | Khronos glTF sample, CC-BY 4.0 | Vitello | mapped by an agent with nothing but this folder; in the game twice by day, twice at night, driven, doors open. Front is one piece and stays shut; no front indicators in the model; the donor's four number plate screws show on the tail |
+| BMW i8 (2015) | GTA V mod, private | Vitello, 0.971 | in the game by day and night, driven, crashed; doors swing up, rear glass opens, the donor's dials work on its screen, eight workshop parts. Nose has no lid in the model; roll cage left out (no page). First build had the wheels 8 to 12 cm outside the body: `[wheels]` |

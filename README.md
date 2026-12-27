@@ -30,7 +30,7 @@ Research notes, tools and test mods for vehicles in GTA VI story mode, game buil
 
 | Works | Works with limits | Doesn't work yet |
 |---|---|---|
-| registration, name, driving, damage, glass, doors, lids, paint, stock textures, trunk, night lamps, a far shape of its own, dials in a new dashboard, sounds of any stock car; import of other people's models, tried with two cars | workshop parts of its own; street traffic (as often as each other model of its group; needs one more entry changed in memory); passenger's feet stay where the donor has them | purchase (the price shows, the game refuses to sell), engine sounds of its own, rims of its own that surely turn, new bodies for motorcycles and lorries |
+| registration, name, driving, damage, glass, doors, lids, paint, stock textures, trunk, night lamps, a far shape of its own, dials in a new dashboard, sounds of any stock car; import of other people's models, tried with three cars; workshop parts with a shape, name and price of their own | the game's workshop sells own parts only while the mods run; buying (works as a test call, there is no shop yet); street traffic (as often as each other model of its group; needs one more entry changed in memory); passenger's feet stay where the donor has them | new parts for stock cars, engine sounds of its own, rims of its own that surely turn, new bodies for motorcycles and lorries |
 
 Tested on one computer, one game build and one host. Read a finding's level before you rely on it.
 

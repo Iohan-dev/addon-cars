@@ -1,0 +1,12 @@
+--- a/compiler/vehicle_paint.py
++++ b/compiler/vehicle_paint.py
+@@ -115,7 +115,8 @@
+         model=ptr(ptr(ptr(field)))
+         n=struct.unpack_from("<H",section,model+16)[0]
+         slots=struct.unpack_from(f"<{n}H",section,ptr(model+32))
+-        if not all(base+i in slots for i in paint_indices):
++        # A small piece of another surface may vanish in the coarse levels; the paint may not.
++        if not all(base+i in slots for i in paint_indices if not isinstance(paint_indices,dict) or paint_indices[i] in (0,36)):
+             raise ValueError("missing paint geometry in compiled LOD")
+         for i,slot in enumerate(slots):
+             if slot-base not in paint_indices:continue

@@ -30,11 +30,34 @@ RESEARCH = ROOT.parent/"vehicle-research" if (ROOT.parent/"vehicle-research").is
 AUDIT = ROOT.parent/"phoenix77gt/build/phoenix-audit"
 DRIVE = ROOT.parent/"phoenix77gt/build/phoenix-drive"
 STARTUP = Path(os.environ.get("PHOENIX_STARTUP") or BUILD/"startup-phoenix77gt")
+REAL_SAVES = INSTALL/"saves"   # the person's own: only ever read
+CLEAN_SAVES = BUILD/"saves-clean"   # saves given for tests; if there are none, a copy of the person's own
 
 
 def file_sha256(path):
     with open(path, "rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def fingerprint(folder):
+    """One hash over names, sizes and contents of a folder's files."""
+    total = hashlib.sha256()
+    for p in sorted(folder.rglob("*")) if folder.is_dir() else []:
+        if p.is_file():
+            total.update(f"{p.relative_to(folder)}\0{file_sha256(p)}\n".encode())
+    return total.hexdigest()
+
+
+def copy_saves(source, scratch, real=REAL_SAVES):
+    """A writable copy of SOURCE in SCRATCH, never in or around the person's own saves, and with no link that leads there."""
+    source, scratch, real = Path(source).resolve(), Path(scratch).resolve(), Path(real).resolve()
+    if scratch == real or scratch in real.parents or real in scratch.parents or scratch.exists():
+        raise RuntimeError(f"Refusing to use {scratch} as scratch saves")
+    if any(p.is_symlink() for p in source.rglob("*")):
+        raise RuntimeError(f"Links in {source}")
+    shutil.copytree(source, scratch, ignore=shutil.ignore_patterns("*.lock", "*.log"))
+    for p in (scratch, *scratch.rglob("*")):  # the source may be write-protected
+        p.chmod(p.stat().st_mode | (0o700 if p.is_dir() else 0o600))
 
 
 def startup_index():
@@ -139,7 +162,7 @@ SAVE_SCENE = ("go airport -2860.3 -273.3 5.0 0\nclock 12:00\nweather am_sunny\n"
 
 
 def set_drive_extra(env, stage, models):
-    """Use the startup set's second model for the manual button or the extra test."""
+    """The startup set's other models: a button each in a manual run, one after another in the extra test."""
     others = [m for m in models if m != "phoenix77gt"]
     # PHOENIX_ONLY=a,b: only these, in this order; the others stay installed. A stock car's name works too.
     if only := os.environ.get("PHOENIX_ONLY"):
@@ -147,7 +170,7 @@ def set_drive_extra(env, stage, models):
     # PHOENIX_COMPARE=vitello: also spawn these stock cars, after the add-ons, to compare the pictures.
     if stage != "play":
         others += [m for m in os.environ.get("PHOENIX_COMPARE", "").split(",") if m]
-    if len(others) > (1 if stage == "play" else 4):
+    if len(others) > 4:
         raise RuntimeError(f"{stage} supports fewer extra add-ons, found " + ", ".join(others))
     if not others:
         if stage != "play":
@@ -156,6 +179,8 @@ def set_drive_extra(env, stage, models):
     sys.path.insert(0, str(ROOT.parent/"phoenix77gt/tools"))
     from identity import key
     env["PHOENIX_DRIVE_EXTRA"] = ",".join(f"{key(m):#018x}" for m in others)
+    names = dict(line.split("\t", 1) for line in (STARTUP/"vehicles.lang").read_text().splitlines() if "\t" in line) if (STARTUP/"vehicles.lang").is_file() else {}
+    env["PHOENIX_DRIVE_NAMES"] = ",".join(f"{names.get(f'vsdk_make_{m}', '')} {names.get(f'vsdk_name_{m}', m)}".strip().replace(",", " ") for m in others)
     print("extra add-ons:", ", ".join(f"extra{i or ''}={m}" for i, m in zip((0, 2, 3, 4), others)))
 
 
@@ -200,6 +225,8 @@ def run(stage, launch, saves=None, addon_on_load=False, views=None, stock=True):
     if stage == "save-load" and saves is None:
         raise RuntimeError("save-load needs --saves <saves-after folder of a save-make run>")
     env = dict(os.environ)
+    if addon and (STARTUP/"own-items.tsv").is_file() and env.get("PHOENIX_ITEMS") != "off":  # names and prices of the add-ons' own workshop parts (addparts.py, parts.rs)
+        env["PHOENIX_ITEMS_FILE"] = str((STARTUP/"own-items.tsv").resolve())
     for var in DRIVE_VARS:
         env.pop(var, None)
     index = startup_index() if addon else None
@@ -213,7 +240,7 @@ def run(stage, launch, saves=None, addon_on_load=False, views=None, stock=True):
         build_drive()
     mod_id = package.name
     game = Path(tomllib.loads(CONFIG.read_text())["game"])
-    saves = Path(saves).resolve() if saves else INSTALL/"saves"
+    saves = Path(saves).resolve() if saves else CLEAN_SAVES if CLEAN_SAVES.is_dir() else REAL_SAVES
     if not game.is_dir() or not saves.is_dir() or any(p.is_symlink() for p in saves.rglob("*")):
         raise RuntimeError("Check the game directory and save source first")
     work = Path(tempfile.mkdtemp(prefix=f"{stage}-", dir=BUILD))
@@ -278,6 +305,8 @@ def run(stage, launch, saves=None, addon_on_load=False, views=None, stock=True):
         # PHOENIX_SOUND=1: the title's own sound goes to a file, taken before the muted output, so nothing is heard.
         wav = work/"sound.wav"
         sound = f"[dev]\naudio_capture = {json.dumps(str(wav))}\n" if os.environ.get("PHOENIX_SOUND") and not play else ""
+        # PHOENIX_KEYS=150:Enter,153:Down: buttons PengVIn itself presses at these seconds after launch, for menus that ignore script calls.
+        keys = f"[dev.keys]\nalways = {json.dumps(os.environ['PHOENIX_KEYS'])}\n" if os.environ.get("PHOENIX_KEYS") and not play else ""
         config.write_text(f"""game = {json.dumps(str(game))}
 [paths]
 saves = {json.dumps(str(scratch))}
@@ -293,7 +322,7 @@ vsync = false
 status = false
 [audio]
 mute = true
-{sound}[input]
+{sound}{keys}[input]
 background_gamepad = false
 """)
         cmd = [str(BIN), "run", "--config", str(config), "--profile", "default",
@@ -317,7 +346,9 @@ background_gamepad = false
                 for var in DRIVE_VARS:
                     print(f"{var}={env.get(var)}")
             return work
-        shutil.copytree(saves, scratch, ignore=shutil.ignore_patterns("*.lock", "*.log"))
+        own = fingerprint(REAL_SAVES)
+        copy_saves(saves, scratch)
+        print("Saves from", saves)
         before = file_sha256(game/"packs.rpf") if addon else None
         with (work/"launch.log").open("w") as log:
             # Tests stay off the user's workspace; "play" is the user's own window.
@@ -331,6 +362,7 @@ background_gamepad = false
         # Keep this run's scratch saves; a later run can start from them with --saves.
         shutil.copytree(scratch, work/"saves-after", ignore=shutil.ignore_patterns("*.lock"))
         print("Saves kept in", work/"saves-after")
+        print("own saves", "UNCHANGED" if fingerprint(REAL_SAVES) == own else "CHANGED")
         if before:
             after = file_sha256(game/"packs.rpf")
             print("packs.rpf sha256 before", before, "after", after,
@@ -352,7 +384,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("stage", nargs="?", default="stage1")
     cli.add_argument("--run", action="store_true", help="Start the muted, windowed test after the dry run")
-    cli.add_argument("--saves", help="Start from this save folder (a saves-after copy) instead of the user's saves")
+    cli.add_argument("--saves", help="Start from this save folder (a saves-after copy) instead of build/saves-clean")
     cli.add_argument("--addon", action="store_true", help="save-load only: keep the stage 3 add-on enabled")
     cli.add_argument("--views", help="look stages: only these review cameras, e.g. eye,dash,beside,seat,wheelfr")
     cli.add_argument("--no-stock", action="store_true", help="look stages: skip the stock Phoenix comparison")

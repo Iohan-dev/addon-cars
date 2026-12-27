@@ -433,3 +433,6 @@ wood1
 wood10
 # Joint of the boot handle in the layouts, found by trying words (chance match: 4 in 100).
 ik_trunk_handle
+# Fields of the shared wheel parts, found by trying words (offset and type checked).
+Spacing
+width

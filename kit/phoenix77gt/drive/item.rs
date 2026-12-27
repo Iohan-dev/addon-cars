@@ -9,10 +9,15 @@ const LOOKUP: usize = 0xb1_ed80;
 const START: [u8; 8] = [0x56, 0x57, 0x48, 0x83, 0xec, 0x28, 0x89, 0xd6];
 /// A row of the table: key, then the record the lookup answers with, whose +8 is the key again.
 const ROW: usize = 0x68;
+/// Cells of a row: the model of a workshop part, and the part's key.
+const MODEL: usize = 5;
+const PART: usize = 6;
 
 struct Item {
     key: u32,
     donor: u32,
+    /// Workshop parts: the part this item fits, and its model.
+    fits: Option<(u32, u64)>,
     /// Our row, in u64 cells: written once under the lock, before `ready` says so.
     row: [AtomicU64; ROW / 8],
     from: AtomicU64,
@@ -51,6 +56,10 @@ unsafe extern "win64" fn lookup(table: usize, key: u32) -> usize {
         };
         named(0);
         named(2);
+        if let Some((part, model)) = item.fits {
+            item.row[MODEL].store(model, Ordering::Relaxed);
+            item.row[PART].store(u64::from(part), Ordering::Relaxed);
+        }
         item.from.store(donor as u64, Ordering::Release);
     }
     item.row[1].as_ptr() as usize
@@ -63,13 +72,14 @@ pub fn wanted(text: &str) -> Vec<(u32, u32)> {
 
 /// Puts our function in front of the lookup, if any item is asked for. None: nothing to do.
 pub fn start(host: &Host) -> Option<Result<usize, String>> {
-    let list = wanted(&std::env::var("PHOENIX_ITEM_AS").ok()?);
+    let mut list: Vec<_> = wanted(&std::env::var("PHOENIX_ITEM_AS").unwrap_or_default()).into_iter().map(|(k, d)| (k, d, None)).collect();
+    list.extend(super::parts::wanted().unwrap_or_default().into_iter().map(|o| (o.item, o.like, Some((o.part, o.model)))));
     if list.is_empty() || ORIGINAL.load(Ordering::Acquire) != 0 {
         return None;
     }
     let n = list.len();
-    let _ = ITEMS.set(list.into_iter().map(|(key, donor)| Item {
-        key, donor, row: [const { AtomicU64::new(0) }; ROW / 8], from: AtomicU64::new(0), lock: Mutex::new(()), asked: AtomicU32::new(0), said: AtomicU32::new(0),
+    let _ = ITEMS.set(list.into_iter().map(|(key, donor, fits)| Item {
+        key, donor, fits, row: [const { AtomicU64::new(0) }; ROW / 8], from: AtomicU64::new(0), lock: Mutex::new(()), asked: AtomicU32::new(0), said: AtomicU32::new(0),
     }).collect());
     // SAFETY: the start of the function is compared by the host; the trampoline is stored before the jump goes live.
     let ok = unsafe { host.hooks().install_detour_into(host.title_base() + LOOKUP, Some(&START), lookup as *const () as usize, &ORIGINAL) };

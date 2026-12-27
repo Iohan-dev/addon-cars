@@ -6,7 +6,7 @@
 |---|---|---|
 | [Vehicle Forge](https://github.com/zexrox/vehicle-forge) | GPL-3.0 | the compiler; `kit/vfs-port/forge-linux` holds patches for it, the archive reader uses its code |
 | Vehicle Forge PR #29 | GPL-3.0 | start of the Vitello donor patch |
-| [VISE](https://github.com/letilav0/VISE) | MIT | the way of registering a vehicle, ported in `kit/vfs-port/stage1` to `stage3` |
+| [VISE](https://github.com/letilav0/VISE) | MIT | the way of registering a vehicle, ported in `kit/vfs-port/stage1` to `stage3`; pull requests #536 and #537 show the function every workshop list ends in |
 | [OpenRage](https://github.com/ragetools/openrage) | MIT | many record layouts, commit 5f5c0d5 |
 | PengVIn | GPL-3.0 | the Linux host and its mod interface; `drive/person.rs` follows its mod villain-wear |
 | [CodeWalker](https://github.com/dexyfex/CodeWalker) | MIT | reads GTA V models during an import (not included) |
@@ -27,6 +27,8 @@
 | [VI Native Reference](https://github.com/EMUMUI/VI-Native-Reference) | names of script calls, with how sure each is |
 | [Too Much Baggage](https://github.com/sjackp/Too-Much-Baggage) | check of the stash bag's item |
 | [Uno-VI](https://github.com/PedroRBC/Uno-VI), [s21carloader](https://github.com/Parricidium/s21carloader) | first examples of new cars; the second one's switched-off signature check is not used here |
+| [VI-Reinforced-Vehicle-Parts](https://github.com/maltyjava/VI-Reinforced-Vehicle-Parts) | that rows in the running game's lists are enough to sell own parts in the workshops, and which lists |
+| [gta6-mod-shops](https://github.com/Nemilosu-Kazzak/gta6-mod-shops) (MIT) | places of the workshops |
 | [redline-suite](https://github.com/ywsav/redline-suite) | engine sound records |
 | GTA-VI-Car-Tool (no longer public) | glow points in front of the lens |
 

@@ -400,6 +400,29 @@ def tub(lid, depth):
     return np.concatenate(P), np.concatenate(F), [middle[0], middle[1], floor]
 
 
+def strip(x, p, lo, hi):
+    """the piece of a light strip between two shares of its width, 0 = the side towards the strip's middle point, 1 = the outer one; cut clean along its length"""
+    used, f = np.unique(x["f"], return_inverse=True); f = f.reshape(-1, 3); q = p[used]; places, back = np.unique(np.round(q, 5), axis=0, return_inverse=True); back = back.reshape(-1); middle = places.mean(0); t = np.zeros(len(places))
+    for i, c in enumerate(places):
+        near = places[((places-c)**2).sum(1) < .03**2]; along, side = np.linalg.svd(near-near.mean(0), full_matrices=False)[2][:2]; side = side*(np.sign((near.mean(0)-middle)@side) or 1)
+        here = near[np.abs((near-c)@along) < .008]; d = (here if len(here) > 3 else near)@side; t[i] = (c@side - d.min())/max(np.ptp(d), 1e-6)
+    data = np.concatenate([q, x["n"][used], x["uv"][used], t[back][:, None]], 1); out = []
+    for tri in data[f]:                                         # each triangle is clipped at both borders
+        for border, sign in ((lo, 1), (hi, -1)):
+            new = []
+            for a, b in zip(tri, np.roll(tri, -1, 0)):
+                u, v = sign*(a[-1]-border), sign*(b[-1]-border)
+                if u >= 0: new.append(a)
+                if (u >= 0) != (v >= 0): new.append(a+(b-a)*u/(u-v))
+            tri = np.array(new)
+            if len(tri) < 3: break
+        out += [(tri[0], tri[k], tri[k+1]) for k in range(1, len(tri)-1)]
+    if not out:
+        raise SystemExit(f"share = [{lo}, {hi}] leaves nothing of {x['node']} / {x['material']}")
+    v = np.array(out).reshape(-1, data.shape[1]); f = np.arange(len(v)).reshape(-1, 3); f = f[np.linalg.norm(np.cross(v[f[:, 1], :3]-v[f[:, 0], :3], v[f[:, 2], :3]-v[f[:, 0], :3]), axis=1) > 1e-10]
+    return dict(x, n=v[:, 3:6], uv=v[:, 6:8], f=f), v[:, :3]
+
+
 def heights(d, right):
     """vertical lines through the kept pieces: where they meet a surface"""
     g = Glb(d/"source.glb"); M = the_map(d); T = M["place"]; gone = {(e["object"], e.get("material")) for e in M["piece"] if e["to"] == "drop"}; hits = defaultdict(list)
@@ -426,12 +449,26 @@ def parts(d, node, material=None):
                 v = p[np.unique(x["f"][part == k[j]])]; a, b = v.min(0), v.max(0); print(f"  {n[j]} | {((a+b)/2).round(3).tolist()} | {a.round(2).tolist()} | {b.round(2).tolist()}")
 
 
+def own_parts(d, M, T, turn):
+    """[[own]] of the map: the mod's workshop parts, placed like the car, as objects of parts.glb. Returns their entries for car.toml, which addparts.py reads"""
+    doc = out = None; text = "\n[parts]\ndrop = \"shaped\"\n"
+    for e in M["own"]:
+        g = Glb(d/e["source"]); s = []
+        if out is None: out = Out(g); out.doc.pop("images", None); out.doc.pop("textures", None); out.doc.pop("samplers", None)
+        for x in g.pieces:
+            m = e.get("as") or M["materials"].get(x["material"], "p9 black"); m = m if re.match(r"p\d+", m) else "p9 black"
+            if m != "drop": s.append((out.material(m, None), place(x["p"], T), turn(x["n"]), x["uv"], x["f"]))
+        if not s: raise SystemExit(f"FAIL [[own]] {e['id']}: nothing in {e['source']}")
+        out.node(e["id"], (0, 0, 0), s); text += "\n[[part]]\nfile = \"parts.glb\"\n"+"".join(f"{k} = {toml(e[k])}\n" for k in ("id", "like", "slot", "joint", "hides", "name", "price", "item") if k in e)
+    out.save(d/"parts.glb"); print(f"{d/'parts.glb'}: {len(M['own'])} workshop parts"); return text
+
+
 def build(d):
     g = Glb(d/"source.glb"); M = the_map(d); T, car, pts = M["place"], M["car"], M.get("points", {}); bad, open_ = [], []
     if not re.fullmatch("[a-z][a-z0-9_]{6,30}", car.get("model", "")):
         bad.append("[car] model: 7 to 31 small letters and digits, a letter first")
     if T.get("sure", 1) < .7: open_.append("[place]: does the nose look ahead? look at look/front.png and look/left.png, then set sure = 1")
-    bad += [f"[points] {w} is missing" for w in WHEELS if w not in pts]; parts = defaultdict(list); left = [np.ones(len(x["f"]), bool) for x in g.pieces]; hit = set()
+    bad += [f"[points] {w} is missing" for w in WHEELS if w not in pts]; parts = defaultdict(list); left = [np.ones(len(x["f"]), bool) for x in g.pieces]; hit, hit_share = set(), set()
     for k, e in enumerate(M.get("piece", [])):
         if e.get("sure", 1) < .7: open_.append(f"{e['object']} / {e['material']} -> {e['to']} (sure {e['sure']})")
         for i, x in enumerate(g.pieces):
@@ -452,11 +489,15 @@ def build(d):
             left[i] &= ~take; to = e["to"]
             if to == "drop" or not take.any():
                 continue
+            if "as" in e:                                               # another surface than its material's row says, for this entry only
+                x = dict(x, surface=e["as"])
+            if "share" in e:                                            # one strip, two lamps: each gets a part of its width; the rest waits for the other entry
+                left[i] |= take; hit_share.add((x["node"], x["material"])); x, p = strip(dict(x, f=x["f"][take]), p, *e["share"]); take = np.ones(len(x["f"]), bool); side = p[x["f"]].mean(1)[:, 0]
             for name, t in ([(re.sub("_[lr]([fr]?)$", r"_l\1", to), take & (side < 0)), (re.sub("_[lr]([fr]?)$", r"_r\1", to), take & (side >= 0))] if e.get("split") else [(to, take)]):
                 if t.any():
                     parts[name].append((dict(x, f=x["f"][:, ::-1], over=True) if over else x, p, t))
     bad += [f"no such object and material in the model: {e['object']} / {e.get('material')}" for k, e in enumerate(M.get("piece", [])) if k not in hit]
-    bad += [f"no decision for {x['node']} / {x['material']} ({int(l.sum())} triangles)" for x, l in zip(g.pieces, left) if l.any()]
+    bad += [f"no decision for {x['node']} / {x['material']} ({int(l.sum())} triangles)" for x, l in zip(g.pieces, left) if l.any() and (x["node"], x["material"]) not in hit_share]
     if "body" not in parts: bad.append("nothing became `body`")
     for b in bad:
         print("FAIL", b)
@@ -467,7 +508,7 @@ def build(d):
     def surfaces(name, own):
         lens = next((l for l in sorted(LENSES, key=len, reverse=True) if re.fullmatch(l.replace("indicator_f", "indicator_[lr]f").replace("indicator_r", "indicator_[lr]r")+("" if l.startswith("ind") else "_[lr]f?"), name)), None); merged = defaultdict(list)
         for x, p, t in own:
-            m = "lamp" if lens else "glass" if re.match("wind", name) else M["materials"].get(x["material"], "keep")
+            m = "lamp" if lens else "glass" if re.match("wind", name) else x.get("surface") or M["materials"].get(x["material"], "keep")
             if m == "drop": continue
             merged[out.material("keep" if m == "lamp" and not lens else m, x["index"], GLOW[lens.split("_")[0] if lens.startswith("ind") else lens] if lens else None)].append((p, turn(x["n"])*([-1, 1, 1] if "over" in x else [1, 1, 1]), x["uv"], x["f"][t]))
         for k, v in merged.items():
@@ -493,9 +534,12 @@ def build(d):
             if n[6:] in parts: out.node(n, v[0], axis=v[1])
         else:
             out.node(n, v)
-    out.save(d/"body.glb"); hand = M.get("handling", {}); angles = M.get("angles", {})
-    (d/"car.toml").write_text("# Written by importcar.py build from map.toml; change it there.\n"+"\n".join(f"{k} = {toml(car[k])}" for k in ("model", "name", "make", "year", "donor", "author") if car.get(k))+f"\nlicense = {toml(car.get('licence') or 'private')}\nbody = \"body.glb\"\n"
-                              +"".join(f"\n[{t}]\n"+"".join(f"{k} = {toml(v)}\n" for k, v in x.items()) for t, x in (("handling", hand), ("angles", angles)) if x))
+    if M.get("dials"):                                                  # the donor's working dials on the model's screen
+        from dials import add, onto
+        q = M["dials"]; add(out, car["donor"], to=onto(car["donor"], q["at"], q["width"], q.get("tilt", 0)))
+    out.save(d/"body.glb"); shop = own_parts(d, M, T, turn) if M.get("own") else ""; hand = M.get("handling", {}); angles = M.get("angles", {})
+    (d/"car.toml").write_text("# Written by importcar.py build from map.toml; change it there.\n"+"\n".join(f"{k} = {toml(car[k])}" for k in ("model", "name", "make", "year", "donor", "author", "sound") if car.get(k))+f"\nlicense = {toml(car.get('licence') or 'private')}\nbody = \"body.glb\"\n"
+                              +"".join(f"\n[{t}]\n"+"".join(f"{k} = {toml(v)}\n" for k, v in x.items()) for t, x in (("handling", hand), ("angles", angles), ("wheels", M.get("wheels"))) if x)+shop)
     cage(["pictures", d.resolve()/"body.glb", d.resolve()/"built"], [d.resolve()], [])
     print(f"{d/'body.glb'}: {len(out.doc['nodes'])} objects, {sum(out.doc['accessors'][p['indices']]['count']//3 for m in out.doc['meshes'] for p in m['primitives'])} triangles, {sum(out.doc['accessors'][p['attributes']['POSITION']]['count'] for m in out.doc['meshes'] for p in m['primitives'])} vertices; paint: {'yes' if any(re.match(r'p(0|1|5|59|6[0-2])\b', m['name']) for m in out.doc['materials']) else 'NONE, the car cannot be resprayed'}")
     print("moving:", " ".join(n for n in MOVING if n in parts) or "nothing", "| panes:", " ".join(sorted(n for n in parts if n.startswith("wind"))) or "none that can break", "| lamps:", " ".join(sorted(n for n in parts if re.match("|".join(l.split("_")[0] for l in LENSES), n))) or "none")

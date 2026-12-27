@@ -21,6 +21,7 @@ rm -rf "${SET:?}-far"; py ownfar.py "$SET" "$SET-far" $NAME "$SHAPE/vitello_batc
 "$PY" -B "$PORT/../phoenix77gt/tools/raytrace.py" ~/.cache/phoenix-rt "$SET"
 "$PY" -I - "$SET/index.json" $NAME "${FURAI_SOUND:-furia}" <<'P'
 import json, sys
-path, car, donor = sys.argv[1:]; index = json.load(open(path)); index["sounds"] = {} if donor == "none" else {car: donor}
+path, car, donor = sys.argv[1:]; index = json.load(open(path)); sounds = index.setdefault("sounds", {}); sounds.pop(car, None)
+if donor != "none": sounds[car] = donor
 json.dump(index, open(path, "w"), indent=2)
 P

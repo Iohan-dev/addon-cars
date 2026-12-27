@@ -202,7 +202,7 @@ FAR_MOST = 15_000       # vertices of the file for 60 m and more; the largest st
 
 def far_sizes(doc, nodes, read, lamps, most=13_000):
     """{object: metres per vertex} for the far-away file, so that it stays light, and its vertices before and after. The compiler joins what lies in one cell of 8 cm;
-    here objects get larger cells, the cabin and what hides under a lid first, always where most is saved. Lenses stay as they are.
+    here objects get larger cells, the cabin and what hides under a lid first, always where most is saved. Lenses get cells of 2 cm.
     The compiler cuts at joints and materials as well: 24,019 real vertices for 14,181 cells on one car, 13,678 for 9,163 on another, hence 1.7."""
     steps, count = (.08, .11, .16, .22, .3), {}
     for i, m in nodes:
@@ -211,7 +211,7 @@ def far_sizes(doc, nodes, read, lamps, most=13_000):
             v = np.asarray(read(p["attributes"]["POSITION"])).reshape(-1, 3)@m[:3, :3].T+m[:3, 3]; f = np.asarray(read(p["indices"])).reshape(-1, 3) if "indices" in p else np.arange(len(v)).reshape(-1, 3)
             for g, size in enumerate(steps):
                 if f"{i}:{k}" in lamps:
-                    row[g] += len(v); continue
+                    row[g] += len(np.unique(np.round(v/.02).astype(np.int64), axis=0)); continue
                 _, cell = np.unique(np.round(v/size).astype(np.int64), axis=0, return_inverse=True); t = cell.reshape(-1)[f]
                 t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; row[g] += len(np.unique(t))
     at = dict.fromkeys(count, 0); total = lambda: int(1.7*sum(count[n][g] for n, g in at.items())); was = total(); inside = ("chassis", "interior", "engine", "seat", "misc")

@@ -14,10 +14,10 @@ index cde8c75..fc728eb 100644
      new(1,raw)
      link(obj,56,add(71,groups))
 -    link(obj,120,typed(25))
-+    # coronaPositions: some vehicles have one glow point per lamp. VF_LAMP_POINTS=NAME:ROWS adds spare rows for lenses of another
++    # coronaPositions: some vehicles have one glow point per lamp. VF_LAMP_POINTS=NAME:ROWS,... adds spare rows for lenses of another
 +    # shape; the lamp table still names the donor's rows until a tool assigns the new ones.
-+    points=pool(25);owner,_,rows=os.environ.get("VF_LAMP_POINTS","").partition(":")
-+    spare=int(rows)-len(points)//16 if owner==name else 0
++    points=pool(25);rows=dict(x.split(":") for x in os.environ.get("VF_LAMP_POINTS","").split(",") if x)
++    spare=int(rows.get(name,0))-len(points)//16
 +    if spare>0 and points:
 +        if struct.unpack_from("<II",obj,112)!=(len(points)//16,)*2:raise ValueError("unexpected glow points")
 +        points+=points[-16:]*spare

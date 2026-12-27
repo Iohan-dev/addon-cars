@@ -5,7 +5,9 @@
 # Only one game may run at a time. Waiting runs are files in build/lab/queue; a finished one moves to queue/done.
 . "$(dirname "$0")/common.sh"; Q=$OUT/queue; mkdir -p "$Q/done"
 case ${1:-list} in
-add) shift; [ ! -e "$OUT/runs/$1" ] || { echo "run $1 exists, take another name"; exit 1; }; printf '%s\n' "$@" > "$Q/$(date +%s%N)-$1"; ls "$Q" | grep -vc '^done$';;
+add) shift; [ ! -e "$OUT/runs/$1" ] || { echo "run $1 exists, take another name"; exit 1; }
+  for v in ${4//,/ }; do grep -q "^    (\"$v\"," "$ROOT/phoenix77gt/drive/views.rs" || { echo "no view called $v (list: phoenix77gt/drive/views.rs)"; exit 1; }; done   # the mod stops at an unknown name, a run for nothing
+  printf '%s\n' "$@" > "$Q/$(date +%s%N)-$1"; ls "$Q" | grep -vc '^done$';;
 work) exec 9> "$Q.lock"; flock -n 9 || { echo "already at work"; exit 1; }; empty=0
   while [ $empty -lt 4 ]; do
     f=$(find "$Q" -maxdepth 1 -type f | sort | head -1); [ -n "$f" ] || { empty=$((empty+1)); sleep 5; continue; }

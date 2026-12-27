@@ -2,7 +2,7 @@
 # A GTA V car mod -> an ordinary .glb, for importcar.py (../../../IMPORT.md, step 1). Nothing from the mod is run.
 #   mod.sh setup            once: clones CodeWalker at a pinned commit into build/codewalker and builds the reader (needs git and the .NET SDK 10)
 #   mod.sh list MOD.rpf     the models in it
-#   mod.sh convert MOD.rpf MODEL OUT    OUT/MODEL.glb and OUT/convert-info.json. MODEL: the name in the list, without .yft
+#   mod.sh convert MOD.rpf MODEL OUT    OUT/MODEL.glb and OUT/convert-info.json. MODEL: the name in the list, without .yft; several with commas, for a mod's workshop parts (then OUT/MODEL-info.json)
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); PORT=$(cd "$HERE/../.." && pwd); PIN=485d56bec00262ed7fa472261cce7bbc6202b96e
 F=$PORT/build/vehicle-forge; [ -d "$F" ] || F=$PORT/build/vehicle-forge-furai; READER=$F/tools/gta5
