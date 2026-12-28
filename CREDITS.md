@@ -30,6 +30,9 @@
 | [VI-Reinforced-Vehicle-Parts](https://github.com/maltyjava/VI-Reinforced-Vehicle-Parts) | that rows in the running game's lists are enough to sell own parts in the workshops, and which lists |
 | [gta6-mod-shops](https://github.com/Nemilosu-Kazzak/gta6-mod-shops) (MIT) | places of the workshops |
 | [redline-suite](https://github.com/ywsav/redline-suite) | engine sound records |
+| [MazeSpeedworks](https://github.com/rfg533/MazeSpeedworks) (MIT) | that the lists of a car's parts begin with number and room, then the place; which slots wheel upgrades use |
+| CarsVIMod by Lqpv (all rights reserved) | the idea to look at how the game's liveries lie on a body |
+| [Astra XO Modkit](https://github.com/jazzbuzz/astraxo-modkit) (GPL-3.0) | how much light real rubber throws back; that bodywork draws no half-transparent pictures |
 | GTA-VI-Car-Tool (no longer public) | glow points in front of the lens |
 
 Each finding names its own sources. If something of yours is credited wrongly or not at all, please open an issue.

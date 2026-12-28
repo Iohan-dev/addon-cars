@@ -42,3 +42,14 @@ The mod looks the family up in the game's table of all families (+0xa922f20; the
 - **Cause of all three failures:** a list is {number, room, place}, not {place, number, room}. So the mod paired the number of the parts with the place of the list before it, and its own check refused.
 - **State: not reached.** The change is one line in `lists_in`, plus the search for our part's record, which has never run yet. It waits for the user's word, because three tries are the limit of the plan.
 - **Not tested:** what happens to a saved Vitello with such a part when the mod is gone.
+
+## Fourth try, allowed by the user on 27 December
+
+- **Change:** `lists_in` reads {number and room, place}. The new place is written before the new numbers, only if the field still holds what was read, and the numbers only if both equal the stock one. Our part's record is searched in the one table that holds all 138 stock records. Seven tests, built from the values of `stv7`; written by the Codex worker, checked and merged here.
+- **Limits, written before the runs** `stv10`, `stv11`, then the workshop: those at the top; all 138 stock parts are still offered. If the mod's own check refuses again, or anything else differs, there is no fifth try.
+
+## Result of the fourth try: refused again, nothing changed
+
+- `stv10`, `stv11`: the list of the 138 parts is now found, but the search for our part's record stops with "no table holds the stock parts". The Vitello stays as it is, the part doesn't go on. No exception, saves unchanged.
+- **Cause, from the files, without another run:** the check asks for one table that holds all 138 stock records. One of the 138, `166eefbb`, isn't in the vehicle table at all: it comes from the game's shared parts and so lies in another table. A search that asks for all 137 of the vehicle table would fit.
+- **Ended here,** as written before the runs. A fifth try waits for the user's word.

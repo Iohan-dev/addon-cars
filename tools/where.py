@@ -4,7 +4,7 @@ where.py --kinds             every structure found
 where.py --names [TEXT]      the files by name, as far as the public word lists know them
 where.py --hash HEX...      files that hold these 32- or 64-bit numbers, with the structure around each place
 where.py --save NAME OUT     writes one file (private: never into a repository)"""
-import collections, re, struct, sys, zlib
+import functools, collections, re, struct, sys, zlib
 from concurrent.futures import ThreadPoolExecutor
 from locations import DONORS, GAME
 import meta
@@ -31,6 +31,7 @@ def row(line):
     return int(m[1]), collections.Counter({"%08x" % k: n for k, n, _ in t}), len(b)
 
 
+@functools.cache
 def files():
     """name -> line of the listing; unknown names as #hash. Kept in work/ until the listing or the word lists change"""
     import json, mmh3

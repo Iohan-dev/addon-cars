@@ -459,7 +459,7 @@ def own_parts(d, M, T, turn):
             m = e.get("as") or M["materials"].get(x["material"], "p9 black"); m = m if re.match(r"p\d+", m) else "p9 black"
             if m != "drop": s.append((out.material(m, None), place(x["p"], T), turn(x["n"]), x["uv"], x["f"]))
         if not s: raise SystemExit(f"FAIL [[own]] {e['id']}: nothing in {e['source']}")
-        out.node(e["id"], (0, 0, 0), s); text += "\n[[part]]\nfile = \"parts.glb\"\n"+"".join(f"{k} = {toml(e[k])}\n" for k in ("id", "like", "slot", "joint", "hides", "name", "price", "item") if k in e)
+        out.node(e["id"], (0, 0, 0), s); text += "\n[[part]]\nfile = \"parts.glb\"\n"+"".join(f"{k} = {toml(e[k])}\n" for k in ("id", "like", "base", "slot", "joint", "hides", "name", "price", "item") if k in e)
     out.save(d/"parts.glb"); print(f"{d/'parts.glb'}: {len(M['own'])} workshop parts"); return text
 
 
@@ -538,7 +538,7 @@ def build(d):
         from dials import add, onto
         q = M["dials"]; add(out, car["donor"], to=onto(car["donor"], q["at"], q["width"], q.get("tilt", 0)))
     out.save(d/"body.glb"); shop = own_parts(d, M, T, turn) if M.get("own") else ""; hand = M.get("handling", {}); angles = M.get("angles", {})
-    (d/"car.toml").write_text("# Written by importcar.py build from map.toml; change it there.\n"+"\n".join(f"{k} = {toml(car[k])}" for k in ("model", "name", "make", "year", "donor", "author", "sound") if car.get(k))+f"\nlicense = {toml(car.get('licence') or 'private')}\nbody = \"body.glb\"\n"
+    (d/"car.toml").write_text("# Written by importcar.py build from map.toml; change it there.\n"+"\n".join(f"{k} = {toml(car[k])}" for k in ("model", "name", "make", "year", "price", "donor", "author", "sound") if car.get(k))+f"\nlicense = {toml(car.get('licence') or 'private')}\nbody = \"body.glb\"\n"
                               +"".join(f"\n[{t}]\n"+"".join(f"{k} = {toml(v)}\n" for k, v in x.items()) for t, x in (("handling", hand), ("angles", angles), ("wheels", M.get("wheels"))) if x)+shop)
     cage(["pictures", d.resolve()/"body.glb", d.resolve()/"built"], [d.resolve()], [])
     print(f"{d/'body.glb'}: {len(out.doc['nodes'])} objects, {sum(out.doc['accessors'][p['indices']]['count']//3 for m in out.doc['meshes'] for p in m['primitives'])} triangles, {sum(out.doc['accessors'][p['attributes']['POSITION']]['count'] for m in out.doc['meshes'] for p in m['primitives'])} vertices; paint: {'yes' if any(re.match(r'p(0|1|5|59|6[0-2])\b', m['name']) for m in out.doc['materials']) else 'NONE, the car cannot be resprayed'}")

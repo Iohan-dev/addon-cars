@@ -7,7 +7,7 @@ vehicles = ["vitello", "BMW i8"]
 scope = "workshop parts on a bumper"
 depends_on = ["DAM-007", "DAM-011"]
 affects = ["WOR-005"]
-unknown = ["What channel 30 is for", "Whether an add-on's own bumper needs the map too: ours have their front on the chassis", "Why a splitter of our own still tears into thin strips although map, cells and borders are right"]
+unknown = ["Whether an add-on's own bumper needs the map too: ours have their front on the chassis", "Why a splitter of our own on the bumper still tears into thin strips although map, cells and borders are right"]
 
 [[evidence]]
 kind = "command"
@@ -20,4 +20,4 @@ experiment = "E082-parts-on-a-bumper-in-a-crash.md"
 runs = 9
 seen = "the stock splitter comes off whole or in two halves; the stock splitter with only channels 30 and 31 set to 0 is torn into strips on both cars; with other channels changed it isn't."
 +++
-**For producers:** `tools/addparts.py` carries both channels over from the stock part named in `like`, cuts the shape at the borders and refuses triangles that hang on two cells. That isn't enough yet: a front splitter still tears into thin strips in most hard crashes that knock it off (E082). Take a `like` from the same bumper and of about the same reach.
+**For producers:** if the car's own nose or tail hangs on the chassis and can't come off, hang splitter and diffuser there too: `base = "a stock part on the chassis"`. Eight hard crashes with three parts on the i8 left no strips (E082, fourth try). On a real bumper `tools/addparts.py` carries both channels over from the stock part named in `like`, cuts the shape at the borders and refuses triangles that hang on two cells; a front splitter still tears into thin strips there in most crashes that knock it off.

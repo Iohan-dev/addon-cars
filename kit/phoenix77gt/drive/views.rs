@@ -293,7 +293,7 @@ enum Effect {
     Shop,
 }
 /// Name, what to switch on, horizontal field of view in degrees.
-const VIEWS: [(&str, Effect, f32); 119] = [
+const VIEWS: [(&str, Effect, f32); 121] = [
     ("front", Effect::None, 45.),
     ("rear", Effect::None, 45.),
     ("left", Effect::None, 45.),
@@ -311,6 +311,9 @@ const VIEWS: [(&str, Effect, f32); 119] = [
     ("doors", Effect::Doors, 45.),
     ("wheelfl", Effect::None, 45.),
     ("wheelfr", Effect::None, 45.),
+    // Straight down on the edge of a wheel arch, 1 mm to a pixel: does the tyre stand out (E084)?
+    ("archfl", Effect::None, 25.),
+    ("archrl", Effect::None, 25.),
     ("roll", Effect::Roll(0.5), 60.), // about a quarter turn between two pictures
     ("spin", Effect::Roll(9.), 60.),
     ("spinleft", Effect::Roll(9.), 60.),
@@ -540,6 +543,8 @@ fn framing(name: &str, head: Point, pelvis: Point) -> (Point, Point) {
         // Under a cover that is hinged at the tail, over the engine from the left.
         "engine" => ([-0.1, 1.0, 1.1], [-0.55, -0.4, -0.1]),
         "wheelfr" => ([1.7, -1.9, 0.1], [1.37, -0.8, -0.07]),
+        "archfl" => ([1.33, 0.9, 3.], [1.35, 0.9, 0.]),
+        "archrl" => ([-1.37, 0.9, 3.], [-1.35, 0.9, 0.]),
         // First person: just ahead of the face, looking down the bonnet over the wheel.
         "eye" => (at(head, [0.16, 0., 0.06]), at(head, [2., 0., -0.35])),
         "dash" | "swap" => (at(head, [0.72, -0.1 * out, 0.02]), at(head, [0., 0., -0.2])),

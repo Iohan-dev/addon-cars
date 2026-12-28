@@ -12,6 +12,7 @@ from edits import unfindable, wide
 from leaveout import owned
 from locations import DONORS
 from meta import N, S, Body, joaat
+from fastpack import STORED
 from items import fields, of
 import jointlists
 import stations
@@ -166,7 +167,8 @@ def lamps(s, car, donor, maps):
     for h, (first, count, flag) in table.items():
         if not count:
             off.append(known.get(h, "%08x" % h)); continue
-        d = max(np.linalg.norm(mesh-p, axis=1).min() for p in P[first:first+count, :3])
+        Q = P[first:first+count, :3]; near = mesh[((mesh > Q.min(0)-.05) & (mesh < Q.max(0)+.05)).all(1)]; dist = lambda m, p: np.linalg.norm(m-p, axis=1).min(initial=9)
+        d = max(x if (x := dist(near, p)) <= .05 else dist(mesh, p) for p in Q)     # the corners around the lamp first: 20 times as fast, same answer
         if d > .05:
             far[known.get(h, "%08x" % h)] = f"{100*d:.0f} cm"
     say(not far, "glow points lie on the car", "LAM-006, E027", f"{len(far)} lamps shine in the air or not at all: {far}; tools/lamppoints.py moves them" if far else f"{len(P)} points"+(f", switched off: {', '.join(off)}" if off else ""), soft=True)
@@ -201,8 +203,29 @@ def widths(maps):
     say(not bare, "two-byte joint numbers are announced", "MES-003, E030", f"{bare} of {n} sections without the flag: read as one byte, they follow wrong joints; edits.py wideflag sets it" if bare else f"{n} sections")
 
 
+def wheels(s, car):
+    import tyres
+    for wheel, tyre, arch, *_ in tyres.measure(s, car):
+        gap = arch-tyre; say(tyres.GOOD[0] <= gap <= tyres.GOOD[1], f"{wheel}: tyre ends just inside the arch", "E084", f"about {1000*gap:.0f} mm inside; compare photos of the real car, then views archfl and archrl", soft=True)
+
+
+def liveries(maps):
+    """corners the game lays a livery on: a place on its picture (stream 30; (0, 1) = none) and a panel number (last byte of stream 25; 63 = none)"""
+    for name, m in maps.items():
+        on = placed = n = 0
+        for _, _, count, ch, _ in stations.surfaces(m.v, m.p):
+            if ch.get(30, (0, 0))[1] in (4, 8):
+                small = ch[30][1] == 4; uv = stations.take(m.p, count, ch[30], "<i2" if small else "<f4", 2).astype(float); there = (uv != 0).any(1) & (uv != [0, 8192 if small else 1]).any(1)
+                n += count; placed += int(there.sum()); on += int((there & (stations.take(m.p, count, ch[25], "u1", 4)[:, 3] != 63)).sum()) if ch.get(25, (0, 0))[1] == 4 else 0
+        say(on > 0, f"liveries show on the body, {name or 'middle'} file", "E087", f"{on:,} of {n:,} corners have a place on the picture and a panel number"+("" if on else f" ({placed:,} have a place): the workshop sells liveries that don't show; liverymap.py, livery-panels.patch"), soft=True)
+
+
 def metadata(s, car, donor):
     body = zlib.decompressobj().decompress((s/"startup.deflate").read_bytes()); b = Body(body, [car])
+    pools, head = b.t, struct.unpack_from("<Q", body, 40)[0]; end = min([p for _, n, p in pools if n and p > head]+[0x50000000+len(body)]); used = [x for x in struct.unpack_from(f"<{(end-head)//8}Q", body, head-0x50000000) if 0x50000000 < x < struct.unpack_from("<Q", body, 56)[0]]
+    hit = [i for i, (_, n, p) in enumerate(pools, 1) if n and any(p <= x < p+n for x in (head, *used))]
+    n = (s/"startup.deflate").stat().st_size; say(n == STORED, "the packed table has its final size", "MET-002", f"{n} bytes, the game's place holds {STORED}" if n != STORED else "")
+    say(not hit, "the header's table lies outside every pool", "E085", f"pool {hit[0]} was written over it: the game stops while loading" if hit else "")
     have = {}
     for k, _, r in owned(body, car)[0]:
         have[k] = have.get(k, 0)+1
@@ -242,7 +265,7 @@ def main():
     if len(maps) == 3:
         places(s, car, stock, maps)
     if stock and "_hi" in maps:
-        lamps(s, car, stock, maps); glass(maps); widths(maps)
+        lamps(s, car, stock, maps); glass(maps); widths(maps); liveries(maps); wheels(s, car)
     metadata(s, car, donor)
     print(f"{bad} failed, {warned} warnings"); return bad > 0
 

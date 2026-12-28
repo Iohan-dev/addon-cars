@@ -247,6 +247,8 @@ class Map:
     def physics(self):
         groups, children, archetype = self.ptr(0x20), self.ptr(0x28), self.ptr(0x10)
         self.groups, self.children = self.u("H", 0x34), self.u("H", 0x36)
+        if groups is None and children is None and archetype is None and not self.children:      # workshop lids for the front have no body for physics
+            return
         self.take(groups, 0x70*self.groups, "parts (fragment groups)", LAYOUT)
         self.count(groups, self.groups)
         self.count(children, self.children, 16)

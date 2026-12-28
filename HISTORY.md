@@ -56,6 +56,16 @@ What was tried, in order, including what failed. Numbers like E058 are files in 
 - **Own splitters flew into long strips in hard crashes (E082).** Splitting the question in halves with test parts found it: a bumper tears at the borders of three damage cells, and each corner carries a place on a tear map. The tool now cuts shapes at those borders. That made the strips thinner but didn't end them: a front splitter of our own still tears in most hard crashes that knock it off. Open.
 - **Not reached: a new part for a stock car (E080).** Three tries, each refused by the mod's own check before it changed anything. The cause is known: the list of parts stands one field further on than thought.
 
+## 28 December: liveries, whole splitters, a card for each car
+
+- **The game's own liveries show on our cars (E087).** The workshop sold them for our cars, but nothing showed. Cause, found one change at a time: a corner wears a livery only if it has a place on the picture *and* a panel number other than 63, and Vehicle Forge writes 63 everywhere. `tools/liverymap.py` gives the places, the patch `livery-panels.patch` the numbers.
+- **Splitters no longer tear (E082, fourth try).** They took joint and damage cage from the bumper, which tears into three pieces. With `base` in `addparts.py` they hang on the chassis, like the cars' own noses.
+- **A race livery as an extra part (E085).** The Furai comes clean; its stickers, a wing flap, a front splitter and canards are options with own names and prices. The livery is a part of three pieces that carries its own picture; it stands on the workshop's page "Decals", because the page for liveries shows only the game's stripes. All four were bought at their prices and taken off again. On the way: a table between the pools of the vehicle table that must not move (MET-010).
+- **Wheels like the real car's (E084).** The i8's wheels stood 3 to 4 cm too far in. Since then real figures come first: `tools/fidelity.py` puts the real car's and the game's side by side (E088). It showed at once that the i8 was a second too quick to 100 km/h, because an earlier measurement had counted from the wrong moment.
+- **Cars in the garage (E086).** `garage.sh` buys our cars in a test save; `play` starts from it and keeps the progress.
+- **Open: the workshop's stripes on the Furai (E087).** In 7 of 13 starts at least one design lost its pattern; on the stock Vitello it never did (4 starts). Two tries failed, the cause is unknown.
+- **Again not reached: a new part for a stock car (E080, fourth try).** One of its 138 parts is shared with other cars and stands in another table; the mod's own check refused.
+
 ## Next
 
-A shop to buy the car in, driving it out of a garage, a part for a stock car, and imports onto other donors than the Vitello.
+A shop to buy the car in, a part for a stock car, own workshop parts that wear the liveries too, and imports onto other donors than the Vitello.

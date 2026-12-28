@@ -9,12 +9,14 @@ SRC=$WORK/VehicleForge; W=$LABS/vehicle-forge-lab-$S; rm -rf "${W:?}" "$VFS/buil
 for x in GameData References catalog.json Compression; do [ ! -e "$SRC/$x" ] || cp -a --reflink=auto "$SRC/$x" "$W/VehicleForge/"; done
 [ ! -d "$SRC/Installed/phoenix77gt" ] || cp -a --reflink=auto "$SRC/Installed/phoenix77gt" "$W/VehicleForge/Installed/"
 grep -rl "$SRC/" "$W/VehicleForge" --include=*.json | while read -r f; do sed -i "s|$SRC/|$W/VehicleForge/|g" "$f"; done
+export VR_DRAFT=1   # the table is packed to its final size by the last step, shopitem.py
 export WORK=$W LOCALAPPDATA=$W VR_FORGE_WORK=$W; case $DONOR in phoenix|vitello) fresh;; *)   # any other donor: what the compiler must know about it is read from the game's own files
   export FORGE_CLONE=$VFS/build/vehicle-forge-any VR_FORGE=$VFS/build/vehicle-forge-any VF_DONORS=$W/donors.json; echo "{}" > "$VF_DONORS"; DONOR=vitello fresh
   (cd "$VR"; VF_DONORS= "$PY" -B tools/donorfacts.py "$VF_DONORS" "$DONOR"; "$PY" -B -W ignore tools/donorfacts.py "$VF_DONORS" "$DONOR" --install) > "$D/donor.log" 2>&1 || { tail -5 "$D/donor.log"; exit 1; };; esac
 export VF_LAMP_POINTS=${VF_LAMP_POINTS-$CAR:4000}  # glow points of the new car's lamps, if its donor has fewer
 fail(){ echo "$1:"; tail -"${2:-12}" "$L"; exit 1; }
 echo "1/5 project"; "$PY" -B -W ignore "$T/newcar.py" "$D"; [ -z "$ONLY" ] || exit 0
+(cd "$T"; "$PY" -B -W ignore liverymap.py "$D/build.vehicle") || fail "picture coordinates for the liveries"   # E087
 echo "2/5 compile"; forge build "$D/build.vehicle" > "$L" 2>&1 || fail "the compiler stopped"
 grep -i "^warning\|unmatched\|no matching" "$L" || true; N=$(sed -n 's/^native package: //p' "$L" | tail -1)
 if [ -n "${ALSO:-}" ]; then forge build "$(realpath "$ALSO")" > "$L.also" 2>&1 || { L=$L.also; fail "the compiler stopped at $ALSO"; }; forge install "$(sed -n 's/^native package: //p' "$L.also" | tail -1)" >> "$L.also" 2>&1; fi
@@ -31,4 +33,5 @@ rm -rf "${X:?}" "$X.a"; mv "$X.b" "$X"
 "$PY" -B -W ignore "$T/lampsizes.py" --fix-set "$X" "$CAR" >> "$L" 2>&1 || fail "lamp sizes"  # brightness of the lenses, LAM-004
 if grep -qE '^\[(\[part\]|wheels)\]' "$D/car.toml"; then mv "$X" "$X.a"; "$PY" -B -W ignore "$T/addparts.py" "$X.a" "$X" "$CAR" "$D/car.toml" "$D/build.vehicle" 2>> "$L" | tee -a "$L" || fail "workshop parts"; rm -rf "${X:?}.a"; fi   # E077
 O=$(sed -n 's/^sound *= *"\([a-z0-9_]*\)".*/\1/p' "$D/car.toml"); [ -z "$O" ] || "$PY" -I -c 'import json, sys; p, c, o = sys.argv[1:]; i = json.load(open(p)); i.setdefault("sounds", {})[c] = o; json.dump(i, open(p, "w"), indent=2)' "$X/index.json" "$CAR" "$O"   # SOU-002
+P=$(sed -n '/^\[/q; s/^price *= *\([0-9]*\).*/\1/p' "$D/car.toml"); VR_DRAFT=${ALSO:+1} "$PY" -B -W ignore "$T/shopitem.py" "$X" "$CAR${P:+=$P}" >> "$L" 2>&1 || fail "shop item"   # E086
 echo "5/5 check"; "$PY" -B -W ignore "$T/checkcar.py" "$VFS/build/startup-$S" "$CAR" "$DONOR" | tee "$D/check.txt" | grep -v "^ok" || true

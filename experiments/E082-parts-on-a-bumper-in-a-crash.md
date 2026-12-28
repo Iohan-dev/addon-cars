@@ -66,3 +66,24 @@ Eight hard crashes of the i8 (engine health 0 to 0.24 afterwards) and of a stock
 - The thin line in the Vitello's picture of `ig4` is a braided cable of the airport.
 - **Open guess:** a cell itself is torn, not only its borders, and the game hides the torn place by the map. In a stock part the mesh and the map fit each other there; ours only follow the map.
 - Three fixes are used up. A fourth waits for the user's word. The fault is only to be seen, and only after the splitter has been torn off.
+
+## Fourth try, allowed by the user on 27 December: on the chassis
+
+- **Idea:** not another repair of the tear map but another carrier. The i8's and the Furai's own nose hang on the chassis and never come off, so a splitter that hangs on the bumper is torn from a car that keeps its nose. With `base = "vitello_spoiler_01"` a part takes joint, damage cage and files from a stock part on the chassis; slot, shops, features and price item still follow the stock splitter.
+- **Limits, written before the runs** (set `startup-i8g`): `qc1`, `qc2`, `qc3` race splitter, `qc4`, `qc5`, `qc6` street splitter, `qc7`, `qc8` diffuser; hard crash with at least 0.5 engine health lost; judged on enlarged pictures.
+
+| Passed | Failed |
+|---|---|
+| no strips in all eight; the part dents with the nose or tail; no exception | any strip, or a part left in the air. Then no fifth try: these parts leave the shop |
+
+## Result of the fourth try: passed
+
+| Runs | Part | Engine health afterwards | Strips on enlarged pictures |
+|---|---|---|---|
+| `qc1`, `qc2`, `qc3` | race splitter | 0.48, 0.26, 0.38 | none |
+| `qc4`, `qc5`, `qc6` | street splitter | 0.30, 0.26, 0.49 | none |
+| `qc7`, `qc8` | diffuser | 0.42, 0.24 | none |
+
+- The nose is dented each time and the splitter stays with it. No exception, saves and `packs.rpf` unchanged.
+- **Limits of this result:** all eight crashes are frontal, so the diffuser was never hit itself, and the last picture shows the car from the front right, with the outermost tip of the nose cut off in some.
+- **So:** a part belongs on the body that really carries it in the finished car. For an add-on whose nose hangs on the chassis that is a base on the chassis, not the donor's bumper.

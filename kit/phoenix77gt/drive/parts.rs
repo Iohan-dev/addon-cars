@@ -7,9 +7,10 @@
 use super::buy::{Lent, key, kept, priced, print, rows, word};
 use super::unlock;
 use pengvin_mod::Host;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Own {
@@ -174,6 +175,7 @@ const TABLES: std::ops::Range<usize> = 0xa92_2e00..0xa92_3100;
 /// Every record has its name here, families and parts alike.
 const RECORD_NAME: usize = 0x20;
 const FAMILY_SIZE: usize = 0x80;
+const MAX_LIST: usize = 4095;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Longer {
@@ -186,7 +188,7 @@ pub fn parse_lists(text: &str) -> Result<Vec<Longer>, String> {
     for line in text.lines().filter(|l| !l.is_empty()) {
         let w: Vec<&str> = line.split('\t').collect();
         let hex = |i: usize| u32::from_str_radix(w.get(i)?, 16).ok().filter(|h| *h != 0);
-        let one = || Some((hex(0)?, (w.get(1)?.parse::<usize>().ok().filter(|n| (1..4096).contains(n))?, u64::from_str_radix(w.get(2)?, 16).ok()?), hex(3)?));
+        let one = || Some((hex(0)?, (w.get(1)?.parse::<usize>().ok().filter(|n| (1..=MAX_LIST).contains(n))?, u64::from_str_radix(w.get(2)?, 16).ok()?), hex(3)?));
         let (family, stock, part) = one().filter(|_| w.len() == 4).ok_or_else(|| format!("own list: bad line {line:?}"))?;
         match all.iter_mut().find(|l| l.family == family) {
             Some(l) if l.stock == stock && !l.parts.contains(&part) => l.parts.push(part),
@@ -253,14 +255,12 @@ pub fn keep_lists(host: &Host) -> Vec<String> {
 fn lengthen(host: &Host, want: &Longer) -> Result<Option<String>, String> {
     let Some(record) = family(host, want.family) else { return Ok(None) };
     look(host, want.family, record);
-    // The record's lists are {place, number, room}, the parts' one holds places of their records; which of them holds the parts, the fingerprint tells.
     let fields = read(host, record as u64, FAMILY_SIZE).ok_or_else(|| format!("family {:08x}: its record {record:#x} can't be read", want.family))?;
-    let lists: Vec<(usize, usize, [u32; 2])> = lists_in(&fields);
-    let sizes = [want.stock.0, want.stock.0 + want.parts.len()];
+    let total = want.stock.0.checked_add(want.parts.len()).filter(|n| *n <= MAX_LIST).ok_or("too many parts")?;
     let mut seen = String::new();
-    for &(field, at, [n, room]) in &lists {
+    for (field, at, [n, room]) in lists_in(&fields) {
         let _ = write!(seen, " {field:#x}:{n}/{room}");
-        if !sizes.contains(&(n as usize)) {
+        if ![want.stock.0, total].contains(&(n as usize)) {
             continue;
         }
         let Some(records) = read(host, at as u64, 8 * n as usize) else { continue };
@@ -274,19 +274,40 @@ fn lengthen(host: &Host, want: &Longer) -> Result<Option<String>, String> {
         };
         match longer(&have, want) {
             Ok(None) => return Ok(None),
-            Ok(Some(_)) => records.extend(part_records(host, records[0], &want.parts)?),
+            Ok(Some(_)) => records.extend(part_records(host, &records, &want.parts)?),
             Err(e) => {
                 let _ = write!(seen, " ({e}; starts {:x?})", &have[..have.len().min(6)]);
                 continue;
             }
         }
-        let new: &'static [u64] = Box::leak(records.into_boxed_slice());
-        // SAFETY: the list's own three fields, on the script thread. The longer list first, so that the old number still finds what it found; it stays for good.
-        unsafe {
-            ((record + field) as *mut usize).write_volatile(new.as_ptr() as usize);
-            ((record + field + 8) as *mut [u32; 2]).write_volatile([new.len() as u32; 2]);
+        let address = record.checked_add(field).filter(|a| fits(*a as u64, 16, 8)).ok_or("bad list header address")?;
+        let new = records.into_boxed_slice();
+        let changed = || format!("family {:08x}: list changed at {address:#x}", want.family);
+        let current = read(host, address as u64, 16).ok_or_else(changed)?;
+        let counts = new_counts((at, [n, room]), &current, want.stock.0, new.len()).ok_or_else(changed)?;
+        let old_counts = word(&current, 0);
+        let new = Box::into_raw(new);
+        let new_at = new.cast::<u64>() as u64;
+        // SAFETY: aligned fields of the live record, on the script thread. The new place comes first
+        // so the old number still finds the same entries. Once published, the list stays for good.
+        match host.memory_ext().run_guarded(|| unsafe {
+            let place = AtomicU64::from_ptr((address + 8) as *mut u64);
+            let size = AtomicU64::from_ptr(address as *mut u64);
+            if size.load(Ordering::Relaxed) != old_counts || place.compare_exchange(at as u64, new_at, Ordering::Release, Ordering::Relaxed).is_err() {
+                return None;
+            }
+            Some(place.load(Ordering::Relaxed) == new_at && size.compare_exchange(old_counts, counts, Ordering::Release, Ordering::Relaxed).is_ok())
+        }) {
+            Ok(Some(true)) => {}
+            Ok(None) => {
+                // SAFETY: the place was never published.
+                drop(unsafe { Box::from_raw(new) });
+                return Err(changed());
+            }
+            Ok(Some(false)) => return Err(changed()),
+            Err((signal, _)) => return Err(format!("family {:08x}: publishing the list at {address:#x} faulted ({signal:#x})", want.family)),
         }
-        return Ok(Some(format!("own parts: family {:08x} at {record:#x}+{field:#x} lists {} parts instead of {n} (room {room})", want.family, new.len())));
+        return Ok(Some(format!("own parts: family {:08x} at {record:#x}+{field:#x} lists {total} parts instead of {n} (room {room})", want.family)));
     }
     Err(format!("family {:08x}: no stock list of parts at {record:#x}; left as it is; lists:{seen}", want.family))
 }
@@ -317,34 +338,75 @@ fn look(host: &Host, wanted: u32, at: usize) {
     }
 }
 fn name(host: &Host, record: u64) -> Option<u32> {
-    read(host, record.checked_add(RECORD_NAME as u64)?, 4).map(|b| key(&b))
+    let at = record.checked_add(RECORD_NAME as u64)?;
+    let mut b = [0; 4];
+    (fits(at, b.len(), 4) && host.memory().read(at as usize, &mut b)).then(|| key(&b))
 }
-/// The records of our own parts, out of the table in which a stock part's record stands.
-fn part_records(host: &Host, stock: u64, parts: &[u32]) -> Result<Vec<u64>, String> {
-    let m = host.memory();
-    let word = |at: usize| read(host, at as u64, 8).and_then(|b| b.try_into().ok()).map(u64::from_le_bytes);
-    let heap = word(host.title_base() + HEAP).ok_or("no heap of records")?;
-    let want = stock.checked_sub(heap).and_then(|r| u32::try_from(r).ok()).ok_or("a part's record outside the heap")?;
-    for global in TABLES.step_by(8) {
-        // SAFETY: a plain number, read through the host, which checks that the memory is there.
-        let Some((n, refs)) = word(host.title_base() + global).filter(|t| *t != 0).and_then(|t| unsafe { m.read_val::<u32>(t as usize + 0x14) }.zip(word(t as usize + 0x18))) else { continue };
-        let Some(refs) = (1..200_000).contains(&n).then(|| read(host, refs, 4 * n as usize)).flatten() else { continue };
-        let refs: Vec<u32> = refs.chunks_exact(4).map(key).collect();
-        if !refs.contains(&want) {
+fn fits(at: u64, len: usize, align: u64) -> bool {
+    at >= 0x10000 && at % align == 0 && at.checked_add(len as u64).is_some_and(|end| end <= 1 << 47)
+}
+/// Find one table holding the whole stock list before looking up any new name.
+fn part_records(host: &Host, stock: &[u64], parts: &[u32]) -> Result<Vec<u64>, String> {
+    let base = host.title_base() as u64;
+    let data = |at, len, align| fits(at, len, align).then(|| read(host, at, len)).flatten();
+    let heap = base.checked_add(HEAP as u64).and_then(|at| data(at, 8, 8)).map(|b| word(&b, 0))
+        .filter(|at| fits(*at, 1, 4)).ok_or("no heap of records")?;
+    let stock = stock.iter().map(|r| u32::try_from(r.checked_sub(heap)?).ok().filter(|r| *r != 0))
+        .collect::<Option<Vec<_>>>().ok_or("a part's record outside the heap")?;
+    let first = *stock.first().ok_or("no stock parts")?;
+    let globals = base.checked_add(TABLES.start as u64).and_then(|at| data(at, TABLES.len(), 8)).ok_or("no tables of records")?;
+    let (mut checked, mut found) = (HashSet::new(), None);
+    for table in globals.chunks_exact(8).map(|b| word(b, 0)) {
+        if !fits(table, 0x20, 8) {
             continue;
         }
-        let names: Vec<(u32, u64)> = refs.iter().filter(|r| **r != 0).map(|r| heap + u64::from(*r)).filter_map(|r| Some((name(host, r)?, r))).collect();
-        return parts.iter().map(|p| names.iter().find(|(n, _)| n == p).map(|(_, r)| *r).ok_or_else(|| format!("own part {p:08x} isn't in the table of {} parts at +{global:#x}", names.len()))).collect();
+        let Some(header) = read(host, table + 0x14, 12) else { continue };
+        let (n, at) = (key(&header) as usize, word(&header, 4));
+        if !(1..200_000).contains(&n) || !checked.insert((at, n)) {
+            continue;
+        }
+        let Some(refs) = data(at, 4 * n, 4) else { continue };
+        if !refs.chunks_exact(4).map(key).any(|r| r == first) {
+            continue;
+        }
+        let mut missing: HashSet<_> = stock.iter().copied().collect();
+        for r in refs.chunks_exact(4).map(key) {
+            missing.remove(&r);
+        }
+        if missing.is_empty() && found.replace(refs).is_some() {
+            return Err("more than one table holds the stock parts".into());
+        }
     }
-    Err("no table holds the stock parts".into())
+    let refs = found.ok_or("no table holds the stock parts")?;
+    let wanted: HashSet<_> = parts.iter().copied().collect();
+    let mut names = HashMap::new();
+    for r in refs.chunks_exact(4).map(key).filter(|r| *r != 0) {
+        let at = heap.checked_add(u64::from(r)).ok_or("bad part record address")?;
+        let Some(n) = name(host, at) else { continue };   // one that can't be read isn't ours: ours would then be missing below
+        if wanted.contains(&n) && names.insert(n, at).is_some() {
+            return Err(format!("own part {n:08x} appears twice in the table of parts"));
+        }
+    }
+    parts.iter().map(|p| names.get(p).copied().ok_or_else(|| format!("own part {p:08x} isn't in the table of parts"))).collect()
+}
+fn list_at(bytes: &[u8]) -> Option<(usize, [u32; 2])> {
+    let bytes = bytes.get(..16)?;
+    let [room, n] = [key(bytes), key(&bytes[4..])];
+    let at = word(bytes, 8);
+    (room == n && (1..=MAX_LIST).contains(&(n as usize)) && fits(at, 8 * n as usize, 8)).then_some((at as usize, [room, n]))
 }
 /// Everything in a record that looks like a list: place in the record, place in memory, number and room.
 fn lists_in(record: &[u8]) -> Vec<(usize, usize, [u32; 2])> {
-    (0..record.len().saturating_sub(15)).step_by(8).filter_map(|i| {
-        let at = usize::from_le_bytes(record[i..i + 8].try_into().ok()?);
-        let [n, room] = [key(&record[i + 8..i + 12]), key(&record[i + 12..i + 16])];
-        ((0x10000..1 << 47).contains(&at) && at % 4 == 0 && (1..4096).contains(&n) && (n..8192).contains(&room)).then_some((i, at, [n, room]))
+    record.windows(16).step_by(8).enumerate().filter_map(|(i, bytes)| {
+        let (at, sizes) = list_at(bytes)?;
+        Some((8 * i, at, sizes))
     }).collect()
+}
+fn new_counts(before: (usize, [u32; 2]), current: &[u8], stock: usize, total: usize) -> Option<u64> {
+    if before.1 != [u32::try_from(stock).ok()?; 2] || list_at(current)? != before || total <= stock || total > MAX_LIST {
+        return None;
+    }
+    Some((total as u64) << 32 | total as u64)
 }
 
 #[cfg(test)]
@@ -371,9 +433,36 @@ mod tests {
     }
     #[test]
     fn lists_of_a_record() {
-        let words: [u64; 5] = [7, 0xd_a8a5_1680, 0x2_0000_0002, 0xd_a8a5_1700, 0x8c_0000_008a];
-        let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
-        assert_eq!(lists_in(&bytes), [(8, 0xd_a8a5_1680, [2, 2]), (24, 0xd_a8a5_1700, [138, 140])]);
+        let mut bytes = [0; FAMILY_SIZE];
+        put(&mut bytes, 0x58, &0x83_0000_0083u64.to_le_bytes());
+        put(&mut bytes, 0x60, &0xd_a8a5_1680u64.to_le_bytes());
+        put(&mut bytes, 0x68, &0x8a_0000_008au64.to_le_bytes());
+        put(&mut bytes, 0x70, &0xd_a8a5_1700u64.to_le_bytes());
+        assert_eq!(lists_in(&bytes), [(0x58, 0xd_a8a5_1680, [131, 131]), (0x68, 0xd_a8a5_1700, [138, 138])]);
+    }
+    #[test]
+    fn only_the_same_stock_header_can_be_changed() {
+        let at = 0xd_a8a5_1700;
+        let mut bytes = [0; 16];
+        put(&mut bytes, 0, &0x8a_0000_008au64.to_le_bytes());
+        put(&mut bytes, 8, &(at as u64).to_le_bytes());
+        let ok = (at, [138, 138]);
+        assert_eq!(new_counts(ok, &bytes, 138, 139), Some(0x8b_0000_008b));
+
+        let mut different = bytes;
+        put(&mut different, 0, &139u32.to_le_bytes());
+        assert!(lists_in(&different).is_empty());
+        assert_eq!(new_counts((at, [139, 138]), &different, 138, 139), None);
+
+        let mut moved = bytes;
+        put(&mut moved, 8, &0xd_a8a5_1800u64.to_le_bytes());
+        assert_eq!(new_counts(ok, &moved, 138, 139), None);
+
+        let mut grown = bytes;
+        put(&mut grown, 0, &0x8b_0000_008bu64.to_le_bytes());
+        assert_eq!(lists_in(&grown), [(0, at, [139, 139])]);
+        assert_eq!(new_counts(ok, &grown, 138, 139), None);
+        assert_eq!(new_counts((at, [139, 139]), &grown, 138, 140), None);
     }
     #[test]
     fn rows_stay_in_order() {

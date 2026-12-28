@@ -48,10 +48,15 @@ def catalogue(car):
     return own
 
 
+def lamp_table(b, record):
+    """place of the lamp table a component record points to. The compiler puts it right before the record, but addparts.py moves the record"""
+    f = next(f for f in S["35113883"]["fields"] if N.get(int(f["name"], 16)) == "coronaLUT"); return address(b.u("Q", record+f["at"]+8)[0], b.t, 1)[1]
+
+
 def points(folder, car):
-    """the same of an add-on in a built startup set; the compiler puts its tables right before its record"""
+    """the same of an add-on in a built startup set"""
     b = Body(zlib.decompressobj().decompress((Path(folder)/"startup.deflate").read_bytes()), [car])
-    return next((xyz, lamp_rows(b.b, r-272*banks, banks)) for mine, r, banks, xyz in entries(b, car) if mine)
+    return next((xyz, lamp_rows(b.b, lamp_table(b, r), banks)) for mine, r, banks, xyz in entries(b, car) if mine)
 
 
 def surfaces(v, g, levels=range(4)):

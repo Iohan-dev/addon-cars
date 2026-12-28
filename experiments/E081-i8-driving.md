@@ -35,3 +35,5 @@ Run of 27 December 2026 beside a stock Vitello, no exception.
 | sideways at the end of the sprint | 2.0 / 2.1 m | 2.6 / 2.8 m |
 
 **Passed**, both runs. No exception, own saves unchanged.
+
+**Correction, 28 December (E088):** all times above count from the start of the view, but the throttle comes 1.0 s later. Without that second the i8 needed 3.7 and 3.2 s, so it was too quick, not right. The comparisons with the Vitello beside it stay valid.

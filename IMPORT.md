@@ -19,12 +19,13 @@ You write no code for a car. Everything you decide goes into one file, `DIR/map.
 
 | # | Step | Command | Go on when |
 |---|---|---|---|
-| 1 | Intake | `mod.sh`, only for GTA V mods | author and licence noted, a file `importcar.py` can read |
+| 1 | Intake | `mod.sh`, only for GTA V mods | author and licence noted, a file `importcar.py` can read; for a real car: `DIR/real.toml` and photos |
 | 2 | Look | `$PY importcar.py look SOURCE DIR` | you looked at the six pictures and know the real car's length |
 | 3 | Donor | `$PY donors.py WHEELBASE TRACK` | a donor with the same doors, seats and engine place, scale 0.95 to 1.05, or the reason noted |
 | 4 | Map | `$PY importcar.py propose DIR DONOR`, then correct `DIR/map.toml` | no guess left that you haven't decided |
 | 5 | Build and fit | `$PY importcar.py build DIR`, then `newcar.sh --check DIR` | no `FAIL`, pictures in `DIR/built` right |
-| 6 | Game | `WORKFLOW.md`, steps 6 to 9 | its tables pass beside the donor, and the person has driven it |
+| 6 | Game | `WORKFLOW.md`, steps 6 to 9 | its tables pass beside the donor, the car card has no difference without a reason |
+| 7 | Garage | `tools/lab/garage.sh SET` | the car stands in the garage of the test save, and the person has driven it and been in the workshop |
 
 ### 1. Intake
 
@@ -40,6 +41,8 @@ tools/gta5/mod.sh convert MOD/dlc.rpf NAME DIR      # DIR/NAME.glb
 ```
 
 Some mods come as "Legacy" and "Enhanced": take Legacy. Locked or encrypted mods are refused; leave them alone.
+
+**A model of a real car: the real one first.** Before you judge or change anything, look for photos of the real car (front, side, rear, both three-quarter views, a wheel in its arch) and for the maker's figures. Write the figures into `DIR/real.toml`, each with its source (`$PY fidelity.py --help` names the keys). Then `$PY fidelity.py DIR --set SET --runs RUN...` prints the car card: real and measured side by side (E088). A difference needs a reason or a repair. Compare our pictures with a photo from the same side, above all where the tyres stand in the arches: "nothing sticks out" isn't enough, the i8's tyres first stood 8 cm too far in that way (E084).
 
 ### 2. Look
 
@@ -76,7 +79,7 @@ Some mods come as "Legacy" and "Enhanced": take Legacy. Locked or encrypted mods
 
 **`[dials]`** (optional): the donor's working dials on the model's screen. `at` = middle of the screen, `width` in metres, `tilt` in degrees (top leaning ahead). `$PY dials.py --look DONOR` gives the size of the donor's. Give the model's own printed screen `as = "p9 black"` with a `box`, or it shows behind them.
 
-**`[wheels]`** (optional): `spacing_front`, `spacing_rear` (metres each wheel moves out; negative: in, at most 0.08) and `width_front`, `width_rear`. The body is fitted to the donor's wheelbase, but the wheels stay as far apart and as wide as the donor's; a road car on a wide sports car then stands on wheels outside its body. Compare half the body's width at the arches, times the scale, with hub distance plus half the tyre (`findings/WHE-006`).
+**`[wheels]`** (optional): `spacing_front`, `spacing_rear` (metres each wheel moves out; negative: in, at most 0.08) and `width_front`, `width_rear`. The body is fitted to the donor's wheelbase, but the wheels stay as far apart and as wide as the donor's; a road car on a wide sports car then stands on wheels outside its body. Compare half the body's width at the arches, times the scale, with hub distance plus half the tyre (`findings/WHE-006`). A real car's tyres end 0 to 15 mm inside the arch: `$PY tyres.py SET CAR` calculates it, the views `archfl` and `archrl` show it from above, 1 mm to a pixel (E084).
 
 **`[[own]]`** (optional): workshop parts, see below.
 
@@ -158,8 +161,17 @@ price = 2400
 - `newcar.sh` adds the parts. Without rebuilding the car: `$PY addparts.py FROM TO CAR car.toml build.vehicle`.
 - **Parts on a bumper:** take a `like` from the same bumper with about the same reach. The game tears bumper and part into pieces in a crash; `addparts.py` cuts your shape where that happens and carries the tear map over (DAM-012). Crash the car with each of them, hard enough that the bumper comes off. A front splitter still tears into thin strips then (E082, open): only to be seen, so tell the user and go on.
 - Look at every part in the game (view `tryparts` with `PHOENIX_PARTS=slot:part,...`), then buy one in the workshop (`tools/lab/workshop.sh`). `corners up to N cm outside` the damage cage means that place dents roughly.
+- **Front splitter and diffuser of a car whose front or tail can't come off:** `base = "STOCK PART"` takes slot, shops and page from `like`, but joint and damage cage from a stock part that hangs on the chassis. Then nothing tears (E082).
+- **A part on several joints,** such as stickers over nose, body and wing: `pieces` (E085). It may carry a picture of its own.
+- **Stickers or a race livery as an option:** one part with `pieces` and `material = "NAME OF THE STICKERS"`, `slot = "ae6293fd"`, `category = ""`, `shops = [2, 7, 10, 11]`. It then stands on the workshop's page "Decals", at the end of the list, with a grey tile (E085). Take the stickers off the body first, as `gta5/furai_stickers.py` does.
+- **Not on any page?** Look at `slot`, `category` and `shops` (WOR-005) before anything else; `tools/lab/workshop.sh` logs what the shop lists for each slot.
+- **Liveries and wraps of the game** show on your car only if its painted corners have a place on the picture and a panel number other than 63. `newcar.sh` does both (`liverymap.py` and `livery-panels.patch`, WOR-006), `checkcar.py` tests both. Own workshop parts keep the paint and don't wear the livery.
 - Name and price are rows in the running game's lists, added by the test mod (`drive/parts.rs`). A save made with a part, loaded without the mod, keeps the car and loses the part (E078, `by9`).
 - **A stock car** can get a part too: `addparts.py FROM TO vitello PARTS.toml` (E080).
+
+### 8. Garage
+
+`newcar.sh` gives every car a shop item of its own. Put `price = N` into `[car]` (whole dollars; without it the donor's price holds). Then, from `kit/vfs-port`: `tools/lab/garage.sh SET` buys the cars in a test run and keeps the result as the test save `build/saves-garage`. `tools/run.py play --run` starts from it and keeps what the player does in `build/saves-play`; `--fresh` starts over (E086). The person's own saves are never written.
 
 ## What doesn't work yet
 

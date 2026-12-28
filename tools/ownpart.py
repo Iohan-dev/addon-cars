@@ -26,7 +26,8 @@ def model_file(want):
         rtread(base.removeprefix("0x"), "raw", row, raw); d = raw.read_bytes()
     finally:
         raw.unlink(missing_ok=True)
-    f = bytearray(fragment(d, len(d))); name, _ = name_fields(f[16:16+(struct.unpack_from("<I", f, 8)[0] & ~15)])
+    f = bytearray(fragment(d, len(d))); sec = f[16:16+(struct.unpack_from("<I", f, 8)[0] & ~15)]; at = name_pointer(sec, 0xa8)   # the parts of a front lid have no second place with the name
+    name = name_fields(sec)[0] if struct.unpack_from("<Q", sec, 16)[0] else bytes(sec[at:sec.index(0, at)]).decode()
     return base, row, name, f
 
 

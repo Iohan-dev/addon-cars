@@ -6,6 +6,8 @@ inside the run folder.
 """
 import argparse
 import contextlib
+import ctypes
+import fcntl
 import hashlib
 import json
 import os
@@ -31,7 +33,8 @@ AUDIT = ROOT.parent/"phoenix77gt/build/phoenix-audit"
 DRIVE = ROOT.parent/"phoenix77gt/build/phoenix-drive"
 STARTUP = Path(os.environ.get("PHOENIX_STARTUP") or BUILD/"startup-phoenix77gt")
 REAL_SAVES = INSTALL/"saves"   # the person's own: only ever read
-CLEAN_SAVES = BUILD/"saves-clean"   # saves given for tests; if there are none, a copy of the person's own
+CLEAN_SAVES = BUILD/"saves-clean"   # saves given for tests; other stages can fall back to the person's own
+SAVE_SUFFIXES = (".lock", ".log")
 
 
 def file_sha256(path):
@@ -39,10 +42,10 @@ def file_sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def fingerprint(folder):
+def fingerprint(folder, files=None):
     """One hash over names, sizes and contents of a folder's files."""
     total = hashlib.sha256()
-    for p in sorted(folder.rglob("*")) if folder.is_dir() else []:
+    for p in sorted(folder.rglob("*") if files is None else files) if folder.is_dir() else []:
         if p.is_file():
             total.update(f"{p.relative_to(folder)}\0{file_sha256(p)}\n".encode())
     return total.hexdigest()
@@ -55,9 +58,168 @@ def copy_saves(source, scratch, real=REAL_SAVES):
         raise RuntimeError(f"Refusing to use {scratch} as scratch saves")
     if any(p.is_symlink() for p in source.rglob("*")):
         raise RuntimeError(f"Links in {source}")
-    shutil.copytree(source, scratch, ignore=shutil.ignore_patterns("*.lock", "*.log"))
+    shutil.copytree(source, scratch, ignore=shutil.ignore_patterns(*(f"*{suffix}" for suffix in SAVE_SUFFIXES)))
     for p in (scratch, *scratch.rglob("*")):  # the source may be write-protected
         p.chmod(p.stat().st_mode | (0o700 if p.is_dir() else 0o600))
+
+
+def play_path(path, real):
+    path, real = Path(path), Path(real).resolve()
+    resolved = path.resolve()
+    if path.is_symlink() or resolved == real or resolved in real.parents or real in resolved.parents:
+        raise RuntimeError(f"Refusing to use {path} for play saves")
+    return resolved
+
+
+def play_folder(path, real, missing=False):
+    path = play_path(path, real)
+    if not path.is_dir() and (not missing or path.exists()):
+        raise RuntimeError(f"Expected a save folder at {path}")
+    if any(p.is_symlink() for p in path.rglob("*")):
+        raise RuntimeError(f"Links in {path}")
+    return path
+
+
+@contextlib.contextmanager
+def play_lock(build, real):
+    path = play_path(build/".play.lock", real)
+    path.parent.mkdir(exist_ok=True)
+    fd = os.open(path, os.O_CREAT | os.O_RDONLY | os.O_NOFOLLOW, 0o600)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError(f"A play run is already in progress. Wait for it to finish ({path}).") from None
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def save_files(folder):
+    return [p for p in folder.rglob("*") if p.is_file()
+            and not any(part.endswith(SAVE_SUFFIXES) for part in p.relative_to(folder).parts)]
+
+
+def sync_paths(*paths):
+    for path in paths:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+def exchange_folders(first, second):
+    # Linux renameat2(RENAME_EXCHANGE) swaps two nonempty folders in one operation.
+    exchange = ctypes.CDLL(None, use_errno=True).renameat2
+    if exchange(-100, os.fsencode(first), -100, os.fsencode(second), 2):  # AT_FDCWD, RENAME_EXCHANGE
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), str(first), None, str(second))
+
+
+def play_swap_paths(progress, real):
+    progress = play_folder(progress, real, missing=True)
+    backup = play_folder(progress.with_name(progress.name + ".before"), real, missing=True)
+    pending = play_folder(progress.with_name("." + progress.name + ".pending"), real, missing=True)
+    return progress, backup, pending
+
+
+def folder_id(path):
+    stat = path.stat()
+    return f"{stat.st_dev}-{stat.st_ino}"
+
+
+def finish_play_swap(progress, real):
+    progress, backup, pending = play_swap_paths(progress, real)
+    if not pending.exists():
+        return
+    entries = list(pending.iterdir())
+    if entries:
+        if len(entries) != 1 or not entries[0].is_dir():
+            raise RuntimeError(f"Unexpected save files in {pending}")
+        staged = play_path(entries[0], real)
+        # The staged name records the old active folder's identity. A match means the swap
+        # happened and the previous progress is here. A partial copy or older backup is discarded.
+        if staged.name == folder_id(staged):
+            if backup.exists():
+                exchange_folders(staged, backup)
+            else:
+                staged.rename(backup)
+            sync_paths(pending, progress.parent)
+    shutil.rmtree(pending)
+    sync_paths(progress.parent)
+
+
+def replace_play_saves(source, progress, real):
+    source = play_path(source, real)
+    progress, _, pending = play_swap_paths(progress, real)
+    play_folder(source, real)
+    pending.mkdir()
+    staged = play_path(pending/(folder_id(progress) if progress.exists() else "first"), real)
+    copy_saves(source, staged, real)
+    if fingerprint(staged) != fingerprint(source, save_files(source)):
+        raise RuntimeError(f"Could not verify the play save copy in {staged}")
+    sync_paths(*sorted(staged.rglob("*"), key=lambda p: -len(p.parts)), staged, pending, progress.parent)
+    if progress.exists():
+        exchange_folders(staged, progress)
+    else:
+        staged.rename(progress)
+    sync_paths(pending, progress.parent)
+    finish_play_swap(progress, real)
+
+
+def play_progress(stage, saves, build):
+    return build/"saves-play" if stage == "play" and saves is None else None
+
+
+def save_source(stage, saves, build, clean, real, fresh=False, launch=False):
+    progress = play_progress(stage, saves, build)
+    if fresh and progress is None:
+        raise RuntimeError("--fresh requires play without --saves")
+    if stage != "play":
+        return Path(saves).resolve() if saves else clean if clean.is_dir() else real
+    if progress is None:
+        return play_folder(Path(saves).resolve(), real)
+    progress = play_path(progress, real)
+    if launch:
+        finish_play_swap(progress, real)
+    elif progress.exists():
+        play_folder(progress, real)
+    if progress.exists() and not fresh:
+        return progress
+    garage = play_folder(build/"saves-garage", real, missing=True)
+    seed = garage if garage.is_dir() else play_folder(clean, real, missing=True)
+    if not seed.is_dir():
+        raise RuntimeError(f"No test saves found in {garage} or {clean}")
+    if launch and not progress.exists():
+        replace_play_saves(seed, progress, real)
+        print(f"Initialized {progress} from {seed}")
+        return progress
+    return seed
+
+
+def keep_play_saves(scratch, progress, count, real):
+    scratch = play_folder(scratch, real, missing=True)
+    remaining = len(save_files(scratch))
+    if not remaining or remaining < count:
+        print(f"Keeping previous saves in {progress}: the run left {remaining} save files and started with {count}.")
+        return False
+    replace_play_saves(scratch, progress, real)
+    print(f"Saved progress in {progress}; previous saves are in {progress}.before")
+    return True
+
+
+def keep_run_saves(stage, scratch, archive, progress, count, real):
+    if stage == "play":
+        archive = play_path(archive, real)
+        if progress is not None:
+            keep_play_saves(scratch, progress, count, real)
+            if not scratch.is_dir():
+                return
+        else:
+            scratch = play_folder(scratch, real)
+    shutil.copytree(scratch, archive, ignore=shutil.ignore_patterns("*.lock"))
+    print("Saves kept in", archive)
 
 
 def startup_index():
@@ -216,7 +378,14 @@ def shrink(work):
     print(f"Removed {len(files)} staged files and raw pictures; hashes in files.sha256")
 
 
-def run(stage, launch, saves=None, addon_on_load=False, views=None, stock=True):
+def run(stage, launch, saves=None, addon_on_load=False, views=None, stock=True, fresh=False):
+    if fresh and play_progress(stage, saves, BUILD) is None:
+        raise RuntimeError("--fresh requires play without --saves")
+    with play_lock(BUILD, REAL_SAVES) if stage == "play" else contextlib.nullcontext() as lock:
+        return run_stage(stage, launch, saves, addon_on_load, views, stock, fresh, lock)
+
+
+def run_stage(stage, launch, saves, addon_on_load, views, stock, fresh, lock):
     # play: the user drives. Their own PengVIn settings, the add-on and the drive mod's manual
     # "Check and spawn Phoenix GT" button, no scene; saves are a scratch copy as in every run.
     play = stage == "play"
@@ -227,6 +396,9 @@ def run(stage, launch, saves=None, addon_on_load=False, views=None, stock=True):
     env = dict(os.environ)
     if addon and (STARTUP/"own-items.tsv").is_file() and env.get("PHOENIX_ITEMS") != "off":  # names and prices of the add-ons' own workshop parts (addparts.py, parts.rs)
         env["PHOENIX_ITEMS_FILE"] = str((STARTUP/"own-items.tsv").resolve())
+    if addon and "PHOENIX_ITEM_AS" not in env and (shop := startup_index().get("shop")):
+        # Shop items of our cars (shopitem.py). A save drops a car whose item nobody answers for, so every run with the set answers.
+        env["PHOENIX_ITEM_AS"] = ",".join(f"{r['item']}={r['donor']}" for r in shop.values())
     for var in DRIVE_VARS:
         env.pop(var, None)
     index = startup_index() if addon else None
@@ -240,7 +412,8 @@ def run(stage, launch, saves=None, addon_on_load=False, views=None, stock=True):
         build_drive()
     mod_id = package.name
     game = Path(tomllib.loads(CONFIG.read_text())["game"])
-    saves = Path(saves).resolve() if saves else CLEAN_SAVES if CLEAN_SAVES.is_dir() else REAL_SAVES
+    progress = play_progress(stage, saves, BUILD)
+    saves = save_source(stage, saves, BUILD, CLEAN_SAVES, REAL_SAVES, fresh, launch)
     if not game.is_dir() or not saves.is_dir() or any(p.is_symlink() for p in saves.rglob("*")):
         raise RuntimeError("Check the game directory and save source first")
     work = Path(tempfile.mkdtemp(prefix=f"{stage}-", dir=BUILD))
@@ -299,8 +472,10 @@ def run(stage, launch, saves=None, addon_on_load=False, views=None, stock=True):
                      else DRIVE_SCENE if stage == "stage4" else NAME_SCENE if stage == "stage5-name" else SAVE_SCENE if stage == "save-make"
                      else load_scene if stage == "save-load"
                      else SCENE.replace("wait 20", "wait 30") if stage == "stage5-labels" else SCENE)
-    with tempfile.TemporaryDirectory(prefix="vfs-port-save-") as private:
+    with tempfile.TemporaryDirectory(prefix="vfs-port-save-", dir=work if play else None) as private:
         scratch = Path(private)/"saves"
+        if play:
+            scratch = play_path(scratch, REAL_SAVES)
         config = Path(private)/"test.toml"
         # PHOENIX_SOUND=1: the title's own sound goes to a file, taken before the muted output, so nothing is heard.
         wav = work/"sound.wav"
@@ -342,26 +517,31 @@ background_gamepad = false
             raise RuntimeError("Isolation check failed. Inspect dry-run.txt")
         print("Isolated profile verified", flush=True)
         if not launch:
+            if play:
+                print("Saves would come from", saves)
             if stage in EXTRA_LOOK:
                 for var in DRIVE_VARS:
                     print(f"{var}={env.get(var)}")
             return work
-        own = fingerprint(REAL_SAVES)
+        own = fingerprint(REAL_SAVES)   # read only, to show at the end that nothing touched them
+        if play:
+            saves = play_folder(saves, REAL_SAVES)
         copy_saves(saves, scratch)
-        print("Saves from", saves)
+        print("Saves from", saves, flush=True)
+        count = len(save_files(scratch)) if progress is not None else 0
         before = file_sha256(game/"packs.rpf") if addon else None
         with (work/"launch.log").open("w") as log:
             # Tests stay off the user's workspace; "play" is the user's own window.
             with contextlib.nullcontext() if play else background.own_workspace():
-                result = subprocess.run(cmd+["--json"], stdout=log, stderr=subprocess.STDOUT, env=env)
+                result = subprocess.run(cmd+["--json"], stdout=log, stderr=subprocess.STDOUT, env=env,
+                                        pass_fds=() if lock is None else (lock,))
         print("Scene exit", result.returncode)
         if wav.is_file():
             # The file is written every 0.1 s until the end, so its last change minus its length is when it began (unix ms).
             stat = wav.stat()
             (work/"sound-start.txt").write_text(f"{stat.st_mtime*1000-(stat.st_size-44)/192:.0f}\n")
         # Keep this run's scratch saves; a later run can start from them with --saves.
-        shutil.copytree(scratch, work/"saves-after", ignore=shutil.ignore_patterns("*.lock"))
-        print("Saves kept in", work/"saves-after")
+        keep_run_saves(stage, scratch, work/"saves-after", progress, count, REAL_SAVES)
         print("own saves", "UNCHANGED" if fingerprint(REAL_SAVES) == own else "CHANGED")
         if before:
             after = file_sha256(game/"packs.rpf")
@@ -384,9 +564,10 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("stage", nargs="?", default="stage1")
     cli.add_argument("--run", action="store_true", help="Start the muted, windowed test after the dry run")
-    cli.add_argument("--saves", help="Start from this save folder (a saves-after copy) instead of build/saves-clean")
+    cli.add_argument("--saves", help="Start from this save folder. In play, keep the result only in the run folder")
+    cli.add_argument("--fresh", action="store_true", help="play only: start from the test saves and back up previous progress")
     cli.add_argument("--addon", action="store_true", help="save-load only: keep the stage 3 add-on enabled")
     cli.add_argument("--views", help="look stages: only these review cameras, e.g. eye,dash,beside,seat,wheelfr")
     cli.add_argument("--no-stock", action="store_true", help="look stages: skip the stock Phoenix comparison")
     args = cli.parse_args()
-    run(args.stage, args.run, args.saves, args.addon, args.views, not args.no_stock)
+    run(args.stage, args.run, args.saves, args.addon, args.views, not args.no_stock, args.fresh)

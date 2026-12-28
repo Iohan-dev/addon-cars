@@ -1,6 +1,6 @@
 """Packs the vehicle table for a startup set. It must fit in the place of the stock entry, which zlib's own level 9 misses.
 libdeflate does it in 4 s, zopfli (what Vehicle Forge uses) in about 40. `import fastpack` makes Forge's code use it too."""
-import ctypes
+import ctypes, os
 import zopfli.zlib
 from metadata_append import pad_deflate
 from metadata_control import STORED
@@ -30,4 +30,6 @@ def pack(body):
         out = press(body)
         if len(out) <= STORED-25:
             return pad_deflate(out, STORED)
+        if os.environ.get("VR_DRAFT"):   # a step in the middle of a build: only the last one has to fit, which saves 90 s each time
+            return out
     raise SystemExit(f"packed table too large: {len(out)} of {STORED}")

@@ -1,0 +1,39 @@
+--- a/compiler/complex_drawable.py
++++ b/compiler/complex_drawable.py
+@@ -2,7 +2,7 @@
+ import math
+ import struct
+ import numpy as np
+-from glb_geometry import primitive_streams
++from glb_geometry import primitive_streams, rows
+ from meshlet_buffer import encode_meshlets
+ from position_buffer import encode_positions
+ from reference_fragment import append, VIRTUAL, PHYSICAL
+@@ -183,15 +183,23 @@
+                 size=.02
+             if grid and (far or not lamp and not leds) and (node!=steering_node or far):  # a steering wheel is a speck in the far file
+                 representatives={}
+-                remap=[]
++                remap=[];merged=[];seams={}
++                # liverymap.py: corners of two views of the livery picture stay two corners, at one place
++                view=[v for v, in rows(doc,data,prim["attributes"]["_VIEW"],"SCALAR",(5126,))] if "_VIEW" in prim["attributes"] else None
+                 for i,p in enumerate(pts):
+                     cell=tuple(round(a/size) for a in p)
+                     # Limit collapse on both sides of a hinged door seam.
+                     if size==grid and cell in seam:
+                         cell=("door", *(round(a/(.02 if grid<=.05 else .06)) for a in p))
+-                    remap.append(representatives.setdefault(((joint_map or {}).get(i),(leds or {}).get(i),cell),i))
+-                ix=[v for j in range(0,len(ix),3) for face in [tuple(remap[k] for k in ix[j:j+3])]
+-                    if len(set(face))==3 for v in face]
++                    at=representatives.setdefault(((joint_map or {}).get(i),(leds or {}).get(i),cell),i)
++                    merged.append(at)
++                    if view:
++                        own=seams.setdefault((at,view[i]),i)
++                        if own==i:pts[i],ns[i]=pts[at],ns[at]
++                        at=own
++                    remap.append(at)
++                ix=[remap[v] for j in range(0,len(ix),3) for face in [ix[j:j+3]]
++                    if len({merged[v] for v in face})==3 for v in face]
+                 if (node==steering_node or lamp or leds) and not ix:  # every surface must stay present in every file
+                     ix=source_ix
+             binding = "wheel_"+corner if corner else "steeringwheel" if node==steering_node and not role else "chassis"

@@ -273,7 +273,7 @@ What each field does and the tested ranges are in `findings/HAN-004-effects.md`.
 | Check | `$PY tools/lab/measure.py RUN1 RUN2` (from `kit/vfs-port`): prints car and donor, and the spread between the runs |
 | Accept | the numbers of the brief within 10 %, as far as they can be measured, or the limit noted; no roll-over in both circles; it brakes straight |
 
-`sprint` holds full gas for 7 seconds and then brakes. That gives the times to 10 and 20 m/s, for a fast car also to 27.8 m/s (100 km/h), and the speed after 7 s. A saloon reaches about 19 m/s in that time. For such a car compare with the donor and work out the ratio; the time to 100 km/h and the top speed are for the person's own drive (step 9).
+`sprint` holds full gas for 7 seconds and then brakes. That gives the times to 10 and 20 m/s, for a fast car also to 27.8 m/s (100 km/h), and the speed after 7 s. The throttle comes 1.0 s after the view begins: take that second off, or let `fidelity.py` do it (E088). A saloon reaches about 19 m/s in that time. For such a car compare with the donor and work out the ratio; the time to 100 km/h and the top speed are for the person's own drive (step 9).
 
 ### If the brief asks for a second look
 
@@ -305,7 +305,9 @@ Accept when the new part is seen, goes when taken off, and the run's `addon_read
 1. Build once more from `body.glb` and `car.toml` alone and repeat all runs of step 7.
 2. Write `DIR/report.md`: donor, each acceptance line with the run and picture that shows it, accepted warnings, limits, and what only a person can judge.
 3. Let the person drive: from `kit/vfs-port`, `PHOENIX_STARTUP=build/startup-NAME python3 tools/run.py play --run`, with scratch saves. Ask them to look at: how it feels, **how it sounds** (no test here can hear; to let them compare, add `PHOENIX_SOUND_AS=CAR=DONOR` to a test run, both as hashes in hex: `mmh3.hash64` of the car's name, `joaat` (in `tools/meta.py`) of the stock car's), getting in as a passenger, driving in the city, wheels at full lock over kerbs.
-4. Tell them: do not store an add-on as an owned car. What a save does when the add-on is gone is not known (BUY-002). A story save made while sitting in one is safe (LOA-008).
+4. Put the car into the garage of the test save: `tools/lab/garage.sh SET` buys every car of the set and keeps the save; `play` starts from it and keeps what the player does (E086, `IMPORT.md`, chapter 8). In the workshop they can then try every part.
+5. A real car: print the car card (`fidelity.py`, E088) into the report.
+6. Tell them: on their **own** saves, do not store an add-on as an owned car. Loaded and saved once without the mod, the car is lost (E071). A story save made while sitting in one is safe (LOA-008).
 
 | | |
 |---|---|

@@ -42,4 +42,6 @@ The model file is a small fragment like the car's own file, with one group and 1
 
 The copy of the cage has the same nodes, moved to the joint of the part. This holds for every part with a cage on all seven cars but the Vitello's three bonnets. So a new part needs the cage of its carrier, and a part of the donor fits only while the new car keeps the donor's cage.
 
+Names found by trying words and checked against the part lists: `vitello_bonnet_01` to `_03`, `vitello_spoiler_histr_12`, `_13`, `_16`, `vitello_exhaust_histr_01`.
+
 **For producers:** put exchangeable pieces (lid panels, bumpers, exhaust tips, spoiler) on the joints of that name, and leave `mod_*_attach` joints where a part should sit.

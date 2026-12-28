@@ -9,13 +9,13 @@ CAR:lamp.taillight_l=221,8,0 sets first glow point, number of points and flag (0
 A list is emptied with []: type.b6b97572.Required=[]
 A whole list can be taken from another record of the same kind: look.defaultMods=@@NAME (NAME is the hash of that look).
 What an add-on shares with stock cars is copied first (driving profile) or refused (vehicle table), so stock cars keep their values."""
-import hashlib, json, re, shutil, struct, sys, zlib
+import hashlib, json, os, re, shutil, struct, sys, zlib
 from pathlib import Path
 import mmh3
 import locations
 import handling_catalog as hc
 import surfaces
-from fastpack import pack
+from fastpack import STORED, pack
 from late_vehicle_package import address, model
 from leaveout import owned
 from meta import D, FMT, N, S, VEC, Body, joaat, kind_of, startup
@@ -180,10 +180,10 @@ def main():
                 was, = struct.unpack_from("<I", b, 16+at+12*i); struct.pack_into("<I", b, 16+at+12*i, coded_hash(text)); said.append(f"{car} surface.{i}: {was:08x} -> {text}")
                 print(said[-1])
             continue
-        if record == "lamp":  # row of the lamp table; the compiler puts the table (banks of 272 bytes) right before the add-on's object record
+        if record == "lamp":  # row of the lamp table; the compiler puts the table (banks of 272 bytes) where the record points
             b = Places(body); out = bytearray(body); (k, o), = rows(b, car, "object")
             field = next(f for f in S[k]["fields"] if N.get(int(f["name"], 16), f["name"]) == "coronaLUT")
-            start = o-272*b.u("I", o+field["at"])[0]; at = body.find(struct.pack("<II", joaat(path), 0), start, o)
+            start = address(b.u("Q", o+field["at"]+8)[0], b.t, 1)[1]; at = body.find(struct.pack("<II", joaat(path), 0), start, start+272*b.u("I", o+field["at"])[0])
             if at < 0:
                 sys.exit(f"{car} has no lamp {path}")
             was = struct.unpack_from("<HHI", body, at+8); struct.pack_into("<HHI", out, at+8, *map(int, text.split(","))); body = bytes(out)
@@ -238,7 +238,7 @@ def main():
     shutil.copytree(src, dst)
     for name, b in files.items():
         (dst/"sdk_addons"/name).write_bytes(b)
-    if body != old:
+    if body != old or not os.environ.get("VR_DRAFT") and (src/"startup.deflate").stat().st_size != STORED:   # a draft gets its final size
         (dst/"startup.deflate").write_bytes(pack(body)); index["body"] = hashlib.sha256(body).hexdigest()
     catalog = hc.framed(bytearray(catalog))
     (dst/"sdk_addons/vehiclehandling.zmt").write_bytes(catalog); index["handlingDigest"] = hashlib.sha256(catalog).hexdigest()

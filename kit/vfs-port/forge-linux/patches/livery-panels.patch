@@ -1,0 +1,29 @@
+--- a/compiler/vehicle_paint.py
++++ b/compiler/vehicle_paint.py
+@@ -101,6 +101,13 @@
+             link(block+span+diffuse(source),color)
+     return bytes(buf)
+ 
++def livery_panel(x,y):
++    """Panel number for a place on the livery's picture (1/8192, liverymap.py): one per view of the car, numbered as on
++    stock cars: 25 left door, 53 roof, 33 right door, 75 rear end, 13 nose."""
++    if (x,y) in ((0,0),(0,8192)):return 63
++    y/=8192
++    return 25 if y>=.787 else 53 if y>=.497 else 33 if y>=.27 else 75 if x>.52*8192 else 13
++
+ def paint_attributes(section, graphics, material_count, paint_indices):
+     def ptr(offset):
+         v=struct.unpack_from("<Q",section,offset)[0]-0x50000000
+@@ -134,6 +141,12 @@
+                 if word&255!=0x26 or at<start+128 or at+count*4>limit:
+                     raise ValueError("invalid paint colour stream")
+                 out[at:at+count*4]=value*count
++            # The last byte names the panel a corner belongs to; 63 = none, and there the game lays no livery.
++            decl=ptr(vb+64)
++            if section[decl+208+30]:
++                place=start+struct.unpack_from("<I",section,decl+4*30)[0]
++                for k in range(count):
++                    out[at+4*k+3]=livery_panel(*struct.unpack_from("<2h",out,place+4*k))
+     return bytes(out)
+ 
+ def paint_info(data):

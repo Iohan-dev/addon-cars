@@ -13,7 +13,16 @@ PROJECT.vehicle is the project the car was built from: the parts then lie in the
   file = "parts.glb"           beside PARTS.toml, axes as for the body (WORKFLOW.md): Blender's glTF export, nose along +Y
   mesh = ["wing", "feet"]      objects in it; default: the object called like the id
   like = "vitello_spoiler_01"  stock part it follows: slot, joint, what it hides, shops, features, collision, damage cage
+  base = "vitello_spoiler_01"  stock part whose joint, damage cage and files it takes, if other than like's. A splitter like the donor's hangs on its front bumper, which
+                               tears in a crash (E082); on a car whose nose belongs to the chassis it takes a base that hangs on the chassis
+  material = "badges"          only the surfaces with this material, and its picture goes into the part's files (partpicture.py): stickers, a livery (E085)
+  pieces = [{mesh = "wing", base = "...", joint = "..."}, ...]     a part of several pieces, each on a joint of its own; what a piece doesn't name comes from the part.
+  like = "2cd5a6dd"            the number of a stock part instead of its model's name, also of one without a shape, such as a livery: slot, shops and shop item come from it,
+                               a livery's look doesn't. Then each piece needs a base
+  shops = [2, 7, 10, 11]       kinds of shop that sell it, if other than the stock part's. Euroform Automotive sells 2, 11 and 16, most stock parts have 2, 7 and 10 or 11;
+                               a stock livery may have a kind Euroform doesn't have, and then its page stays shut (E085)
   slot = "..."  joint = "..."  hides = ["..."]      only if other than the stock part's (hides = [] hides nothing)
+  category = "..."             the same; the workshop sorts parts of one slot into pages by it, "" stands for none
   name = "Tall Wing"  price = 1500      what the shops show. The part then gets a shop item of its own, CAR_wing_tall_item, that follows the stock part's item
   item = "..."                 stock shop item it follows; default: the stock part's. Without name and price the part is sold as that item
 
@@ -26,7 +35,7 @@ from pathlib import Path
 import mmh3
 import numpy as np
 
-import anatomy, donorfacts, locations, partboxes
+import anatomy, donorfacts, locations, partboxes, partpicture
 from bytemap import Map
 from checkcar import sections
 from fastpack import pack
@@ -133,7 +142,10 @@ class Table:
         end = system(u("Q", old, 56)); order = sorted((system(p), i, n) for i, (_, n, p) in enumerate(t, 1) if n and system(p) < end); keep = spare(old, t)
         first = next(k for k, (_, i, _) in enumerate(order) if i in self.more) if any(i in self.more for _, i, _ in order) else len(order)-1
         move = [(i, a, n) for a, i, n in order[first:]]+[(i, system(t[i-1][2]), t[i-1][1]) for i in self.more if system(t[i-1][2]) > end]
-        out = bytearray(old); pos = order[first][0]; out[pos:keep[0]] = bytes(keep[0]-pos); zero = [i for i, (_, n, p) in enumerate(t, 1) if not n and pos <= system(p) < end]; room = [[pos, keep[0]], [keep[1], end]]
+        out = bytearray(old); pos = order[first][0]; space = [[a, b] for a, b in ([pos, keep[0]], [max(pos, keep[1]), end]) if a < b]
+        for a, b in space:
+            out[a:b] = bytes(b-a)
+        zero = [i for i, (_, n, p) in enumerate(t, 1) if not n and pos <= system(p) < end]; room = space
         for i, a, n in sorted(move, key=lambda m: -m[2]-len(self.more.get(m[0], b""))):
             blob = old[a:a+n]+self.more.get(i, b"")
             if a > end:
@@ -143,14 +155,27 @@ class Table:
                 fail(f"the table is full: no room for {len(blob)} bytes")
             pos = space[0]; out[pos:pos+len(blob)] = blob; struct.pack_into("<IIQ", out, end+16*(i-1), t[i-1][0], len(blob), 0x50000000+pos); space[0] = pos+len(blob)+15 & ~15
         for i in zero:                                                   # the game resolves the address of an empty pool too
-            struct.pack_into("<Q", out, end+16*(i-1)+8, 0x50000000+min(room[1][0], end-16))
+            struct.pack_into("<Q", out, end+16*(i-1)+8, 0x50000000+min(room[-1][0], end-16))
         self.left = sum(max(0, b-a) for a, b in room)
         return bytes(out)
 
 
 def spare(b, t):
-    """from where to where the bytes between the last pool and the directory are used by something that is no pool; 16 zeros behind it stay as well"""
-    end = system(u("Q", b, 56)); a = max(system(p)+n for _, n, p in t if n and system(p) < end); used = len(b[a:end].rstrip(b"\0")); return a, min(end, a+used+31 & ~15) if used else a
+    """from where to where a table lies before the directory that is no pool: the header names its start (+0x28), and it goes on to the next pool. In the game's own file it lies behind the directory; the
+    compiler puts a longer copy before it, behind the last pool or, with several cars in a set, between two (written over there, it stops the game while loading: E085)"""
+    end = system(u("Q", b, 56)); a = system(u("Q", b, 40)); last = max(system(p)+n for _, n, p in t if n and system(p) < end)
+    if a >= end:
+        if any(b[last:end]):
+            fail("something unknown lies before the directory")
+        return last, last
+    if any(system(p) <= a < system(p)+n for _, n, p in t if n):
+        fail("the header's table lies inside a pool: the file is already damaged")
+    z = min((system(p) for _, n, p in t if n and a < system(p) < end), default=min(end, a+len(b[a:end].rstrip(b"\0"))+31 & ~15))
+    small = [x-0x50000000 for x in struct.unpack_from(f"<{(z-a)//8}Q", b, a) if 0x50000000 < x < 0x50000000+end]     # what the compiler added to it lies just before it, 32 bytes each
+    a = min(small+[a])
+    if any(system(p) < z and system(p)+n > a for _, n, p in t if n):
+        fail("the header's table points into a pool: the file is already damaged")
+    return a, z
 
 
 def unchanged(old, new, patches):
@@ -174,8 +199,8 @@ def unchanged(old, new, patches):
 
 # ---- shape ----
 
-def shape(path, names, project):
-    """(points, normals, material names, triangles) of these objects in the game's axes (right, ahead, up)"""
+def shape(path, names, project, only=None):
+    """(points, normals, material names, triangles, places on the picture) of these objects in the game's axes (right, ahead, up); only: just the surfaces with this material"""
     import glb_geometry
     from complex_drawable import scene_instances
     from reference_data import reference
@@ -191,22 +216,28 @@ def shape(path, names, project):
         p = json.loads(project.read_text()); own, _ = glb_geometry.read_geometry_source(project.with_name(p["source"])); fit = scene_instances(own, p["config"], reference(p["template"]+"_hi.zft")[1], placement_only=True)
     for i in doc["scenes"][doc.get("scene", 0)]["nodes"]:
         visit(i, fit)
-    P, Q, W, F, first = [], [], [], [], 0
+    P, Q, W, F, T, first = [], [], [], [], [], 0
     for n in names:
         nodes = [i for i in M if doc["nodes"][i].get("name") == n and "mesh" in doc["nodes"][i]]
         if len(nodes) != 1:
             fail(f"{path.name}: {len(nodes)} objects called {n}")
         m = M[nodes[0]]; turn = np.linalg.inv(m[:3, :3])
         for q in doc["meshes"][doc["nodes"][nodes[0]]["mesh"]]["primitives"]:
+            called = doc["materials"][q["material"]].get("name", "") if "material" in q else ""
+            if only and called != only:
+                continue
             v = np.asarray(read(doc, blob, q["attributes"]["POSITION"])).reshape(-1, 3)@m[:3, :3].T+m[:3, 3]
             f = (np.asarray(read(doc, blob, q["indices"])).reshape(-1, 3) if "indices" in q else np.arange(len(v)).reshape(-1, 3)).astype(int)
             f = f[:, [0, 2, 1]] if np.linalg.det(m[:3, :3]) < 0 else f
             if "NORMAL" not in q["attributes"]:
                 fail(f"{n}: export it with normals")
             w = np.asarray(read(doc, blob, q["attributes"]["NORMAL"])).reshape(-1, 3)@turn; w /= np.maximum(np.linalg.norm(w, axis=1), 1e-9)[:, None]
-            P.append(v); Q.append(w); W += [doc["materials"][q["material"]].get("name", "") if "material" in q else ""]*len(v); F.append(f+first); first += len(v)
+            P.append(v); Q.append(w); W += [called]*len(v); F.append(f+first); first += len(v)
+            T.append(np.asarray(glb_geometry.rows(doc, blob, q["attributes"]["TEXCOORD_0"], "VEC2", (5126,)), float).reshape(-1, 2) if "TEXCOORD_0" in q["attributes"] else np.zeros((len(v), 2)))
+    if not P:
+        fail(f"{path.name}: nothing with the material {only} in {', '.join(names)}")
     turn = lambda a: np.concatenate(a)[:, [0, 2, 1]]*[1, -1, 1]
-    return turn(P), turn(Q), W, np.concatenate(F)
+    return turn(P), turn(Q), W, np.concatenate(F), np.concatenate(T)
 
 
 def thinned(p, q, w, f, most):
@@ -278,9 +309,9 @@ class Part:
 
     def __init__(self, stem):
         from reference_fragment import ReferenceFragment
-        self.stem, self.files, self.first = stem, {}, 0
+        self.stem, self.files, self.first, self.lent = stem, {}, 0, None
         for tier in TIERS:
-            _, _, name, data = model_file(f"{h64(stem+tier):016x}"); at = locations.WORK/f"{stem}{tier}.{os.getpid()}.stock"
+            data = model_file(f"{h64(stem+tier):016x}")[3]; at = locations.WORK/f"{stem}{tier}.{os.getpid()}.stock"
             at.write_bytes(data); self.files[tier] = ReferenceFragment(at); at.unlink()
         if struct.unpack_from("<Q", self.files[""].v, 160)[0]:
             self.cage = cage(self.files[""])
@@ -291,9 +322,13 @@ class Part:
         """gives the part's damage cage the nodes of the car's body that carries it, if the car's differ from the donor's; returns how far they moved.
         Notes the number of that body's first cell: the corners of a part name the car's cells, not its own (DAM-011)"""
         from damage_lattice import Lattice
-        if not self.cage or not struct.unpack_from("<Q", car.v, 160)[0]:
+        if not struct.unpack_from("<Q", car.v, 160)[0]:
             return 0.
-        mine, best = self.cage.nodes, None; whole = Lattice(car)
+        whole = Lattice(car)
+        if not self.cage:                      # a stock part that dents with nothing: its corners may still name the cells of the car's body it hangs on
+            self.lent = next(((whole, i, joint[1]) for i, row in enumerate(whole.owners) if row[6] == joint[0]), None)
+            return 0.
+        mine, best = self.cage.nodes, None
         for row in whole.owners:
             n = whole.nodes[row[3]:row[3]+row[2]]
             if row[6] == joint[0] and len(n) == len(mine):
@@ -305,33 +340,41 @@ class Part:
             self.cage.nodes = best[1].astype("<f4"); f = self.files[""]; f.v[self.cage.nodes_at:self.cage.nodes_at+12*len(mine)] = self.cage.nodes.tobytes()
         return best[0]
 
-    def replace(self, p, q, w, f, name):
-        """{file name: bytes}; w: part number of each corner"""
+    def replace(self, p, q, w, f, name, picture=None):
+        """{file name: bytes}; w: part number of each corner; picture: (donor, look of partpicture.source, places on it, folder for work), or None"""
         from complex_drawable import DrawableWriter
         from types import SimpleNamespace
         out = {}; self.miss = 0.
         for tier, frag in self.files.items():
-            bounds, corner = [], struct.unpack_from("<3f", frag.v, frag.draw+48); was = []
+            bounds, corner = [], struct.unpack_from("<3f", frag.v, frag.draw+48); was = []; shader = partpicture.put(frag, tier, picture[0], picture[1], picture[3]) if picture else None
             for lod in range(4):
                 if not struct.unpack_from("<Q", frag.v, frag.draw+80+8*lod)[0]:
                     continue
                 level = frag.ptr(frag.draw+80+8*lod); model = frag.ptr(frag.ptr(level))
                 if struct.unpack_from("<H", frag.v, level+8)[0] != 1:
                     fail(f"{self.stem}{tier}: more than one model at a level")
-                was.append(struct.unpack_from("<3f", frag.v, frag.ptr(model+24))); shape = thinned(p, q, w, f, TRIANGLES[tier][len(bounds)]); bounds.append([self.geometry(frag, model, *shape[:4])])
+                was.append(struct.unpack_from("<3f", frag.v, frag.ptr(model+24))); shape = thinned(p, q, np.arange(len(p)) if picture else w, f, len(f) if picture else TRIANGLES[tier][len(bounds)])
+                bounds.append([self.geometry(frag, model, *shape[:4], (shader, picture[2], partpicture.CORNER[tier]) if picture else None)])
                 print(f"  {name}{tier} level {lod}: {len(shape[3])} triangles, {len(shape[0])} corners"+(f", cells of {1000*shape[4]:.0f} mm" if shape[4] else ""))
             DrawableWriter.streaming_rows(SimpleNamespace(f=frag), bounds)
             # a stock part's own box is shifted against its mesh; the shift stays (partboxes.py)
             shift = np.array(corner)-np.min(was, 0); lo = np.min([b[0][0] for b in bounds], 0)+shift; hi = np.max([b[0][1] for b in bounds], 0)+shift; mid = (lo+hi)/2
             struct.pack_into("<4f", frag.v, frag.draw+32, *mid, float(np.linalg.norm(hi-mid))); struct.pack_into("<3f", frag.v, frag.draw+48, *lo); struct.pack_into("<3f", frag.v, frag.draw+64, *hi)
-            frag.rename_vehicle(self.stem+tier if self.named(frag) == self.stem+tier else self.stem, name+tier if self.named(frag) == self.stem+tier else name)
+            self.rename(frag, *((self.stem+tier, name+tier) if self.named(frag) == self.stem+tier else (self.stem, name)))
             out[name+tier] = bytes(frag.finish())
         return out
 
     @staticmethod
     def named(frag):
-        from fragment_names import name_fields
-        return name_fields(frag.v)[0]
+        at = frag.ptr(0xa8); return bytes(frag.v[at:frag.v.index(0, at)]).decode()
+
+    @staticmethod
+    def rename(frag, old, new):
+        if struct.unpack_from("<Q", frag.v, 16)[0]:
+            return frag.rename_vehicle(old, new)
+        from fragment_names import write_drawable_name    # the parts of the front lid have no body for physics, and so no second place with the name
+        from reference_fragment import append
+        frag.link(0xa8, append(frag.v, new.encode()+b"\0")); at = append(frag.v, bytes(len(new)+5)); frag.v[:] = write_drawable_name(frag.v, old, new, string_offset=at, reserved_size=len(new)+5)
 
     def maps(self, frag, model, p):
         """the stock part's two map positions of each corner (channels 30 and 31), carried over to other corners: the nearest stock corner's, and for the second one its slope
@@ -366,24 +409,32 @@ class Part:
         two = two[near]+(p-x[near])@slope[:3]
         return {s: np.rint(np.clip(v*8192, -32768, 32767)).astype("<i2").tobytes() for s, v in ((14, one[near]), (15, two))}
 
-    def geometry(self, frag, model, p, q, w, f):
-        """puts the shape into the first geometry of a level, which becomes its only one; returns its box"""
+    def geometry(self, frag, model, p, q, w, f, picture=None):
+        """puts the shape into the first geometry of a level, which becomes its only one; returns its box. picture: (number of the shader, places on the picture of all corners,
+        values per corner); w then names each corner's row in those places"""
         from meshlet_buffer import encode_meshlets
         from position_buffer import encode_positions
         from reference_fragment import PHYSICAL, append
         from surface_frame import tangents
         from vertex_attributes import encode_uv, normal_word, tangent_word
         cell = None
-        if self.cage and len(self.cage.cells) == 3:                    # the cages of the two bumpers, the only ones that tear under a part
+        if picture:
+            at = picture[1][w]; w = np.full(len(p), picture[2][0])
+        if not picture and self.cage and len(self.cage.cells) == 3:                    # the cages of the two bumpers, the only ones that tear under a part
             p, q, w, f, cell = cut(p, q, w, f, self.cage)
         old = frag.ptr(frag.ptr(model+8)); vb = frag.ptr(old+8); holder = frag.ptr(old+64); ib = frag.ptr(holder); decl = frag.ptr(vb+64); v, n = frag.v, len(p)
         if n > 65535:
             fail("more than 65,535 corners")
         start = struct.unpack_from("<Q", v, vb+24)[0]-PHYSICAL; header = bytes(frag.p[start:start+128]); words = struct.unpack_from("<20I", header); had = struct.unpack_from("<Q", v, decl+312)[0] >> 10
         uv = np.median(np.frombuffer(frag.p, "<i2", 2*had, start+(words[3] >> 8)*2).reshape(-1, 2)/8192, 0) if words[3] & 255 == 0x28 else (0, 0)
-        corners = [tuple(map(float, x)) for x in p]; faces = f.ravel().tolist(); data = {0: None, 1: b"".join(bytes((0, 0, 0, int(x))) for x in w), 12: b"\x40\x80\xff\x3f"*n, 13: b"\xff"*4*n, 3: encode_uv([uv]*n, 0x28), 4: encode_uv([uv]*n, 0x28), **self.maps(frag, model, p),
-                 2: b"".join(struct.pack("<I", normal_word(tuple(x), 0)) for x in q), 11: b"".join(struct.pack("<I", tangent_word(x)) for x in tangents(corners, [tuple(x) for x in q], None, faces))}
-        if self.cage:
+        corners = [tuple(map(float, x)) for x in p]; faces = f.ravel().tolist(); data = {0: None, 1: b"".join(bytes((0, 0, 0, int(x))) for x in w), 12: b"\x40\x80\xff\x3f"*n, 13: b"\xff"*4*n, 3: encode_uv([uv]*n, 0x28), 4: encode_uv([uv]*n, 0x28), **({} if picture else self.maps(frag, model, p)),
+                 2: b"".join(struct.pack("<I", normal_word(tuple(x), 0)) for x in q), 11: b"".join(struct.pack("<I", tangent_word(x)) for x in tangents(corners, [tuple(x) for x in q], at.tolist() if picture else None, faces))}
+        if picture:
+            data |= {3: encode_uv(at.tolist(), 0x28), 4: bytes(4*n), 12: bytes.fromhex(picture[2][1])*n, 14: bytes(4*n), 15: bytes(4*n)}
+        if self.lent:                          # a part that stands far out of that body stays stiff on its joint, as the stock one does; a sticker moves with the surface below it, which the compiler treats this way
+            record, miss = self.lent[0].locate_many(self.lent[1], p+self.lent[2]); far = float(miss.max()); self.miss = max(self.miss, far)
+            data[17] = record.astype("<u2").tobytes() if picture or far < .05 else struct.pack("<Q", 0x8000)*n
+        elif self.cage:
             record, miss = self.cage.locate_many(0, p)
             if cell is not None:
                 for k in range(3):
@@ -411,6 +462,8 @@ class Part:
         g = frag.clone(old, 80); frag.link(g+8, a); frag.link(g+64, h); struct.pack_into("<Q", v, g+48, mmh3.hash64(bytes(out)+index, signed=False)[0])
         # one geometry: the first entries of the lists of geometries, materials and joint masks are the ones that count
         frag.link(frag.ptr(model+8), g); struct.pack_into("<HH", v, model+16, 1, 1); struct.pack_into("<H", v, model+54, 1)
+        if picture:
+            struct.pack_into("<H", v, frag.ptr(model+32), picture[0])
         lo, hi = p.min(0), p.max(0); box = struct.pack("<8f", *lo, 0, *hi, 0); at = frag.ptr(model+24); v[at:at+64] = box*2
         return tuple(map(float, lo)), tuple(map(float, hi))
 
@@ -425,31 +478,37 @@ def numbers(stem, names):
     return out, paint
 
 
-def wheel_parts(want):
-    """shared parts of the game that give this spacing and width: one for both axles, one for each axle; their steps add up. {slot: part}"""
-    import slots, where
+def wheel_steps(what, axle, every=False):
+    """{millimetres: (slot, part)} of the shared parts for the wheels: the part with the fewest other features; every: {part: millimetres} of all of them"""
+    import where
     from schema import nm
+    kind, label = kind_of("CVehicleModData"), dict(spacing="Spacing", width="width"); file = f"_common/wheel_{what}{axle and '_'+axle}s"
+    m = re.match(r"row (\d+) off (0x\w+) stored (\d+)", where.files()[file]); c = Body(where.unpack(int(m[2], 16), int(m[3]))); value, best, all_ = {}, {}, {}
+    for k in S:
+        fields = {nm(N, x["name"]) for x in S[k]["fields"]} if S[k].get("fields") else ()
+        if label[what] in fields and "axle" in fields:
+            for o in c.rows(k):
+                r = {nm(N, x): v for x, v in c.record(k, o).items()}; value[r["name"]] = r[label[what]]
+    for o in c.rows(kind):
+        r = {nm(N, x): v for x, v in c.record(kind, o).items()}; hit = {round(1000*value[x]) for x in r["Features"] if x in value}
+        if len(hit) == 1:
+            mm = hit.pop(); all_[r["name"]] = mm
+            if (len(r["Features"]), r["name"]) < best.get(mm, ((99, ""),))[0]:
+                best[mm] = (len(r["Features"]), r["name"]), r["slot"], r["name"]
+    return all_ if every else {mm: v[1:] for mm, v in best.items()}
+
+
+def wheel_parts(want):
+    """shared parts of the game that give this spacing and width: one for each axle, and one for both only if those don't reach; their steps add up. {slot: part}
+    The slots of one axle first, because upgrades bought later go into the common one and would throw ours out."""
     unknown = set(want)-{f"{a}_{b}" for a in ("spacing", "width") for b in ("front", "rear")}
     if unknown: fail(f"[wheels]: {', '.join(sorted(unknown))} unknown")
-    out = {}; kind = kind_of("CVehicleModData"); label = dict(spacing="Spacing", width="width")
-    def steps(what, axle):
-        """{millimetres: (slot, part)}; the part with the fewest other features"""
-        file = f"_common/wheel_{what}{axle and '_'+axle}s"; m = re.match(r"row (\d+) off (0x\w+) stored (\d+)", where.files()[file]); c = Body(where.unpack(int(m[2], 16), int(m[3]))); value, best = {}, {}
-        for k in S:
-            fields = {nm(N, x["name"]) for x in S[k]["fields"]} if S[k].get("fields") else ()
-            if label[what] in fields and "axle" in fields:
-                for o in c.rows(k):
-                    r = {nm(N, x): v for x, v in c.record(k, o).items()}; value[r["name"]] = r[label[what]]
-        for o in c.rows(kind):
-            r = {nm(N, x): v for x, v in c.record(kind, o).items()}; hit = {round(1000*value[x]) for x in r["Features"] if x in value}
-            if len(hit) == 1 and (len(r["Features"]), r["name"]) < best.get(mm := hit.pop(), ((99, ""),))[0]:
-                best[mm] = (len(r["Features"]), r["name"]), r["slot"], r["name"]
-        return {mm: v[1:] for mm, v in best.items()}
+    out = {}; steps = wheel_steps
     for what in ("spacing", "width"):
         need = [round(1000*want.get(f"{what}_{a}", 0)) for a in ("front", "rear")]
         if any(need):
             both, front, rear = steps(what, ""), steps(what, "front"), steps(what, "rear"); both[0] = front[0] = rear[0] = None
-            ways = [((g != 0)+(need[0] != g)+(need[1] != g), abs(g), g) for g in both if need[0]-g in front and need[1]-g in rear]
+            ways = [(g != 0, abs(g), g) for g in both if need[0]-g in front and need[1]-g in rear]
             if not ways: fail(f"[wheels]: no shared parts give {what} {need} mm")
             g = min(ways)[2]; out |= dict(x for x in (both[g], front[need[0]-g], rear[need[1]-g]) if x)
     return out
@@ -479,29 +538,44 @@ def main():
     whole = ReferenceFragment(model); bind = bind_matrices(whole); joints = [n for n, _ in anatomy.joints(Map(car, *sections(model)[1:]))]; place = {joaat(n.lower()): i for i, n in reversed([*enumerate(joints)])}
     body = zlib.decompressobj().decompress((src/"startup.deflate").read_bytes()); t = Table(body); b = t.body; parts, models = rows(b, "CVehicleModData"), rows(b, "CVehicleModElementData")
     family, = [o for o in b.rows(FAMILY) if b.u("Q", o+field(FAMILY, "vehicleType")["at"])[0] == h64(car)]; ids = {k for k in (*parts, *models)}
-    files, refs, added, patches, Part.stock, sold, spots = {}, [], [], [], {}, [], {}
+    files, refs, added, patches, Part.stock, sold, spots = {}, [], [], [], {}, [], {}; made = {}; donor = car if prefix != car else toml.get("donor", "vitello")
     at = lambda kind, name: field(kind, name)["at"]
     for w in wanted:
-        name = f"{prefix}_{w['id']}"; stem = w["like"]; slot = None
-        if not re.fullmatch("[a-z][a-z0-9_]{1,40}", w["id"]) or "%08x" % joaat(name) in ids or struct.pack("<Q", h64(name)) in body:
-            fail(f"part {w['id']}: small letters and digits, and a name nobody else has")
-        ids.add("%08x" % joaat(name)); part, element = stem_of(b, models, parts, stem); (po, pr), (eo, er) = parts[part], models[element]
-        Part.stock[stem] = one = Part(stem); joint = w.get("joint", er[JOINT] or "Chassis"); j = place.get(key(joint) if joint != "Chassis" else joaat("chassis"))
-        if j is None:
-            fail(f"part {w['id']}: the car has no joint {joint}")
-        moved = one.follow(whole, (j, bind[j][3, :3])); mesh = w.get("mesh", w["id"]); p, q, mats, f = shape(recipe.parent/w["file"], [mesh] if isinstance(mesh, str) else mesh, project)
-        far = p.min(0), p.max(0); back = np.linalg.inv(bind[j]); p = p@back[:3, :3]+back[3, :3]; q = q@back[:3, :3]; table, paint = numbers(stem, mats)
-        print(f"{name}: like {stem}, on {joints[j]}, {len(f)} triangles, from {np.round(far[0], 2).tolist()} to {np.round(far[1], 2).tolist()}; "+", ".join(f"{k or '(none)'} -> {v}" for k, v in sorted(table.items()))+(f"; cage follows the car's, {100*moved:.0f} cm" if moved > 1e-3 else ""))
-        files |= one.replace(p, q, np.array([table[m] for m in mats]), f, name); spots[name] = bind[j][3, :3]
-        if one.cage:
-            print(f"  damage cage: corners up to {100*one.miss:.0f} cm outside")
-        # element, part and model record: copies of the stock part's, with our names
-        row = bytearray(b.b[eo:eo+S[ELEMENT]["size"]]); struct.pack_into("<I", row, at(ELEMENT, "name"), joaat(name)); struct.pack_into("<Q", row, at(ELEMENT, "Asset"), h64(name))
-        if "joint" in w:
-            struct.pack_into("<I", row, at(ELEMENT, JOINT), key(joint))
-        if "hides" in w:
-            hide = [key(x) for x in w["hides"]]; struct.pack_into("<IIQ", row, at(ELEMENT, "hideBones"), len(hide), len(hide), t.add(0x4a, struct.pack(f"<{len(hide)}I", *hide)) if hide else 0)
-        refs.append(t.add(int(ELEMENT, 16), row)); row = bytearray(b.b[po:po+S[PART]["size"]]); struct.pack_into("<I", row, at(PART, "name"), joaat(name))
+        name = f"{prefix}_{w['id']}"; stem = w["like"]; bare = re.fullmatch("[0-9a-f]{8}", stem) is not None
+        if not re.fullmatch("[a-z][a-z0-9_]{1,40}", w["id"]):
+            fail(f"part {w['id']}: small letters and digits")
+        if bare and (stem not in parts or not all("base" in w | x for x in w.get("pieces", [{}]))):
+            fail(f"part {w['id']}: like = {stem} must be the number of a stock part, and each piece then needs a base")
+        part, like = (stem, next(iter(parts[stem][1][ELEMENTS]), None)) if bare else stem_of(b, models, parts, stem); po, pr = parts[part]; made[name] = []
+        for i, piece in enumerate(w.get("pieces", [{}])):
+            own = w | piece; called = f"{name}_{i+1}" if i else name; base = own.get("base", stem); made[name].append(called)
+            if "%08x" % joaat(called) in ids or struct.pack("<Q", h64(called)) in body:
+                fail(f"part {w['id']}: somebody else has the name {called}")
+            ids.add("%08x" % joaat(called)); origin = stem_of(b, models, parts, base)[1]; hung = models[origin][1][JOINT]; eo, er = models[like or origin]
+            one = Part(base); Part.stock[base] = one; joint = own.get("joint", hung or "Chassis"); j = place.get(key(joint) if joint != "Chassis" else joaat("chassis"))
+            if j is None:
+                fail(f"part {w['id']}: the car has no joint {joint}")
+            moved = one.follow(whole, (j, bind[j][3, :3])); mesh = own.get("mesh", w["id"]); source = recipe.parent/own["file"]
+            p, q, mats, f, spot = shape(source, [mesh] if isinstance(mesh, str) else mesh, project, own.get("material"))
+            far = p.min(0), p.max(0); back = np.linalg.inv(bind[j]); p = p@back[:3, :3]+back[3, :3]; q = q@back[:3, :3]
+            table = {own["material"]: 0} if "material" in own else numbers(base, mats)[0]
+            print(f"{called}: like {stem}{f' on the base of {base}' if base != stem else ''}, on {joints[j]}, {len(f)} triangles, from {np.round(far[0], 2).tolist()} to {np.round(far[1], 2).tolist()}; "+(f"with the picture of {own['material']}" if "material" in own else ", ".join(f"{k or '(none)'} -> {v}" for k, v in sorted(table.items())))+(f"; cage follows the car's, {100*moved:.0f} cm" if moved > 1e-3 else ""))
+            picture = (donor, partpicture.source(source, own["material"]), spot, locations.WORK/"pictures"/called) if "material" in own else None
+            files |= one.replace(p, q, np.array([table[m] for m in mats]), f, called, picture); spots[called] = bind[j][3, :3]
+            if one.cage or one.lent:
+                print(f"  damage cage: corners up to {100*one.miss:.0f} cm outside"+(", so it stays stiff" if one.lent and not picture and one.miss >= .05 else ""))
+            # element, part and model record: copies of the stock part's, with our names
+            row = bytearray(b.b[eo:eo+S[ELEMENT]["size"]]); struct.pack_into("<I", row, at(ELEMENT, "name"), joaat(called)); struct.pack_into("<Q", row, at(ELEMENT, "Asset"), h64(called))
+            if "joint" in own or base != stem:        # a stock part on the chassis names no joint
+                struct.pack_into("<I", row, at(ELEMENT, JOINT), key(own["joint"]) if "joint" in own else key(hung) if hung else 0)
+            if "hides" in own or not like:
+                hide = [key(x) for x in own.get("hides", ())]; struct.pack_into("<IIQ", row, at(ELEMENT, "hideBones"), len(hide), len(hide), t.add(0x4a, struct.pack(f"<{len(hide)}I", *hide)) if hide else 0)
+            refs.append(t.add(int(ELEMENT, 16), row))
+            c = Body(donorfacts.catalog(base)[2]); o, = [o for o in c.rows(MODEL) if c.u("Q", o+8)[0] == h64(base)]; row = bytearray(t.graft(c, MODEL, o)); struct.pack_into("<Q", row, at(MODEL, "name"), h64(called))
+            ref, = struct.unpack_from("<Q", row, at(MODEL, "Renderable")); names = next(x for x in S["a73568b2"]["fields"] if x["type"] == "array"); _, _, r = array(names, names["at"])
+            record = t.more[ref & 4095]; inside = (ref >> 20)-t.t[(ref & 4095)-1][1]; to, = struct.unpack_from("<Q", record, inside+r); struct.pack_into("<3Q", t.more[to & 4095], (to >> 20)-t.t[(to & 4095)-1][1], *(h64(called+x) for x in ("_hi", "_mid", "")))
+            lo, hi = p.min(0)-partboxes.MARGIN, p.max(0)+partboxes.MARGIN; struct.pack_into("<8f", row, at(MODEL, "boundingBox"), *lo, 0, *hi, 0); refs.append(t.add(int(MODEL, 16), row))
+        row = bytearray(b.b[po:po+S[PART]["size"]]); struct.pack_into("<I", row, at(PART, "name"), joaat(name))
         follows = key(w["item"]) if "item" in w else struct.unpack_from("<I", row, at(PART, "itemId"))[0]; item = follows
         if ("name" in w) != ("price" in w) or "name" in w and not (0 < len(w["name"].encode()) <= 64 and w["name"].isprintable() and type(w["price"]) is int and 0 < w["price"] <= 100_000_000):
             fail(f"part {w['id']}: a name of at most 64 letters and a price in whole dollars, or neither")
@@ -511,11 +585,15 @@ def main():
         struct.pack_into("<I", row, at(PART, "itemId"), item)
         if "slot" in w:
             struct.pack_into("<I", row, at(PART, "slot"), key(w["slot"]))
-        struct.pack_into("<IIQ", row, at(PART, ELEMENTS), 1, 1, t.add(0x4a, struct.pack("<I", joaat(name)))); refs.append(t.add(int(PART, 16), row)); added.append(joaat(name))
-        c = Body(donorfacts.catalog(stem)[2]); o, = [o for o in c.rows(MODEL) if c.u("Q", o+8)[0] == h64(stem)]; row = bytearray(t.graft(c, MODEL, o)); struct.pack_into("<Q", row, at(MODEL, "name"), h64(name))
-        lods = Body(c.b); ref, = struct.unpack_from("<Q", row, at(MODEL, "Renderable")); names = next(x for x in S["a73568b2"]["fields"] if x["type"] == "array"); _, _, r = array(names, names["at"])
-        record = t.more[ref & 4095]; inside = (ref >> 20)-t.t[(ref & 4095)-1][1]; to, = struct.unpack_from("<Q", record, inside+r); struct.pack_into("<3Q", t.more[to & 4095], (to >> 20)-t.t[(to & 4095)-1][1], *(h64(name+x) for x in ("_hi", "_mid", "")))
-        lo, hi = p.min(0)-partboxes.MARGIN, p.max(0)+partboxes.MARGIN; struct.pack_into("<8f", row, at(MODEL, "boundingBox"), *lo, 0, *hi, 0); refs.append(t.add(int(MODEL, 16), row))
+        if "category" in w:
+            struct.pack_into("<I", row, at(PART, "category"), key(w["category"]) if w["category"] else 0)
+        if "shops" in w:
+            if not w["shops"] or not all(type(x) is int and 0 <= x < 21 for x in w["shops"]):
+                fail(f"part {w['id']}: shops takes numbers from 0 to 20")
+            struct.pack_into("<I", row, at(PART, "modShopAvailability"), sum(1 << x for x in set(w["shops"])))
+        if not like:                            # the look a livery without a shape stands for
+            row[at(PART, "Features"):at(PART, "Features")+16] = bytes(16)
+        own = made[name]; struct.pack_into("<IIQ", row, at(PART, ELEMENTS), len(own), len(own), t.add(0x4a, struct.pack(f"<{len(own)}I", *map(joaat, own)))); refs.append(t.add(int(PART, 16), row)); added.append(joaat(name))
     # the car's list of parts
     f = field(FAMILY, "usableMods"); n, cap, r = array(f, family+f["at"]); count, = b.u("I", n); ref, = b.u("Q", r); _, o = address(ref, b.t, 4*count); have = list(b.u(f"{count}I", o)); gone = set()
     if drop == "shaped":
@@ -549,7 +627,7 @@ def main():
             old = (dst/file).read_text() if (dst/file).exists() else ""; (dst/file).write_text(old+("\n" if old and not old.endswith("\n") else "")+"".join(lines))
     meta = dst/"changesets/ccs_core_vehicle_nonrpf.meta"; x = meta.read_bytes(); meta.write_bytes(x.replace(b"</fileList>", "".join(f"<Item><filename>common:/sdk_addons/{n}.zft</filename><fileType>STREAMING_FILE</fileType></Item>" for n in files).encode()+b"</fileList>"))
     index = json.loads((dst/"index.json").read_text()); index["body"] = hashlib.sha256(out).hexdigest(); index["stagedFiles"] = {p: hashlib.sha256((dst/p).read_bytes()).hexdigest() for p in [*index["stagedFiles"], *(f"sdk_addons/{n}.zft" for n in files)]}
-    (dst/"index.json").write_text(json.dumps(index, indent=2)); check(dst, car, files, out, new, spots)
+    (dst/"index.json").write_text(json.dumps(index, indent=2)); check(dst, car, files, out, new, spots, made)
     print(f"{len(added)} parts added, {len(gone)} of the donor's taken out of the list, {len(new)} in it; all other records unchanged; {t.left} bytes left in the table")
 
 
@@ -601,10 +679,13 @@ def off_cage(folder, car, name, joint):
     return float(np.median(np.concatenate(far)))
 
 
-def check(folder, car, files, body, listed, spots):
+def check(folder, car, files, body, listed, spots, made):
     """reads the result back as the game's own files are read"""
     b = Body(body, [car, *files]); parts, models = rows(b, "CVehicleModData"), rows(b, "CVehicleModElementData"); have = {r["name"]: r for _, r in rows(b, "CVehicleModResourceData").values()}
     from reference_fragment import ReferenceFragment
+    for name, own in made.items():
+        if parts[name][1][ELEMENTS] != own or joaat(name) not in listed:
+            fail(f"{name}: records don't fit together")
     for name in files:
         f = ReferenceFragment(folder/"sdk_addons"/f"{name}.zft")
         for lod in range(4):
@@ -616,7 +697,7 @@ def check(folder, car, files, body, listed, spots):
         if far > partboxes.ROUNDING:
             fail(f"{name}: corners {far:.3f} m outside their group's sphere")
         if not name.endswith(("_hi", "_mid")):
-            if parts[name][1][ELEMENTS] != [name] or models[name][1]["Asset"] != name or [*have[name]["Renderable"].values()][0] != [name+"_hi", name+"_mid", name] or joaat(name) not in listed:
+            if models[name][1]["Asset"] != name or [*have[name]["Renderable"].values()][0] != [name+"_hi", name+"_mid", name]:
                 fail(f"{name}: records don't fit together")
             base = ReferenceFragment(folder/"sdk_addons"/f"{name}.zft").v; own = struct.unpack_from("<Q", base, 160)[0]
             for tier in TIERS if own and struct.unpack_from("<H", base, own-0x50000000+0x68)[0] == 3 else ():      # three cells: on a bumper
