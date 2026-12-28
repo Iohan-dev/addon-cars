@@ -31,6 +31,7 @@ mod lids;
 mod sound;
 mod streets;
 mod textures;
+mod twins;
 mod sha256;
 
 const TIMESTAMP: u32 = 0x6af7_83d4;
@@ -989,6 +990,11 @@ impl NativeMod for Stage3 {
                         let _ = writeln!(init, "label hook staged={staged}");
                     }
                 }
+                let _ = writeln!(init, "removal of records with a twin: {}", match twins::install(&host) {
+                    None => "left to the game",
+                    Some(true) => "ours",
+                    Some(false) => "NOT ours, the place is not 1.0.2.1's: designs can lose their pattern",
+                });
                 let _ = match REGISTRAR.get().ok_or_else(|| "no registrar".to_string()).and_then(|r| prepare_textures(&host, r)) {
                     Ok(n) => writeln!(init, "textures of {n} models"),
                     Err(e) => writeln!(init, "textures off: {e}"),
@@ -1067,6 +1073,10 @@ impl NativeMod for Stage3 {
         {
             BATCHED.store(true, Ordering::Relaxed);
             self.host.log(LogLevel::Info, &format!("frame={frame} {}", done.unwrap_or_else(|e| format!("no batches of far shapes: {e}"))));
+        }
+        if frame.is_multiple_of(60)
+            && let Some(line) = twins::news() {
+            self.host.log(LogLevel::Info, &line);
         }
         if ready && STATE.registered.load(Ordering::Acquire) && self.host.natives().on_script_thread()
             && let Some(line) = textures::tick(self.host.title_base()) {

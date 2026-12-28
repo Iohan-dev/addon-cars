@@ -17,7 +17,7 @@
 |---|---|
 | [PROJECT-OASIS](https://github.com/zzXTion/PROJECT-OASIS) | lamp stations, brake numbers, names of handling fields |
 | [VIStancer](https://github.com/Bepsiii/VIStancer) | the wheel object; rim and tyre size are separate |
-| [bumper-stickers](https://github.com/DarthPotato/bumper-stickers) and gta6-mod-research | parts, slots, owned cars |
+| [bumper-stickers](https://github.com/DarthPotato/bumper-stickers) | parts, slots, owned cars |
 | [realistic-trunks](https://github.com/Tokochev23/realistic-trunks) | the trunk size field |
 | [Back-Seat-Bags](https://github.com/ZBGC/Back-Seat-Bags) | where bags can go |
 | [vicerpf](https://github.com/0x000NULL/vicerpf) | converting GTA V cars; size of far models |
@@ -31,7 +31,9 @@
 | [gta6-mod-shops](https://github.com/Nemilosu-Kazzak/gta6-mod-shops) (MIT) | places of the workshops |
 | [redline-suite](https://github.com/ywsav/redline-suite) | engine sound records |
 | [MazeSpeedworks](https://github.com/rfg533/MazeSpeedworks) (MIT) | that the lists of a car's parts begin with number and room, then the place; which slots wheel upgrades use |
-| CarsVIMod by Lqpv (all rights reserved) | the idea to look at how the game's liveries lie on a body |
+| CarsVIMod by Lqpv (all rights reserved) | the idea to look at how the game's liveries lie on a body; where the game keeps its table of all parts (checked in the program ourselves) |
+| [gta6-mod-research](https://github.com/DarthPotato/gta6-mod-research) (CC BY 4.0) | parts, slots, owned cars; that each part has a list of the pictures loaded with it |
+| [real-garages-vi](https://github.com/korpsicle/real-garages-vi) | that changing many parts in one moment can lock paint slots or crash |
 | [Astra XO Modkit](https://github.com/jazzbuzz/astraxo-modkit) (GPL-3.0) | how much light real rubber throws back; that bodywork draws no half-transparent pictures |
 | GTA-VI-Car-Tool (no longer public) | glow points in front of the lens |
 

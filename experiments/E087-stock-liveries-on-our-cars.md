@@ -137,4 +137,71 @@ Before any further change the game is only watched. Known from the files: each o
 - `pw7`, `pw8`, stock Vitello: all right. With the right list `pw8` shows the mask is asked for the moment its design goes on, at full detail (wanted 3, granted 3, group 3), and dropped a few seconds after the design is taken off.
 - **Further runs** `pw9` on: Furai with the right list, until a bad design is caught; same reading table.
 
-At most three changes, one at a time. Passed: six starts in a row with all designs right on the Furai, then two on the i8.
+### Result: a black design is one whose mask was never asked for
+
+| Run, Furai | Designs all black | Their masks in the log |
+|---|---|---|
+| `pw9`, `pw12` | none | all asked for, at full detail |
+| `pw10` | Twin Stripe, Spacecraft | Spacecraft's never asked for; of Twin Stripe's two only one, which the next design uses too |
+| `pw11` | Twin Stripe, Wide Stripe, Futurist | none of them asked for |
+
+That is the third row of the table: the part's look isn't used for our car. Read in the game's code, from the paint backwards:
+
+1. A paint layer asks for its mask only if it has a picture name (+0xa1b7a0). With no name at all the check "are my pictures there" says yes (+0x5002ca0), so the car is painted without a mask: all in the stripe's colour.
+2. The name comes from the look's record (+0xd89ef0). Without a record the look's own field is used, and that is empty.
+3. The record is searched by name in one table of all records of the kind (+0x49890, table at +0x85681b0). The search halves the sorted table and takes **the first entry with that name it hits. If that one isn't marked as loaded (+0x19), it counts as none;** the search doesn't look at its neighbours.
+
+The Vitello, the Furai and the i8 each bring these 48 records in their `vehicleinfostr` file, **under the same names**. So the explanation is: the search hits the copy of a car that isn't loaded. Which copy it hits depends on the order the files were registered in, which would explain why it differs from start to start and stays within a run.
+
+**Prediction, written before the runs** `pw13` to `pw15` (Furai; `PHOENIX_LOOK_SKINS`, `phoenix77gt/drive/skins.rs`, only reads): the log says for each name which copies exist, which are loaded and which one the search hits. Every design whose hit isn't loaded is black, every other one is right. One design that contradicts this refutes the explanation. Names: Twin `9811866b`, Wide `6ec873ee`, Side `61fdd1a8`, Luxury `50b34501`, Futurist `7694de07`, Spacecraft `e80c9288`.
+
+### The prediction was wrong in one point, and that led to the cause
+
+`pw13`: Twin, Wide, Side and Luxury Stripe black, `pw14`: Twin, Side, Luxury and Spacecraft black; again exactly the designs whose masks were never asked for. But the table never holds two entries of one name at that moment, and none that isn't loaded. It holds 1,000 to 1,500 records and changes all the time, because each file brings its own when it is loaded and takes them along when it is unloaded. So the fault isn't in the search but in how records come and go:
+
+- **Adding** (+0xa793a0) appends an entry {data, loaded, name} and doesn't look whether the name is there already.
+- **Removing** (+0xed14d0) gets the record that goes, but looks for its entry **by name** and takes out the one it hits. If another car's file with the same name is loaded, that can be the other car's entry.
+- **What stays** is an entry that points into the unloaded file. The design has no mask then, and a pointer into freed memory is also a possible crash.
+
+The game's own cars never share such names, so the fault never shows there. It hits every add-on that carries its donor's records under their old names. Of the kinds of records in our files only this one is shared: 48 names for the Furai and the i8 with the Vitello, 33 for the Phoenix GT with its donor. The program has 93 kinds of records with the same code.
+
+**Second prediction, for `pw15`:** the log names for each of the 48 names in which file its data lies (`known` in `skins.rs`). All names of right designs lie in one file, those of black designs in another one, or they are missing.
+
+**`pw15`: confirmed, six of six.** While two cars' files were loaded, and still after one was gone, the 48 names were spread over two places in memory, 20 in one and 28 in the other:
+
+| Design | Data lies in file | Predicted | Seen |
+|---|---|---|---|
+| Twin, Luxury, Futurist | 0 | right | right |
+| Wide, Side, Spacecraft | 1 | black | black |
+
+So the cause is known, and it isn't one of the four rows of the reading table alone: the masks are never asked for, because the entry was taken out for the wrong car. In all, 6 of the 12 measuring runs with the Furai showed the fault (`pw6`, `pw10`, `pw11`, `pw13`, `pw14`, `pw15`).
+
+## Third change: take out the right entry
+
+The loader (`vfs-port/stage3/twins.rs`) stands in front of the game's removal. If two or more entries have the name, it takes out the one whose data is the record that goes. With one entry the game's own function runs. No archive, no file and no other table is changed; `PHOENIX_TWINS=0` leaves everything to the game. Four tests; the start of the function is compared with 1.0.2.1's.
+
+**Limits, written before the runs**
+
+| | Passed | Failed |
+|---|---|---|
+| `pw16` to `pw21`, Furai | all six designs right in all six starts, and the log shows entries that the game would have taken out wrongly | one black design |
+| `pi1`, `pi2`, i8 | the same | the same |
+| respray, Factory Livery, dents, one run each | as before | anything else |
+
+This counts as the first change of this round (two more would be allowed), and as the third in all.
+
+**Results** (the log line counts what the correction did; it is silent if two entries of one name never met):
+
+| Run | Designs | Entries taken out | Of these the game would have taken the other car's |
+|---|---|---|---|
+| `pw16`, Furai | all six right | 144 | 83 |
+| `pw17`, Furai | all six right | 48 | 24 |
+| `pw18`, Furai | all six right | 0 | 0 (the two files were never loaded together, so this start proves only that nothing got worse) |
+| `pw19`, `pw20`, Furai | all six right | 0 | 0 (as `pw18`) |
+| `pw21`, Furai | all six right | 48 | 31 |
+| `pi1`, i8 | all six right | 0 | 0 (as `pw18`) |
+| `pi2`, i8 | all six right | 48 | 20 |
+
+**Passed:** 8 of 8 starts right, against 6 of 12 without the correction, and all four masks asked for in each. Only the four starts with entries taken out (`pw16`, `pw17`, `pw21`, `pi2`) really tried the correction; in each of them the game would have taken 20 to 83 entries of another car.
+
+`gr1` (respray page, Furai): two paints bought for 475 and 6,800, both show; the game would have taken 49 wrong entries. `gd1` (whole livery `5724d355` plus Factory Livery, both cars): shows near, at 80 m and during the crash; i8 dented at the front with the livery on. **Not seen:** the Furai's dents, because a traffic cone stood in front of that camera; `gd2` repeats it. **By the way:** the test put the Furai's livery on the i8 as well. The game doesn't check whether a part belongs to the car: the windscreen writing floated in front of the i8's glass (E089).

@@ -16,3 +16,11 @@ Cars: Furai and i8 from `startup-garage`; test saves only; parts put on by the g
 | D. A save with own parts, loaded with a set in which one part is missing | `rd1`, `rd2` | car stays in the garage, the other parts stay | car gone, crash |
 | E. The same part bought twice in the workshop | `re1` | second time costs nothing or is refused | paid twice |
 | F. Everything that needs an own part on a stock car: record loaded anew, traffic, Vitello owned before, two mods on one list | none | waits for the user's word on E080 | |
+
+Added before the first run:
+
+- **A** is one list for each car: every own part on, then each slot emptied and filled again.
+- **B** became four runs: `rb1`, `rb2` i8 with the smallest and the largest rim, `rb3`, `rb4` the Furai. Each takes the same pictures before and after the change.
+- **D** needs a bought car with an own part first (`rd0`, the i8 with "Track Wing"). `rd1` and `rd2` load its save with a set that no longer knows this part (`startup-gd`, the same set without the part's line), `rd3` with the whole set as a control. E078 (`by9`) already saw it once on the Furai: car kept, part gone.
+- **G. Two cars of the same donor loaded together** (new, found while looking for the cause of the stripes, E087): tested by `pw16` to `pw21`, `pi1`, `pi2`.
+- **E** is half answered by older pictures of `sh28h` (E085): our livery, once taken off, is "Not owned" again and costs the full $5,005 a second time (857,995 before, 852,990 after); while it is on, the page says "Applied" and offers no *Buy*. `re1` is therefore the control with a stock sticker: bought, *Enter* pressed again, taken off, bought again. Passed: ours behaves like the stock one.

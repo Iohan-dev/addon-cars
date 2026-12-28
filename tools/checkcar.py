@@ -19,6 +19,7 @@ from late_vehicle_package import address
 import jointlists
 import stations
 import surfaces
+import twins
 from widths import sections as joint_widths
 
 NONE = 0xffff
@@ -409,6 +410,10 @@ def metadata(s, car, donor):
     p = s/f"sdk_addons/{car}_vehicleinfostr.zmt"
     if say_file(p, "MAT-002", "only a rough shell is drawn"):
         t = surfaces.table(p); say(len(t) >= 256, "material table with 256 rows or more", "MAT-002", str(len(t)))
+        same = [(q.name.removesuffix("_vehicleinfostr.zmt").removesuffix("-info.bin"), len(twins.designs(p) & twins.designs(q)))
+                for q in [DONORS/f"{donor}-info.bin", *sorted((s/"sdk_addons").glob("*_vehicleinfostr.zmt"))] if q != p and q.is_file()]
+        same = [f"{n} as in {c}" for c, n in same if n]
+        say(True, "names of the records of designs", "LOA-011", ", ".join(same)+": needs the loader's twins.rs, or stripes turn into one colour" if same else "all its own")
     say_file(s/f"sdk_addons/{car}_handlinginfo.zmt", "MET-006", "no difference seen (E007)", soft=True)
     workshop(s, car, donor, b, packed)
 

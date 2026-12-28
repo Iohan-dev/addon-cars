@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 mod person;
 mod parts;
 mod shop;
+mod skins;
 mod breaks;
 mod bag;
 mod buy;
@@ -1058,6 +1059,7 @@ impl NativeMod for Test {
         if ready && frame % 32 == 0 && self.host.natives().on_script_thread() {
             parts::keep_lists(&self.host).iter().for_each(|l| self.info(l));
             parts::looks().iter().for_each(|l| self.info(l));
+            skins::look(&self.host).iter().for_each(|l| self.info(l));
         }
         if let Some(auto) = &self.auto {
             let Ok(mut run) = auto.try_lock() else { return };
