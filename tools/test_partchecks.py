@@ -82,5 +82,17 @@ class PartChecks(unittest.TestCase):
         self.assertEqual(packed_room(bytes(101), stored), (-1, -1.0))
 
 
+class Windscreens(unittest.TestCase):
+    def test_places_like_a_stock_windscreen(self):
+        import numpy as np
+        from glassmarks import frame, places
+        x = np.array([[-.8, .5, .7], [.8, .5, .7], [-.8, 1.4, .4], [.8, 1.4, .4], [0, .5, .7]])
+        uv = places(x, False, *frame(x))[31]
+        self.assertTrue((uv > 0).all() and (uv[:, 0] < .5).all() and (uv[:, 1] < .25).all())
+        self.assertAlmostEqual(uv[4, 0], .25); self.assertAlmostEqual(uv[4, 1], .01)      # middle of the upper edge
+        self.assertGreater(uv[0, 0], uv[1, 0]); self.assertGreater(uv[2, 1], uv[0, 1])    # left half further along, lower edge further down
+        self.assertAlmostEqual(places(x, True, *frame(x))[31][4, 0], .75)
+
+
 if __name__ == "__main__":
     unittest.main()

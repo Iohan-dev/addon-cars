@@ -31,6 +31,7 @@ B=$(sed -n 's/^body *= *"\(.*\)".*/\1/p' "$D/car.toml"); if grep -qa '"dial_film
 "$PY" -B -W ignore "$T/setfield.py" "$X.a" "$X.b" "@$D/points.txt" >> "$L" 2>&1 || fail "lamp points"
 rm -rf "${X:?}" "$X.a"; mv "$X.b" "$X"
 "$PY" -B -W ignore "$T/lampsizes.py" --fix-set "$X" "$CAR" >> "$L" 2>&1 || fail "lamp sizes"  # brightness of the lenses, LAM-004
+"$PY" -B -W ignore "$T/glassmarks.py" "$X" "$CAR" >> "$L" 2>&1 || fail "windscreen stickers"  # E089
 if grep -qE '^\[(\[part\]|wheels)\]' "$D/car.toml"; then mv "$X" "$X.a"; "$PY" -B -W ignore "$T/addparts.py" "$X.a" "$X" "$CAR" "$D/car.toml" "$D/build.vehicle" 2>> "$L" | tee -a "$L" || fail "workshop parts"; rm -rf "${X:?}.a"; fi   # E077
 O=$(sed -n 's/^sound *= *"\([a-z0-9_]*\)".*/\1/p' "$D/car.toml"); [ -z "$O" ] || "$PY" -I -c 'import json, sys; p, c, o = sys.argv[1:]; i = json.load(open(p)); i.setdefault("sounds", {})[c] = o; json.dump(i, open(p, "w"), indent=2)' "$X/index.json" "$CAR" "$O"   # SOU-002
 P=$(sed -n '/^\[/q; s/^price *= *\([0-9]*\).*/\1/p' "$D/car.toml"); VR_DRAFT=${ALSO:+1} "$PY" -B -W ignore "$T/shopitem.py" "$X" "$CAR${P:+=$P}" >> "$L" 2>&1 || fail "shop item"   # E086

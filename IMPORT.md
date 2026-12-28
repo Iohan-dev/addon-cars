@@ -159,7 +159,7 @@ price = 2400
 - Names for `like`: `$PY partfiles.py DONOR --each`. Take one of the same page, near in size.
 - The donor's shaped parts are taken out of the list by themselves; paint, wheels, liveries and engine parts stay.
 - `newcar.sh` adds the parts. Without rebuilding the car: `$PY addparts.py FROM TO CAR car.toml build.vehicle`.
-- **Parts on a bumper:** take a `like` from the same bumper with about the same reach. The game tears bumper and part into pieces in a crash; `addparts.py` cuts your shape where that happens and carries the tear map over (DAM-012). Crash the car with each of them, hard enough that the bumper comes off. A front splitter still tears into thin strips then (E082, open): only to be seen, so tell the user and go on.
+- **Parts on a bumper:** take a `like` from the same bumper with about the same reach. The game tears bumper and part into pieces in a crash; `addparts.py` cuts your shape where that happens and carries the tear map over (DAM-012). Crash the car with each of them, hard enough that the bumper comes off. A front splitter still tears into thin strips then; `base` below is the way out (E082).
 - Look at every part in the game (view `tryparts` with `PHOENIX_PARTS=slot:part,...`), then buy one in the workshop (`tools/lab/workshop.sh`). `corners up to N cm outside` the damage cage means that place dents roughly.
 - **Front splitter and diffuser of a car whose front or tail can't come off:** `base = "STOCK PART"` takes slot, shops and page from `like`, but joint and damage cage from a stock part that hangs on the chassis. Then nothing tears (E082).
 - **A part on several joints,** such as stickers over nose, body and wing: `pieces` (E085). It may carry a picture of its own.
@@ -167,11 +167,59 @@ price = 2400
 - **Not on any page?** Look at `slot`, `category` and `shops` (WOR-005) before anything else; `tools/lab/workshop.sh` logs what the shop lists for each slot.
 - **Liveries and wraps of the game** show on your car only if its painted corners have a place on the picture and a panel number other than 63. `newcar.sh` does both (`liverymap.py` and `livery-panels.patch`, WOR-006), `checkcar.py` tests both. Own workshop parts keep the paint and don't wear the livery.
 - Name and price are rows in the running game's lists, added by the test mod (`drive/parts.rs`). A save made with a part, loaded without the mod, keeps the car and loses the part (E078, `by9`).
+- What can go wrong with parts, and what guards against it: chapter below.
 - **A stock car:** `addparts.py FROM TO vitello PARTS.toml` builds the part, but it hasn't been seen in the game yet. The loader accepts part files only if their name begins with a car of the set; the rule for stock cars lies untested in `vfs-port/patches/own-part-files.patch` (E080).
 
 ### 8. Garage
 
 `newcar.sh` gives every car a shop item of its own. Put `price = N` into `[car]` (whole dollars; without it the donor's price holds). Then, from `kit/vfs-port`: `tools/lab/garage.sh SET` buys the cars in a test run and keeps the result as the test save `build/saves-garage`. `tools/run.py play --run` starts from it and keeps what the player does in `build/saves-play`; `--fresh` starts over (E086). The person's own saves are never written.
+
+## What can go wrong with parts
+
+*Guarded* = a tool or the loader stops it or warns. *Tested* = seen in the game, harmless or handled. *Open* = not tested; look out for it. Runs and limits: `experiments/E089`, and the finding named in each row.
+
+**Before the game starts**
+
+| Risk | Cars | State |
+|---|---|---|
+| One file name the loader doesn't accept switches off **the whole set, every car in it**, and only a line in the loader's log says so (E080) | all | *guarded:* a run stops before the game starts, and its end says if the set wasn't active |
+| Key, item or label of a part equals a stock one or one of another car of the set | all | *guarded:* `addparts.py` refuses, `checkcar.py` compares with the stock catalogue and the whole set |
+| Part stands on no page: wrong slot, category or kind of shop (WOR-005) | all | *guarded:* `checkcar.py` tests it for Euroform Automotive |
+| Vehicle table full: two cars leave 8,596 bytes of the packed entry | all | *guarded:* `checkcar.py` prints the room left; the tool refuses a table that doesn't fit |
+| Part stands outside the car's damage cage: dents are rough, and it is left out when only it is in the picture | all | *guarded:* `addparts.py` measures it and refuses far ones |
+| Too many triangles, or missing in one of the three files | all | *guarded:* limits in `addparts.py` |
+| Game update moves the addresses | all | *guarded:* every hook compares the bytes it stands on and stays off otherwise; build and size of the program are checked first |
+
+**In the workshop**
+
+| Risk | Cars | State |
+|---|---|---|
+| **Stripes paint the car in one colour.** Two cars made from one donor carry its design records under the same names; when one is unloaded, the game can remove the other's (LOA-011) | imported | *guarded:* the loader takes out the right car's record (`vfs-port/stage3/twins.rs`), 8 of 8 starts right, before 6 of 12. With another loader the fault stays |
+| Part put on in a wrong place or through the body; one part takes another off | all | *tested* on both cars, all parts on at once, then each off and on again (`ra1` to `ra5`): each keeps its slot. Look at the pictures for every new part, no tool measures it |
+| Smallest and largest rim | imported | *tested* with `3ecc3497` and `30f7ca29` on both cars: only the tyre's wall changes, height and arch don't |
+| Same part bought twice | all | *tested,* like the game's own parts: while it is on, there is nothing to buy; once taken off it counts as not owned and costs the full price again |
+| The game's windscreen stickers and sunstrips are sold and paid but don't show, because the glass lacks the window's number and its place on the picture (WOR-007) | imported | *guarded:* `glassmarks.py`, called by `newcar.sh`; `checkcar.py` warns |
+| A mod or test puts a part of another car on: the game doesn't refuse, and the part floats where its own car would have it | all | *tested* (`gd1`, `rc1`). The workshop lists only the car's own parts; a mod that puts parts on must check the car itself |
+| Own part doesn't wear the game's liveries | all | known limit (WOR-006) |
+| Several parts changed in one moment: others report locked paint slots and crashes ([real-garages-vi](https://github.com/korpsicle/real-garages-vi)) | all | *open;* our tests change one part every 0.7 s |
+| Other workshops than Euroform Automotive | all | *open* |
+
+**On the road**
+
+| Risk | Cars | State |
+|---|---|---|
+| Part on a bumper is torn into strips in a crash (DAM-012, E082) | all | *guarded:* `base` hangs it on the chassis; `checkcar.py` warns about parts on a bumper. *Open:* the i8's own nose shows thin strips in hard crashes without any part on it |
+| Part's pictures missing, or black from far away (E031) | all | *tested* at 22, 45 and 80 m on both cars; do it for each new part |
+
+**Saves**
+
+| Risk | Cars | State |
+|---|---|---|
+| Part no longer in the set, or its key changed | all | *tested:* the car and its other parts stay, only this part is gone, and its price with it (BUY-003). Never change the key of a part that is out |
+| Mod off: the part is gone, a stock car stays; a bought **add-on car is lost for good** with the next save (E071) | all | *tested.* Tell the player; keep copies of the saves |
+| Two mods lengthen the same list of the shops ([VI-Reinforced-Vehicle-Parts, issue 2](https://github.com/maltyjava/VI-Reinforced-Vehicle-Parts/issues/2)) | all | *guarded in part:* ours refuses a list that isn't the stock one and says so; not tried with a second mod |
+
+**Only for a new part on a stock car** (doesn't work yet, E080): the game may load the car's record anew and free our longer list; traffic may come with the part; a car owned before may lack it. All *open.*
 
 ## What doesn't work yet
 

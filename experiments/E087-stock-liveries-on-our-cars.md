@@ -205,3 +205,5 @@ This counts as the first change of this round (two more would be allowed), and a
 **Passed:** 8 of 8 starts right, against 6 of 12 without the correction, and all four masks asked for in each. Only the four starts with entries taken out (`pw16`, `pw17`, `pw21`, `pi2`) really tried the correction; in each of them the game would have taken 20 to 83 entries of another car.
 
 `gr1` (respray page, Furai): two paints bought for 475 and 6,800, both show; the game would have taken 49 wrong entries. `gd1` (whole livery `5724d355` plus Factory Livery, both cars): shows near, at 80 m and during the crash; i8 dented at the front with the livery on. **Not seen:** the Furai's dents, because a traffic cone stood in front of that camera; `gd2` repeats it. **By the way:** the test put the Furai's livery on the i8 as well. The game doesn't check whether a part belongs to the car: the windscreen writing floated in front of the i8's glass (E089).
+
+`gd2`: the Furai against the crates, Factory Livery on: nose and front wing dented, the number on the wing bends with the metal, as before. **All limits of the third change are met.**

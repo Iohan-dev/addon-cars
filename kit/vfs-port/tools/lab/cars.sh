@@ -11,6 +11,7 @@ bash tools/blender/finish.sh build/furai-livery "$OUT"
 rm -rf "${OUT:?}.bare"; mv "$OUT" "$OUT.bare"
 (cd "$VR"; "$PY" -B -W ignore addparts.py "$OLDPWD/$OUT.bare" "$OLDPWD/$OUT" dyfurai "$OLDPWD/furai/parts.toml" "$OLDPWD/build/furai-vitello/dyfurai.vehicle"); rm -rf "${OUT:?}.bare"
 (cd "$VR"; VR_DRAFT= "$PY" -B -W ignore shopitem.py "$OLDPWD/$OUT" dybmwi8 dyfurai)   # E086
+(cd "$VR"; "$PY" -B -W ignore glassmarks.py "$OLDPWD/$OUT" dyfurai dybmwi8)   # windscreen stickers, E089
 "$PY" -I - "$OUT/index.json" <<'P'
 import json, sys
 i = json.load(open(sys.argv[1])); print("cars:", ", ".join(sorted(i.get("sounds", {}))))

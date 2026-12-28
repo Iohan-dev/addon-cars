@@ -7,6 +7,7 @@ Research notes, tools and test mods for vehicles in GTA VI story mode, game buil
 | You want to | Read |
 |---|---|
 | bring an existing model into the game (GTA V mod, .glb, .blend, .fbx, .obj) | [IMPORT.md](IMPORT.md). Agents start at [skills/import-car/SKILL.md](skills/import-car/SKILL.md) |
+| add parts for the workshop and know what can go wrong with them | [IMPORT.md, chapter 7](IMPORT.md#7-workshop-parts) and [What can go wrong with parts](IMPORT.md#what-can-go-wrong-with-parts) |
 | make a car | [WORKFLOW.md](WORKFLOW.md), from an empty folder to a tested car; set-up in [kit/README.md](kit/README.md) |
 | know what may change on a donor car, and why | [RULES.md](RULES.md), [LIFE.md](LIFE.md), [TYPES.md](TYPES.md) |
 | look up one fact | [findings/INDEX.md](findings/INDEX.md): one file per claim, with its evidence |
@@ -30,7 +31,7 @@ Research notes, tools and test mods for vehicles in GTA VI story mode, game buil
 
 | Works | Works with limits | Doesn't work yet |
 |---|---|---|
-| registration, name, driving, damage, glass, doors, lids, paint, stock textures, trunk, night lamps, a far shape of its own, dials in a new dashboard, sounds of any stock car; import of other people's models, tried with three cars; workshop parts with a shape, name and price of their own, whole after a crash; a race livery as an extra part; cars that are bought, stand in the garage of a test save and keep their parts; a card that puts the real car's figures beside the game's | the game's own liveries show on added cars and so do the workshop's stripes, but coarser close up than on stock cars; the game's workshop sells own parts only while the mods run; buying (works as a test call, there is no shop yet); street traffic (as often as each other model of its group; needs one more entry changed in memory); passenger's feet stay where the donor has them | new parts for stock cars, engine sounds of its own, rims of its own that surely turn, new bodies for motorcycles and lorries |
+| registration, name, driving, damage, glass, doors, lids, paint, stock textures, trunk, night lamps, a far shape of its own, dials in a new dashboard, sounds of any stock car; import of other people's models, tried with three cars; workshop parts with a shape, name and price of their own, whole after a crash; a race livery as an extra part; cars that are bought, stand in the garage of a test save and keep their parts; a card that puts the real car's figures beside the game's | the game's own liveries show on added cars and so do the workshop's stripes and windscreen stickers; the liveries are coarser close up than on stock cars; the game's workshop sells own parts only while the mods run; buying (works as a test call, there is no shop yet); street traffic (as often as each other model of its group; needs one more entry changed in memory); passenger's feet stay where the donor has them | new parts for stock cars, engine sounds of its own, rims of its own that surely turn, new bodies for motorcycles and lorries |
 
 Tested on one computer, one game build and one host. Read a finding's level before you rely on it.
 

@@ -225,6 +225,14 @@ def liveries(maps):
         say(on > 0, f"liveries show on the body, {name or 'middle'} file", "E087", f"{on:,} of {n:,} corners have a place on the picture and a panel number"+("" if on else f" ({placed:,} have a place): the workshop sells liveries that don't show; liverymap.py, livery-panels.patch"), soft=True)
 
 
+def stickers(maps):
+    """windscreens on which the game's own stickers and sunstrips show"""
+    from glassmarks import marked
+    rows = {name or "middle": marked(m.v, m.p) for name, m in maps.items()}; bad = [f"{k} {n-a:,} of {n:,}" for k, (a, n) in rows.items() if a < .9*n]
+    if any(n for _, n in rows.values()):
+        say(not bad, "windscreen stickers show", "WOR-007, E089", f"corners without number or place: {', '.join(bad)}: the workshop sells stickers that don't show; glassmarks.py" if bad else f"{sum(n for _, n in rows.values()):,} corners", soft=True)
+
+
 def part_key_conflicts(claims, reserved):
     seen, clashes = {}, []
     for kind, key, source in claims:
@@ -432,7 +440,7 @@ def main():
     if len(maps) == 3:
         places(s, car, stock, maps)
     if stock and "_hi" in maps:
-        lamps(s, car, stock, maps); glass(maps); widths(maps); liveries(maps); wheels(s, car)
+        lamps(s, car, stock, maps); glass(maps); widths(maps); liveries(maps); stickers(maps); wheels(s, car)
     metadata(s, car, donor)
     print(f"{bad} failed, {warned} warnings"); return bad > 0
 

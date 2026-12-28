@@ -7,7 +7,7 @@ vehicles = ["vitello", "deviant", "emerus", "asterope2", "BMW i8", "Furai on vit
 scope = "cars and add-ons"
 depends_on = ["WOR-005", "MAT-004", "LOA-011"]
 affects = []
-unknown = ["Wraps (slot body_kit, channel 31): the test could not put one on, not even on the stock car", "What else the panel number does, for example for stickers and layers", "A livery with a picture of our own in this system: it needs a new record in the game's list of looks"]
+unknown = ["Wraps (slot body_kit, channel 31): the test could not put one on, not even on the stock car", "What else the panel number does (for windscreen stickers see WOR-007)", "A livery with a picture of our own in this system: it needs a new record in the game's list of looks"]
 
 [[evidence]]
 kind = "game"
