@@ -3,7 +3,7 @@
   publish.py --commit ["what changed"]   the same, then commit; the first time it makes the repository
 Sources: vehicle-research (root), kit.sh's copy (kit/), phoenix77gt (cars/phoenix-gt), publish/ (readme, history, credits, Furai page), the project's documents (docs/).
 Links to files of this computer become plain text, links between the documents follow their new places."""
-import re, shutil, subprocess, sys
+import os, re, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -104,13 +104,17 @@ def broken():
     return bad
 
 
+# Author of every published commit. ".invalid" can never be a real address, so GitHub can't show somebody's account beside it.
+AUTHOR = {"name": "gta6-addon-cars", "email": "gta6-addon-cars@example.invalid"}
+
+
 def main():
     fill(); bad = broken(); print(*bad, sep="\n")
     git = lambda *a, **k: subprocess.run(["git", "-C", str(OUT), *a], check=True, **k)
     if not (OUT/".git").exists():
         git("init", "-q", "-b", "main")
-        for k in ("user.name", "user.email"):                        # the neutral name the research repository uses
-            git("config", k, subprocess.run(["git", "-C", str(VR), "config", k], check=True, capture_output=True, text=True).stdout.strip())
+    for k, v in AUTHOR.items():
+        git("config", f"user.{k}", v)
     if not (OUT/"settings.toml").exists():
         shutil.copy(VR/"settings.toml", OUT/"settings.toml")         # ignored by git; names the words that must not get out
     git("add", "-A"); code = subprocess.run([sys.executable, "-B", "checks/check_public.py", "--all"], cwd=OUT).returncode
@@ -120,7 +124,8 @@ def main():
         said = next(iter(sys.argv[sys.argv.index("--commit")+1:]), "Refresh from the working copy")
         first = subprocess.run(["git", "-C", str(OUT), "rev-parse", "-q", "--verify", "HEAD"], capture_output=True).returncode
         if git("status", "--porcelain", capture_output=True).stdout:
-            git("commit", "-q", "-m", ("How GTA VI vehicles work, and how to make an add-on car" if first else said)+"\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
+            git("commit", "-q", "-m", ("How GTA VI vehicles work, and how to make an add-on car" if first else said)+"\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+                env={k: v for k, v in os.environ.items() if not k.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_"))} | {"TZ": "UTC"})   # no time zone of ours
     (OUT/"settings.toml").unlink()                                   # holds private paths; git ignores it, an upload by hand would not
     print(len(tracked(OUT)), "files,", subprocess.run(["du", "-sh", "--exclude=.git", str(OUT)], capture_output=True, text=True).stdout.split()[0])
 

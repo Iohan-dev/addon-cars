@@ -22,7 +22,7 @@ MAX_TEXT, MAX_PICTURE, MAX_MODEL = 400_000, 1_500_000, 10_000_000
 PLAIN = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"gAMA", b"sRGB", b"cHRM", b"pHYs", b"bKGD", b"sBIT", b"VP8 ", b"VP8L", b"VP8X", b"ALPH"}
 RULES = {
     "home folder": re.compile(r"/home/[a-z]|/Users/[A-Za-z]|[A-Z]:\\\\Users"),
-    "email address": re.compile(r"(?<![\w.+-])(?!noreply@anthropic\.com\b)[\w.+-]+@(?!users\.noreply\.github\.com|(?:np|unittest|slope)\.)[\w-]+\.[a-z]{2,}", re.I),
+    "email address": re.compile(r"(?<![\w.+-])(?!noreply@anthropic\.com\b)[\w.+-]+@(?!users\.noreply\.github\.com|example\.invalid(?![\w.-]*\w)|(?:np|unittest|slope)\.)[\w-]+\.[a-z]{2,}", re.I),
     "decompiled game code": re.compile(r"\bFUN_[0-9a-f]{8}|\bundefined[1248]\b|\bfunc_0x[0-9a-f]{8}"),
     "long data dump": re.compile(r"(?:[0-9a-f]{2}[ ,]?){200,}|[A-Za-z0-9+/]{600,}", re.I),
 }

@@ -16,6 +16,8 @@ class Public(unittest.TestCase):
     def test_private_material_is_rejected(self):
         self.rejects("a.md", b"see /home/someone/x")
         self.rejects("a.md", b"mail someone@example.com")
+        self.rejects("a.md", b"mail someone@example.invalid.com")
+        self.assertEqual(cp.problems("a.md", b"by gta6-addon-cars@example.invalid", []), [])   # author of the published commits, no real address
         self.rejects("a.md", b"by SecretName")
         self.rejects("secretname.md", b"x")
         self.rejects("car.zft", b"RSC8")
