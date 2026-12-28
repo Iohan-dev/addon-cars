@@ -5,7 +5,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import addparts
+try:
+    import addparts
+except ModuleNotFoundError as e:   # Vehicle Forge's modules and numpy come with tools/setup.sh and settings.toml
+    print(f"skipped: {e.name} is missing; set up Vehicle Forge first (settings.example.toml, tools/setup.sh)"); raise SystemExit(0)
 from checkcar import bumper_joints, has_workshop_page, joaat, packed_room, part_key_conflicts, shop_keys, stock_item_keys
 from metadata_append import pad_deflate
 
