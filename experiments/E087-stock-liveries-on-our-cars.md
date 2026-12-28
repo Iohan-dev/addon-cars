@@ -112,3 +112,29 @@ The liveries above are whole ones, put on by the test. The workshop's page "Cust
 - **Try 1, the 22 pictures of the designs asked for beforehand** (runs `sh28o`, `sh28p`, `sh28q`, limit: all designs right in all three): failed, `sh28p` and `sh28q` are wrong.
 - **Try 2, the same at full detail from the start** (`PHOENIX_TEXTURE_LEVEL=3`, runs `sh28w`, `sh28x`, `sh28y`, same limit): failed. `sh28w` shows no fault, `sh28x` leaves "Spacecraft" plain, `sh28y` paints five designs in one colour.
 - **Guess, not tested:** the design's picture reads as empty on some starts. The cause isn't known. Both tries are taken out again; a third needs a look at how the game hands the design's picture to the material, not another change on suspicion.
+
+## Measuring, 28 December, allowed by the user
+
+Before any further change the game is only watched. Known from the files: each of the 22 designs' pictures is a mask of its own, and all designs share one more picture, `790e7ae74f998cd9`. The mod writes, twice a second, for these pictures: is there a request that holds it, how it is asked for (wanted, granted, group), is it loaded and at which size (`PHOENIX_PICTURE_WATCH`, `vfs-port/stage3/textures.rs`).
+
+- **Runs:** `pw2` to `pw6` with the Furai, `pw7` and `pw8` with the stock Vitello, set `startup-garage`, page "Customizable Liveries", seven designs one after another. (`pw1` doesn't count: its set was refused by the loader, E080.)
+- **Fault:** a design without its pattern. The fault came in 7 of 13 starts, so five runs miss it with a chance of about 2 %.
+- **Reading, written before the runs:**
+
+| Seen on a bad design, not on good ones | Then the cause is | Change to try |
+|---|---|---|
+| picture not loaded when the design goes on, but later | the game doesn't wait for our cars | answer the game's question for the car's request with ours (E031) |
+| loaded, then dropped | the request fades | renew it all the time |
+| never asked for | the part's list isn't used for our cars | ask for it when the design goes on |
+| loaded all the time, body wrong | the body isn't told | put the design on again once the picture is there |
+
+### What the first runs corrected
+
+- **The 22 pictures above were the wrong ones.** They belong to two lists of whole liveries. So tries 1 and 2 asked for pictures no stripe uses, and say nothing about the designs' own pictures.
+- **What a design is:** the workshop puts it into a second livery slot, `46268fee`, while the first one, `805d8f10`, gets `0f356a32`. The part's look points to a record in the car's own `vehicleinfostr` file (kind `b07176ab`, 48 of them), and that names the shared picture `790e7ae74f998cd9` and a mask: Twin, Wide and Side Stripe `11dcb5dbb571ad52`, Luxury Stripe `343580d6f5d133c6`, Futurist `e0829072676fc746`, Spacecraft `64e932f9f276333b`. In all there are 20 pictures; from `pw8` on these are watched.
+- **None of the 20 is in the list of pictures the mod asks for,** because `texturelist.py` reads only model files.
+- `pw2` to `pw5`: all designs right. **`pw6`: Futurist all black.** The watch list was still the wrong one, so these five give only the pictures.
+- `pw7`, `pw8`, stock Vitello: all right. With the right list `pw8` shows the mask is asked for the moment its design goes on, at full detail (wanted 3, granted 3, group 3), and dropped a few seconds after the design is taken off.
+- **Further runs** `pw9` on: Furai with the right list, until a bad design is caught; same reading table.
+
+At most three changes, one at a time. Passed: six starts in a row with all designs right on the Furai, then two on the i8.

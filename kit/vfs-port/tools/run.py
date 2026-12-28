@@ -554,7 +554,10 @@ background_gamepad = false
     for report in sorted(r for m in reports for r in (meta/"data"/m).glob("*.txt")):
         print(f"== {report.name}\n{report.read_text()}")
     for log in sorted((meta/"logs").glob("*.log")):
-        print(f"== {log.name}\n{log.read_text()[-4000:]}")
+        text = log.read_text(errors="replace")
+        for line in [x for x in text.splitlines() if "NOT ACTIVE" in x][:1]:
+            print(f"error: the add-ons weren't active in this run, its result says nothing: {line}")
+        print(f"== {log.name}\n{text[-4000:]}")
     if not play:
         shrink(work)
     return work

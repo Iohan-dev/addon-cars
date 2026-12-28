@@ -3,6 +3,7 @@
 Each line: ok / WARN / FAIL, the rule, the findings it rests on, details. Ends with an error if anything failed.
 FAIL: seen to crash the game or to break the car. WARN: differs from every stock car, or a feature will be missing."""
 import json, re, struct, sys, zlib
+from collections import Counter
 from pathlib import Path
 import mmh3
 import numpy as np
@@ -14,6 +15,7 @@ from locations import DONORS
 from meta import N, S, Body, joaat
 from fastpack import STORED
 from items import fields, of
+from late_vehicle_package import address
 import jointlists
 import stations
 import surfaces
@@ -25,6 +27,8 @@ MUST = {"chassis": "every vehicle has it", "bodyshell": "every vehicle has it"}
 LOSES = {"door_dside_f": "the driver's door never opens", "seat_dside_f": "nobody can sit at the wheel", "wheel_lf": "left front wheel not drawn, right front rim inside out",
          "boot": "rear lid without prompt, no storage", "bonnet": "front lid never opens", "body_storage": "nothing lies in the trunk", "cargo_volume": "nothing lies in the trunk"}
 FILES = ("", "_mid", "_hi")
+EUROFORM = (1 << 2) | (1 << 11) | (1 << 16)
+BUMPER_JOINTS = {joaat(name): name for name in ("bumper_f", "bumper_r")}
 bad = warned = 0
 
 
@@ -220,8 +224,165 @@ def liveries(maps):
         say(on > 0, f"liveries show on the body, {name or 'middle'} file", "E087", f"{on:,} of {n:,} corners have a place on the picture and a panel number"+("" if on else f" ({placed:,} have a place): the workshop sells liveries that don't show; liverymap.py, livery-panels.patch"), soft=True)
 
 
+def part_key_conflicts(claims, reserved):
+    seen, clashes = {}, []
+    for kind, key, source in claims:
+        claim = f"{source} {kind} {key:08x}"
+        if key in reserved:
+            clashes.append(f"{claim} already exists")
+        if key in seen:
+            clashes.append(f"{claim} also used by {seen[key]}")
+        seen.setdefault(key, claim)
+    return clashes
+
+
+def has_workshop_page(slot, category, shops, donor_pages):
+    # E085 found shared Decals on Vitello outside its usableMods list.
+    if slot == 0xae6293fd and not category and shops & EUROFORM:
+        return True
+    return any(slot == s and category == c and shops & mask & EUROFORM for s, c, mask in donor_pages)
+
+
+def bumper_joints(joints):
+    return sorted({BUMPER_JOINTS[j] for j in joints if j in BUMPER_JOINTS})
+
+
+def packed_room(packed, stored=STORED):
+    # fastpack pads after the zlib header with these byte-aligned empty blocks.
+    start = 2
+    for block in (b"\x00\x00\x00\xff\xff", b"\x02\x00\x00\x00\xff\xff"):
+        while packed.startswith(block, start):
+            start += len(block)
+    limit = stored-25
+    left = limit-(len(packed)-(start-2))
+    return left, 100*left/limit
+
+
+def own_items(folder):
+    path = folder/"own-items.tsv"
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            if line:
+                item, _, part, _, _, label = line.split("\t")
+                yield int(part, 16), int(item, 16), int(label, 16)
+
+
+def shop_keys(name):
+    return joaat(name+"_item"), joaat("vsdk_part_"+name)
+
+
+def language_labels(folder):
+    path = folder/"vehicles.lang"
+    if path.is_file():
+        yield from (line.partition("\t")[0] for line in path.read_text().splitlines() if "\t" in line)
+
+
+def stock_item_keys():
+    """Keys and text labels of stock items from the existing read-only catalog export."""
+    from catalog import Items
+    try:
+        items, prices = Items("catalog_sp"), Items("catalog_price_sp")
+    except FileNotFoundError:
+        return None
+    _, _, names = items.maps["50b297c8"]
+    keys = set(names) | prices.maps["11f28028"][2].keys() | prices.maps["77378909"][2].keys()
+    for row in names.values():
+        ref, count = items.u("QH", row+0x10)
+        uses = items.target(ref)
+        if not count or not uses:
+            continue
+        for i in range(count):
+            ref, n = items.u("QH", uses[2]+0x18*i+8)
+            labels = items.target(ref)
+            if n and labels:
+                keys.update(items.u(f"{n}I", labels[2]))
+    return keys-{0}
+
+
+def mod_rows(b, kind, *columns):
+    k = of(kind); f = fields(k)
+    return [tuple(b.u(fmt, o+f[field])[0] for field, fmt in columns) for o in b.rows(k)]
+
+
+def hash_list(b, at):
+    _, count, ref = b.u("IIQ", at)
+    return b.u(f"{count}I", address(ref, b.t, 4*count)[1]) if count else ()
+
+
+def workshop(s, car, donor, b, packed, *, use_catalog=True):
+    k = of("CVehicleModData"); f = fields(k)
+    mods = [(b.u("5I", o+f["name"]), b.u("I", o+f["modShopAvailability"])[0], o+f["7e5d1612"]) for o in b.rows(k)]
+    elements = mod_rows(b, "CVehicleModElementData", ("name", "I"), ("079baba7", "I"), ("Asset", "Q"))
+    resources = (s/"resources.tsv").read_text().splitlines()
+    staged = {int(asset, 16): Path(file).stem for file, asset, *_ in (line.split("\t") for line in resources if line) if file.endswith(".zft")}
+    names = {name: staged[asset] for name, _, asset in elements if asset in staged}
+    joints = {name: joint for name, joint, _ in elements}
+    items = list(own_items(s)); keys = names.keys() | {part for part, _, _ in items}
+    family = of("CVehicleSpecData"); g = fields(family)
+    h64 = lambda name: mmh3.hash64(name.encode(), signed=False)[0]
+    car_list, donor_list, used, reserved = set(), None, Counter(), set()
+    car_model, donor_model = h64(car), h64(donor) if donor else None
+    car_families = set()
+    for o in b.rows(family):
+        model = b.u("Q", o+g["vehicleType"])[0]
+        reserved.update(b.u("I", o+g[field])[0] for field in ("itemId", "gameName"))
+        parts = hash_list(b, o+g["usableMods"])
+        used.update(p for p in parts if p in keys)
+        if model == car_model:
+            car_list.update(parts)
+            car_families.add(b.u("I", o+g["name"])[0])
+        if model == donor_model:
+            donor_list = (donor_list or set()).union(parts)
+    lent = s/"own-lists.tsv"
+    if lent.is_file():
+        for line in filter(None, lent.read_text().splitlines()):
+            fam, _, _, part = line.split("\t")
+            part = int(part, 16); used[part] += 1
+            if int(fam, 16) in car_families:
+                car_list.add(part)
+
+    show = lambda name: names.get(name, f"part {name:08x}")
+    claims, donor_pages, own = [], [], []
+    for (name, slot, item, _, category), shops, at in mods:
+        if name in keys:
+            claims.append(("name", name, show(name)))
+            own.append((name, slot, category, shops, at))
+        else:
+            reserved.update((name, item))
+            if donor_list is not None and name in donor_list:
+                donor_pages.append((slot, category, shops))
+    reserved.update(name for name, _, asset in elements if asset not in staged)
+    own_rows = {(name, item) for (name, _, item, _, _), _, _ in mods if name in keys}
+    item_uses = Counter(item for _, item in own_rows)
+    own_labels = {"vsdk_part_"+names[part] for part, _, _ in items if part in names}
+    reserved.update(joaat(label) for label in language_labels(s) if label not in own_labels)
+    for part, item, label in items:
+        claims.extend((("item", item, show(part)), ("label", label, show(part))))
+    if claims:
+        stock = stock_item_keys() if use_catalog else None
+        clashes = part_key_conflicts(claims, (reserved | (stock or set()))-{0})
+        clashes.extend(f"{show(name)} listed {count} times in car part lists" for name, count in used.items() if count > 1 and name in keys)
+        clashes.extend(f"{show(part)} item {item:08x} does not match a part record" for part, item, _ in items if (part, item) not in own_rows)
+        clashes.extend(f"own item {item:08x} used by {item_uses[item]} parts" for item in sorted({item for _, item, _ in items if item_uses[item] > 1}))
+        say(not clashes, "workshop part keys are unique across the set", "WOR-005", "; ".join(clashes) or f"{len(own)} parts, {len(items)} own items and labels")
+        say(stock is not None, "stock item catalog comparison", "WOR-005", "unverified" if stock is None else f"{len(stock):,} reserved keys and labels", soft=True)
+
+    for name, slot, category, shops, at in own:
+        if name not in car_list:
+            continue
+        slot_name = N.get(slot, f"{slot:08x}")
+        page = donor_list is not None and has_workshop_page(slot, category, shops, donor_pages)
+        detail = f"slot {slot_name}, category {category:08x}" if category else f"slot {slot_name}, no category"
+        say(page, f"{show(name)} has a Euroform Automotive page", "WOR-005, E085", detail if donor_list is not None else f"{detail}, donor list unverified", soft=True)
+        bumpers = bumper_joints(joints.get(e, 0) for e in hash_list(b, at))
+        say(not bumpers, f"{show(name)} hangs clear of a bumper", "DAM-012, E082", ", ".join(bumpers), soft=True)
+
+    left, percent = packed_room(packed)
+    say(percent >= 5, "room in the packed vehicle table", "MET-002", f"{left:,} bytes left ({percent:.2f}% after the 25-byte padding reserve)", soft=True)
+
+
 def metadata(s, car, donor):
-    body = zlib.decompressobj().decompress((s/"startup.deflate").read_bytes()); b = Body(body, [car])
+    packed = (s/"startup.deflate").read_bytes(); body = zlib.decompressobj().decompress(packed); b = Body(body, [car])
     pools, head = b.t, struct.unpack_from("<Q", body, 40)[0]; end = min([p for _, n, p in pools if n and p > head]+[0x50000000+len(body)]); used = [x for x in struct.unpack_from(f"<{(end-head)//8}Q", body, head-0x50000000) if 0x50000000 < x < struct.unpack_from("<Q", body, 56)[0]]
     hit = [i for i, (_, n, p) in enumerate(pools, 1) if n and any(p <= x < p+n for x in (head, *used))]
     n = (s/"startup.deflate").stat().st_size; say(n == STORED, "the packed table has its final size", "MET-002", f"{n} bytes, the game's place holds {STORED}" if n != STORED else "")
@@ -249,6 +410,7 @@ def metadata(s, car, donor):
     if say_file(p, "MAT-002", "only a rough shell is drawn"):
         t = surfaces.table(p); say(len(t) >= 256, "material table with 256 rows or more", "MAT-002", str(len(t)))
     say_file(s/f"sdk_addons/{car}_handlinginfo.zmt", "MET-006", "no difference seen (E007)", soft=True)
+    workshop(s, car, donor, b, packed)
 
 
 def say_file(p, ids, why, soft=False):

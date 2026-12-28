@@ -54,7 +54,7 @@ What was tried, in order, including what failed. Numbers like E058 are files in 
 - **Bought, fitted, saved (E078).** The Furai at 750,000 and a wing at 1,234 were paid to the dollar and are still there after a new start.
 - **A road car as a test of the whole way:** a BMW i8 from a GTA V mod (no licence, so nothing of it is in this folder) went from the file to a car with eight own parts, the donor's dials on its own screen (`[dials]`), a narrower track (`[wheels]`, E079) and its real weight and acceleration (E081). It showed what the guide lacked.
 - **Own splitters flew into long strips in hard crashes (E082).** Splitting the question in halves with test parts found it: a bumper tears at the borders of three damage cells, and each corner carries a place on a tear map. The tool now cuts shapes at those borders. That made the strips thinner but didn't end them: a front splitter of our own still tears in most hard crashes that knock it off. Open.
-- **Not reached: a new part for a stock car (E080).** Three tries, each refused by the mod's own check before it changed anything. The cause is known: the list of parts stands one field further on than thought.
+- **Not reached: a new part for a stock car (E080).** Three tries, each refused by the mod's own check before it changed anything. The list of parts stands one field further on than thought. (Corrected on 28 December, see there.)
 
 ## 28 December: liveries, whole splitters, a card for each car
 
@@ -64,8 +64,8 @@ What was tried, in order, including what failed. Numbers like E058 are files in 
 - **Wheels like the real car's (E084).** The i8's wheels stood 3 to 4 cm too far in. Since then real figures come first: `tools/fidelity.py` puts the real car's and the game's side by side (E088). It showed at once that the i8 was a second too quick to 100 km/h, because an earlier measurement had counted from the wrong moment.
 - **Cars in the garage (E086).** `garage.sh` buys our cars in a test save; `play` starts from it and keeps the progress.
 - **Open: the workshop's stripes on the Furai (E087).** In 7 of 13 starts at least one design lost its pattern; on the stock Vitello it never did (4 starts). Two tries failed, the cause is unknown.
-- **Again not reached: a new part for a stock car (E080, fourth try).** One of its 138 parts is shared with other cars and stands in another table; the mod's own check refused.
+- **Again not reached: a new part for a stock car (E080, fourth and fifth try).** The fifth found out why: **all thirteen runs had been void.** Our loader takes a part's file only if its name begins with a car of the set, a part for a stock car has another name, and one refused file switches off the whole set. The line that says so stood in a log nobody read. Now a run stops before the game starts if the loader would refuse its set. The lookup of the parts itself works.
 
 ## Next
 
-A shop to buy the car in, a part for a stock car, own workshop parts that wear the liveries too, and imports onto other donors than the Vitello.
+A shop to buy the car in, a part for a stock car (the loader's rule is ready, untested), own workshop parts that wear the liveries too, and imports onto other donors than the Vitello.

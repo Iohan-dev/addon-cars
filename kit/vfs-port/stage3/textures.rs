@@ -187,6 +187,86 @@ pub fn watch(read: &dyn Fn(usize, &mut [u8]) -> bool, base: usize) -> Vec<String
     }).collect()
 }
 
+/// `PHOENIX_PICTURE_WATCH=FILE` (names, 16 hex digits a line): every request of the title that holds one of these
+/// pictures, with the state of the picture; what changed since the last call (E087). Only reads.
+pub fn pictures(read: &dyn Fn(usize, &mut [u8]) -> bool, base: usize) -> Vec<String> {
+    static NAMES: OnceLock<std::collections::BTreeSet<u64>> = OnceLock::new();
+    static LAST: Mutex<BTreeMap<u64, String>> = Mutex::new(BTreeMap::new());
+    let names = NAMES.get_or_init(|| std::env::var("PHOENIX_PICTURE_WATCH").ok().and_then(|f| std::fs::read_to_string(f).ok())
+        .map(|t| t.lines().filter_map(|l| u64::from_str_radix(l.trim(), 16).ok()).collect()).unwrap_or_default());
+    if names.is_empty() { return Vec::new() }
+    let u64_at = |at: usize| { let mut b = [0; 8]; read(at, &mut b).then(|| u64::from_le_bytes(b)) };
+    let table = |rva: usize| u64_at(base + rva).filter(|&p| p != 0).map(|p| p as usize);
+    let (Some(requests), Some(objects), Some(nodes), Some(views)) = (table(REQUESTS), table(OBJECTS), table(NODES), table(VIEWS)) else { return Vec::new() };
+    // Both tables in pieces, up to the first piece that can't be read.
+    let copy = |at: usize, most: usize| {
+        let mut all = Vec::new();
+        while all.len() < most {
+            let mut b = vec![0u8; 0x1_0000];
+            if !read(at + all.len(), &mut b) { break }
+            all.append(&mut b);
+        }
+        all
+    };
+    let (r, n) = (copy(requests, 0x4_0000 * 16), copy(nodes, 0x4_0000 * 0x30));
+    let word = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap());
+    let half = |b: &[u8], at: usize| u32::from(u16::from_le_bytes([b[at], b[at + 1]]));
+    // Nodes with one of the names, then every way up from each to the requests: trees share nodes, so one node can have many above it.
+    let mut holds: BTreeMap<u32, Vec<(u64, usize)>> = BTreeMap::new();
+    let count = n.len() / 0x30 + 1;
+    let (mut above, mut links) = (vec![0u32; count], vec![(0u32, 0u32)]);
+    for (i, b) in n.chunks_exact(0x30).enumerate() {
+        let me = i as u32 + 1;
+        for child in [half(b, 0x20) | (u32::from(b[0x24]) & 3) << 16, half(b, 0x22) | (u32::from(b[0x24]) & 12) << 14] {
+            if child != 0 && (child as usize) < count {
+                links.push((me, above[child as usize]));
+                above[child as usize] = links.len() as u32 - 1;
+            }
+        }
+        for k in 0..=usize::from(b[0x25]).min(3) {
+            let name = u64::from_le_bytes(b[8 * k..8 * k + 8].try_into().unwrap());
+            if names.contains(&name) { holds.entry(me).or_default().push((name, half(b, 0x26 + 2 * k) as usize)) }
+        }
+    }
+    let mut roots: std::collections::HashMap<u32, Vec<usize>> = std::collections::HashMap::new();
+    for (i, b) in r.chunks_exact(16).enumerate() {
+        let root = word(b, 8) & 0x3_ffff;
+        if root != 0 { roots.entry(root).or_default().push(i) }
+    }
+    let mut now = BTreeMap::new();
+    for (node, all) in holds {
+        let (mut todo, mut seen, mut asks) = (vec![node], std::collections::HashSet::new(), Vec::new());
+        while let Some(x) = todo.pop() {
+            if seen.len() > 20_000 || !seen.insert(x) { continue }
+            asks.extend(roots.get(&x).into_iter().flatten().copied());
+            let mut l = above.get(x as usize).copied().unwrap_or(0) as usize;
+            while l != 0 { todo.push(links[l].0); l = links[l].1 as usize }
+        }
+        if asks.is_empty() { continue }
+        for (name, id) in all {
+            let mut o = [0u8; 16];
+            if id == 0 || !read(objects + (id - 1) * 16, &mut o) { continue }
+            let v = word(&o, 4);
+            let (mut e, mut w) = ([0u8; 8], [0u8; 16]);
+            let loaded = u64_at(base + BANKS + 8 * (v as usize >> 15 & 0xff)).filter(|&p| p != 0).is_some_and(|bank|
+                read(bank as usize + 8 * (v as usize & 0x7fff), &mut e) && read(views + 16 * half(&e, 6) as usize, &mut w));
+            let one: &mut (String, BTreeMap<String, usize>) = now.entry(name).or_default();
+            one.0 = format!("level={} bank={:#x} view={:#x} size={}/{} loaded={loaded} head={:08x}", v >> 26 & 7, v & 0x3ff_ffff, half(&e, 6), w[12], w[14], word(&o, 0));
+            for q in &asks {
+                let b = &r[16 * q..16 * q + 16];
+                *one.1.entry(format!("{}/{}/{}", b[13] >> 1 & 7, b[14] >> 1 & 7, b[14] >> 4)).or_default() += 1;
+            }
+        }
+    }
+    let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
+    let mut last = LAST.lock().unwrap();
+    let now: BTreeMap<u64, String> = now.into_iter().map(|(k, (state, asked))| (k, format!("{state} requests(wants/gets/group)={asked:?}"))).collect();
+    let mut out: Vec<String> = now.iter().filter(|(k, v)| last.get(*k) != Some(*v)).map(|(k, v)| format!("picture ms={ms} {k:016x} {v}")).collect();
+    out.extend(last.keys().filter(|k| !now.contains_key(*k)).map(|k| format!("picture ms={ms} {k:016x} gone")));
+    *last = now;
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

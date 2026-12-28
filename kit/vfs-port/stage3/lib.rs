@@ -1080,6 +1080,11 @@ impl NativeMod for Stage3 {
                 self.host.log(LogLevel::Info, &line);
             }
         }
+        if ready && frame % 30 == 0 && std::env::var_os("PHOENIX_PICTURE_WATCH").is_some() {
+            for line in textures::pictures(&|at, b| self.host.memory().read(at, b), self.host.title_base()) {
+                self.host.log(LogLevel::Info, &line);
+            }
+        }
         let asked = labels::panel_asked();
         if asked != self.panel_asked.swap(asked, Ordering::Relaxed) {
             let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
@@ -1194,6 +1199,15 @@ mod tests {
         assert!(parse_resources(&format!("{TSV}phoenix77gt.zbft\te9b6581308773ed5\n")).is_err());
         assert!(parse_resources(&format!("{TSV}{}", rt.replace("phoenix77gt", "other"))).is_err());
         assert!(parse_resources(&format!("{TSV}{}", rt.replace("70e6e847fa3edf17", "70e6"))).is_err());
+    }
+
+    /// The set a run is about to use: a set the loader refuses stops the run here (E080: thirteen runs without an active set).
+    #[test]
+    fn the_set_of_this_run_is_accepted() {
+        let Some(set) = std::env::var_os("PHOENIX_STARTUP") else { return };
+        let file = std::path::Path::new(&set).join("resources.tsv");
+        let text = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+        if let Err(e) = parse_resources(&text) { panic!("the loader would refuse {}: {e}", file.display()) }
     }
 
     #[test]

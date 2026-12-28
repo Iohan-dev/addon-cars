@@ -37,7 +37,7 @@ import numpy as np
 
 import anatomy, donorfacts, locations, partboxes, partpicture
 from bytemap import Map
-from checkcar import sections
+from checkcar import language_labels, mod_rows, own_items, part_key_conflicts, sections, shop_keys, stock_item_keys
 from fastpack import pack
 from late_vehicle_package import address, directory, system, u
 from meta import N, S, Body, joaat, kind_of, startup
@@ -523,6 +523,33 @@ def stem_of(b, models, parts, name):
     return p[0], e[0]
 
 
+def check_part_keys(src, body, prefix, wanted):
+    if not wanted:
+        return
+    claims = []
+    for part in wanted:
+        slug = part["id"]
+        if not re.fullmatch("[a-z][a-z0-9_]{1,40}", slug):
+            fail(f"part {slug}: small letters and digits")
+        name = f"{prefix}_{slug}"
+        claims.append(("name", joaat(name), name))
+        if ("name" in part) != ("price" in part) or "name" in part and not (0 < len(part["name"].encode()) <= 64 and part["name"].isprintable() and type(part["price"]) is int and 0 < part["price"] <= 100_000_000):
+            fail(f"part {slug}: a name of at most 64 letters and a price in whole dollars, or neither")
+        if "name" in part:
+            item, label = shop_keys(name)
+            claims.extend((("item", item, name), ("label", label, name)))
+
+    reserved = stock_item_keys() or set()
+    reserved.update(key for row in mod_rows(body, "CVehicleModData", ("name", "I"), ("itemId", "I")) for key in row)
+    reserved.update(name for name, in mod_rows(body, "CVehicleModElementData", ("name", "I")))
+    reserved.update(key for row in mod_rows(body, "CVehicleSpecData", ("itemId", "I"), ("gameName", "I")) for key in row)
+    reserved.update(key for row in own_items(src) for key in row)
+    reserved.update(map(joaat, language_labels(src)))
+    clashes = part_key_conflicts(claims, reserved-{0})
+    if clashes:
+        fail("; ".join(clashes))
+
+
 def main():
     src, dst, car = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]; recipe = Path(sys.argv[4]); project = Path(sys.argv[5]) if len(sys.argv) > 5 else None
     toml = tomllib.loads(recipe.read_text()); wanted = toml.get("part", []); drop = toml.get("parts", {}).get("drop", "")
@@ -535,15 +562,15 @@ def main():
         model = donorfacts.DONORS/f"{car}.zft"; prefix = "own_"+car
         if drop or project or not model.exists():
             fail(f"{car} is not in the set. For a stock car: no [parts] drop, no project, and its file from donors.py")
+    body = zlib.decompressobj().decompress((src/"startup.deflate").read_bytes()); t = Table(body); b = t.body
+    check_part_keys(src, b, prefix, wanted)
     whole = ReferenceFragment(model); bind = bind_matrices(whole); joints = [n for n, _ in anatomy.joints(Map(car, *sections(model)[1:]))]; place = {joaat(n.lower()): i for i, n in reversed([*enumerate(joints)])}
-    body = zlib.decompressobj().decompress((src/"startup.deflate").read_bytes()); t = Table(body); b = t.body; parts, models = rows(b, "CVehicleModData"), rows(b, "CVehicleModElementData")
+    parts, models = rows(b, "CVehicleModData"), rows(b, "CVehicleModElementData")
     family, = [o for o in b.rows(FAMILY) if b.u("Q", o+field(FAMILY, "vehicleType")["at"])[0] == h64(car)]; ids = {k for k in (*parts, *models)}
     files, refs, added, patches, Part.stock, sold, spots = {}, [], [], [], {}, [], {}; made = {}; donor = car if prefix != car else toml.get("donor", "vitello")
     at = lambda kind, name: field(kind, name)["at"]
     for w in wanted:
         name = f"{prefix}_{w['id']}"; stem = w["like"]; bare = re.fullmatch("[0-9a-f]{8}", stem) is not None
-        if not re.fullmatch("[a-z][a-z0-9_]{1,40}", w["id"]):
-            fail(f"part {w['id']}: small letters and digits")
         if bare and (stem not in parts or not all("base" in w | x for x in w.get("pieces", [{}]))):
             fail(f"part {w['id']}: like = {stem} must be the number of a stock part, and each piece then needs a base")
         part, like = (stem, next(iter(parts[stem][1][ELEMENTS]), None)) if bare else stem_of(b, models, parts, stem); po, pr = parts[part]; made[name] = []
@@ -577,10 +604,8 @@ def main():
             lo, hi = p.min(0)-partboxes.MARGIN, p.max(0)+partboxes.MARGIN; struct.pack_into("<8f", row, at(MODEL, "boundingBox"), *lo, 0, *hi, 0); refs.append(t.add(int(MODEL, 16), row))
         row = bytearray(b.b[po:po+S[PART]["size"]]); struct.pack_into("<I", row, at(PART, "name"), joaat(name))
         follows = key(w["item"]) if "item" in w else struct.unpack_from("<I", row, at(PART, "itemId"))[0]; item = follows
-        if ("name" in w) != ("price" in w) or "name" in w and not (0 < len(w["name"].encode()) <= 64 and w["name"].isprintable() and type(w["price"]) is int and 0 < w["price"] <= 100_000_000):
-            fail(f"part {w['id']}: a name of at most 64 letters and a price in whole dollars, or neither")
         if "name" in w:
-            item = joaat(name+"_item"); sold.append((f"{item:08x}\t{follows:08x}\t{joaat(name):08x}\t{h64(name):016x}\t{w['price']}\t{joaat('vsdk_part_'+name):08x}\n", f"vsdk_part_{name}\t{w['name']}\n"))
+            item, label = shop_keys(name); sold.append((f"{item:08x}\t{follows:08x}\t{joaat(name):08x}\t{h64(name):016x}\t{w['price']}\t{label:08x}\n", f"vsdk_part_{name}\t{w['name']}\n"))
             print(f"  shop item {item:08x} \"{w['name']}\", ${w['price']:,}, follows {follows:08x}")
         struct.pack_into("<I", row, at(PART, "itemId"), item)
         if "slot" in w:
@@ -665,7 +690,7 @@ def off_cage(folder, car, name, joint):
     from position_buffer import decode_positions
     from reference_fragment import ReferenceFragment
     from stations import surfaces, take
-    whole = ReferenceFragment(folder/"sdk_addons"/f"{car}.zft")
+    model = folder/"sdk_addons"/f"{car}.zft"; whole = ReferenceFragment(model if model.exists() else donorfacts.DONORS/model.name)     # a stock car isn't in the set
     if not struct.unpack_from("<Q", whole.v, 160)[0]:
         return None
     lat, far = Lattice(whole), []

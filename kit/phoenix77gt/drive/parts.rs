@@ -169,9 +169,9 @@ fn lists(host: &Host, own: &[Own]) -> Result<String, String> {
 /// is made longer in the running game, in the table of all families (E080). `own-lists.tsv` beside the items: family, number and
 /// fingerprint of the stock list, part. Only a list that is still the stock one is touched, and nothing else of the record.
 const FAMILIES: usize = 0xa92_2f20;
+const PART_TABLE: usize = 0xab8_3eb8;
 const HEAP: usize = 0xab8_3ec0;
-/// Where the pointers to the tables of the other kinds of records lie, FAMILIES among them.
-const TABLES: std::ops::Range<usize> = 0xa92_2e00..0xa92_3100;
+const MAX_PART_RECORDS: usize = 200_000;
 /// Every record has its name here, families and parts alike.
 const RECORD_NAME: usize = 0x20;
 const FAMILY_SIZE: usize = 0x80;
@@ -229,6 +229,9 @@ pub fn keep_lists(host: &Host) -> Vec<String> {
     static SAID: Mutex<Vec<String>> = Mutex::new(Vec::new());
     // After a failure not again at once: going through all parts takes time.
     static PAUSE: AtomicU32 = AtomicU32::new(0);
+    if let Some(line) = look_parts(host) {
+        return vec![line];
+    }
     if PAUSE.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1)).is_ok() {
         return Vec::new();
     }
@@ -311,6 +314,59 @@ fn lengthen(host: &Host, want: &Longer) -> Result<Option<String>, String> {
     }
     Err(format!("family {:08x}: no stock list of parts at {record:#x}; left as it is; lists:{seen}", want.family))
 }
+/// PHOENIX_LOOK_PARTS=1: which of our parts stand in the game's table of all parts, a line whenever that changes. Only reads.
+fn look_parts(host: &Host) -> Option<String> {
+    static LAST: Mutex<String> = Mutex::new(String::new());
+    static TURN: AtomicU32 = AtomicU32::new(0);
+    if std::env::var_os("PHOENIX_LOOK_PARTS").is_none() || TURN.fetch_add(1, Ordering::Relaxed) % 6 != 0 {
+        return None;
+    }
+    let base = host.title_base() as u64;
+    let (table, heap) = (word(&read(host, base + PART_TABLE as u64, 8)?, 0), word(&read(host, base + HEAP as u64, 8)?, 0));
+    let header = read(host, table, 0x28)?;
+    let n = (key(&header[0x14..]) as usize).min(MAX_PART_RECORDS);
+    let refs = read(host, word(&header, 0x18), 4 * n)?;
+    let (mut loaded, mut found) = (0, HashMap::new());
+    for (i, r) in refs.chunks_exact(4).map(key).enumerate().filter(|(_, r)| *r != 0) {
+        let Some(b) = read(host, heap + u64::from(r), 0x28) else { continue };
+        loaded += usize::from(b[0x19] == 1);
+        found.insert(key(&b[0x20..]), (i, r, b[0x18], b[0x19], word(&b, 0x10)));
+    }
+    let own: Vec<String> = wanted().ok()?.iter().map(|o| found.get(&o.part).map_or(format!("{:08x} missing", o.part), |f| format!("{:08x} {f:x?}", o.part))).collect();
+    // Where the records of our parts lie, seen from the families that list them, and whether one lies beside them that no list names.
+    let families = word(&read(host, base + FAMILIES as u64, 8)?, 0);
+    let header_f = read(host, families, 0x28)?;
+    let n_f = (key(&header_f[0x14..]) as usize).min(4096);
+    let names: HashSet<u32> = wanted().ok()?.iter().map(|o| o.part).collect();
+    let (mut near, mut said) = (Vec::new(), HashSet::new());
+    for r in read(host, word(&header_f, 0x18), 4 * n_f)?.chunks_exact(4).map(key).filter(|r| *r != 0) {
+        let Some(b) = read(host, heap + u64::from(r), FAMILY_SIZE) else { continue };
+        for (field, at, [n, _]) in lists_in(&b) {
+            let Some(l) = read(host, at as u64, 8 * n as usize) else { continue };
+            for rec in l.chunks_exact(8).map(|c| word(c, 0)).filter(|r| fits(*r, 0x40, 8)) {
+                let Some(p) = read(host, rec, 0x28) else { continue };
+                if names.contains(&key(&p[0x20..])) && said.insert(rec) {
+                    near.push((rec, format!("{:08x} in {:08x}+{field:#x} at heap+{:#x} loaded={} data={:#x} {:02x?}", key(&p[0x20..]), key(&b[0x20..]), rec.wrapping_sub(heap), p[0x19], word(&p, 0x10), &p[..0x20])));
+                }
+            }
+        }
+    }
+    let mut alone = Vec::new();
+    if let (Some(lo), Some(hi)) = (near.iter().map(|x| x.0).min(), near.iter().map(|x| x.0).max()) {
+        let from = lo.saturating_sub(0x10_0000) & !7;
+        let mut at = from;
+        while at < hi + 0x10_0000 && at - from < 0x100_0000 {
+            if let Some(b) = read(host, at, 0x1000) {
+                alone.extend((0..0x400).filter(|i| names.contains(&key(&b[4 * i..]))).map(|i| format!("{:08x}@heap+{:#x}", key(&b[4 * i..]), (at + 4 * i as u64).wrapping_sub(heap))));
+            }
+            at += 0x1000;
+        }
+    }
+    let near = format!("; {n_f} families; listed: {}; seen beside them: {}", near.iter().map(|x| x.1.as_str()).collect::<Vec<_>>().join(" | "), alone.join(" "));
+    let line = format!("look parts: {n} in the table, {loaded} loaded, {} names, header {header:02x?}; {}{near}", found.len(), own.join("; "));
+    let mut last = LAST.lock().ok()?;
+    (*last != line).then(|| { last.clone_from(&line); line })
+}
 /// PHOENIX_LOOK_FAMILY=NAME (hex): writes this family's record and the wanted one's into the log, once. Only reads.
 static LOOKS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 pub fn looks() -> Vec<String> {
@@ -345,49 +401,66 @@ fn name(host: &Host, record: u64) -> Option<u32> {
 fn fits(at: u64, len: usize, align: u64) -> bool {
     at >= 0x10000 && at % align == 0 && at.checked_add(len as u64).is_some_and(|end| end <= 1 << 47)
 }
-/// Find one table holding the whole stock list before looking up any new name.
 fn part_records(host: &Host, stock: &[u64], parts: &[u32]) -> Result<Vec<u64>, String> {
-    let base = host.title_base() as u64;
-    let data = |at, len, align| fits(at, len, align).then(|| read(host, at, len)).flatten();
-    let heap = base.checked_add(HEAP as u64).and_then(|at| data(at, 8, 8)).map(|b| word(&b, 0))
-        .filter(|at| fits(*at, 1, 4)).ok_or("no heap of records")?;
-    let stock = stock.iter().map(|r| u32::try_from(r.checked_sub(heap)?).ok().filter(|r| *r != 0))
-        .collect::<Option<Vec<_>>>().ok_or("a part's record outside the heap")?;
-    let first = *stock.first().ok_or("no stock parts")?;
-    let globals = base.checked_add(TABLES.start as u64).and_then(|at| data(at, TABLES.len(), 8)).ok_or("no tables of records")?;
-    let (mut checked, mut found) = (HashSet::new(), None);
-    for table in globals.chunks_exact(8).map(|b| word(b, 0)) {
-        if !fits(table, 0x20, 8) {
-            continue;
-        }
-        let Some(header) = read(host, table + 0x14, 12) else { continue };
-        let (n, at) = (key(&header) as usize, word(&header, 4));
-        if !(1..200_000).contains(&n) || !checked.insert((at, n)) {
-            continue;
-        }
-        let Some(refs) = data(at, 4 * n, 4) else { continue };
-        if !refs.chunks_exact(4).map(key).any(|r| r == first) {
-            continue;
-        }
-        let mut missing: HashSet<_> = stock.iter().copied().collect();
-        for r in refs.chunks_exact(4).map(key) {
-            missing.remove(&r);
-        }
-        if missing.is_empty() && found.replace(refs).is_some() {
-            return Err("more than one table holds the stock parts".into());
-        }
+    let memory = host.memory();
+    lookup_part_records(host.title_base() as u64, stock, parts, |at, bytes| memory.read(at as usize, bytes))
+}
+
+fn lookup_part_records(
+    base: u64, stock: &[u64], parts: &[u32], mut read: impl FnMut(u64, &mut [u8]) -> bool,
+) -> Result<Vec<u64>, String> {
+    if stock.is_empty() {
+        return Err("no stock parts".into());
     }
-    let refs = found.ok_or("no table holds the stock parts")?;
+    let mut data = |at, bytes: &mut [u8], align| fits(at, bytes.len(), align) && read(at, bytes);
+    let mut pointer = |offset| {
+        let mut bytes = [0; 8];
+        data(base.checked_add(offset)?, &mut bytes, 8).then(|| word(&bytes, 0))
+    };
+    let table = pointer(PART_TABLE as u64).ok_or("no table of parts")?;
+    let heap = pointer(HEAP as u64).filter(|at| fits(*at, 1, 4)).ok_or("no heap of records")?;
+    let mut header = [0; 0x20];
+    if !data(table, &mut header, 8) {
+        return Err("can't read table of parts header".into());
+    }
+    let n = key(&header[0x14..]) as usize;
+    if !(1..=MAX_PART_RECORDS).contains(&n) {
+        return Err(format!("invalid table of parts count: {n}"));
+    }
+    let mut refs = vec![0; 4 * n];
+    if !data(word(&header, 0x18), &mut refs, 4) {
+        return Err("can't read table of parts offsets".into());
+    }
+
+    let mut missing: HashSet<_> = stock.iter().copied().collect();
     let wanted: HashSet<_> = parts.iter().copied().collect();
     let mut names = HashMap::new();
     for r in refs.chunks_exact(4).map(key).filter(|r| *r != 0) {
         let at = heap.checked_add(u64::from(r)).ok_or("bad part record address")?;
-        let Some(n) = name(host, at) else { continue };   // one that can't be read isn't ours: ours would then be missing below
-        if wanted.contains(&n) && names.insert(n, at).is_some() {
-            return Err(format!("own part {n:08x} appears twice in the table of parts"));
+        if !fits(at, RECORD_NAME + 4, 4) {
+            continue;
+        }
+        missing.remove(&at);
+        let mut fields = [0; 12];
+        if data(at + 0x18, &mut fields, 4) {
+            let name = key(&fields[8..]);
+            if wanted.contains(&name) {
+                names.entry(name).and_modify(|entry| *entry = None).or_insert(Some((at, fields[1] == 1)));
+            }
         }
     }
-    parts.iter().map(|p| names.get(p).copied().ok_or_else(|| format!("own part {p:08x} isn't in the table of parts"))).collect()
+    if let Some(first) = stock.iter().find(|at| missing.contains(at)) {
+        let mut bytes = [0; 4];
+        let name = first.checked_add(RECORD_NAME as u64).filter(|at| data(*at, &mut bytes, 4))
+            .map_or_else(String::new, |_| format!(" ({:08x})", key(&bytes)));
+        return Err(format!("{} stock part pointers missing from the table of parts, first {first:#x}{name}", missing.len()));
+    }
+    parts.iter().map(|p| match names.get(p) {
+        None => Err(format!("own part {p:08x} isn't in the table of parts")),
+        Some(None) => Err(format!("own part {p:08x} appears twice in the table of parts")),
+        Some(Some((_, false))) => Err(format!("own part {p:08x} is not loaded")),
+        Some(Some((at, true))) => Ok(*at),
+    }).collect()
 }
 fn list_at(bytes: &[u8]) -> Option<(usize, [u32; 2])> {
     let bytes = bytes.get(..16)?;
@@ -412,6 +485,84 @@ fn new_counts(before: (usize, [u32; 2]), current: &[u8], stock: usize, total: us
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const TEST_HEAP: u64 = 0x20000;
+    const TEST_STOCK: u64 = TEST_HEAP + 0x40;
+    const TEST_PART: u64 = TEST_HEAP + 0x80;
+
+    fn find_parts(stock: &[u64], parts: &[u32], offsets: &[u32], count: u32, loaded: u8) -> Result<Vec<u64>, String> {
+        let base = 0x10000;
+        let (table, refs) = (0x30000u64, 0x40000u64);
+        let mut header = [0; 0x20];
+        put(&mut header, 0x14, &count.to_le_bytes());
+        put(&mut header, 0x18, &refs.to_le_bytes());
+        let record = |name: u32, loaded| {
+            let mut fields = [0; 12];
+            fields[1] = loaded;
+            put(&mut fields, 8, &name.to_le_bytes());
+            fields
+        };
+        let mut reads = HashMap::from([
+            (base + PART_TABLE as u64, table.to_le_bytes().to_vec()),
+            (base + HEAP as u64, TEST_HEAP.to_le_bytes().to_vec()),
+            (table, header.to_vec()),
+            (refs, offsets.iter().flat_map(|r| r.to_le_bytes()).collect()),
+            (TEST_STOCK + 0x18, record(7, 1).to_vec()),
+            (TEST_PART + 0x18, record(9, loaded).to_vec()),
+            (TEST_HEAP + 0xc0 + 0x18, record(9, 1).to_vec()),
+            (TEST_HEAP + 0x100 + RECORD_NAME as u64, 17u32.to_le_bytes().to_vec()),
+        ]);
+        lookup_part_records(base, stock, parts, |at, bytes| {
+            let Some(source) = reads.get(&at) else { return false };
+            assert_eq!(source.len(), bytes.len());
+            bytes.copy_from_slice(source);
+            if [table, refs].contains(&at) {
+                reads.remove(&at);
+            }
+            true
+        })
+    }
+
+    #[test]
+    fn finds_parts_in_an_unsorted_table() {
+        assert_eq!(find_parts(&[TEST_STOCK], &[9], &[0x80, 0x40], 2, 1), Ok(vec![TEST_PART]));
+    }
+
+    #[test]
+    fn reports_missing_stock_pointers() {
+        let stock = [TEST_STOCK, TEST_HEAP + 0x100, TEST_HEAP + 0x140];
+        let error = find_parts(&stock, &[9], &[0x80, 0x40], 2, 1).unwrap_err();
+        assert_eq!(error, "2 stock part pointers missing from the table of parts, first 0x20100 (00000011)");
+    }
+
+    #[test]
+    fn reports_a_missing_own_part() {
+        let error = find_parts(&[TEST_STOCK], &[9], &[0x40], 1, 1).unwrap_err();
+        assert_eq!(error, "own part 00000009 isn't in the table of parts");
+    }
+
+    #[test]
+    fn reports_a_duplicate_own_part() {
+        let error = find_parts(&[TEST_STOCK], &[9], &[0x80, 0x40, 0xc0], 3, 0).unwrap_err();
+        assert_eq!(error, "own part 00000009 appears twice in the table of parts");
+    }
+
+    #[test]
+    fn reports_an_unloaded_own_part() {
+        for loaded in [0, 2] {
+            let error = find_parts(&[TEST_STOCK], &[9], &[0x80, 0x40], 2, loaded).unwrap_err();
+            assert_eq!(error, "own part 00000009 is not loaded");
+        }
+    }
+
+    #[test]
+    fn rejects_an_absurd_header_before_reading_offsets() {
+        for count in [0, MAX_PART_RECORDS as u32 + 1, u32::MAX] {
+            let error = find_parts(&[TEST_STOCK], &[9], &[], count, 1).unwrap_err();
+            assert_eq!(error, format!("invalid table of parts count: {count}"));
+        }
+    }
+
     #[test]
     fn a_line_per_part() {
         let ok = "0a\t0b\t0c\tff00000000000001\t1500\t0d\n";

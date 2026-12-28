@@ -1119,6 +1119,13 @@ impl Rig {
             }
             if now >= self.looked + 500 {
                 self.looked = now;
+                // What the workshop has put into the livery slots just now (E087).
+                let worn = ["livery", "46268fee"].map(|s| {
+                    let slot = u32::from_str_radix(s, 16).unwrap_or_else(|_| joaat(s));
+                    unsafe { n.call::<1>(SLOT_ITEM, &[car[0], car[1], u64::from(slot)]) }.map_or(0, |v| v[0] as u32)
+                });
+                let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
+                self.spins.push(format!("worn ms={ms} launched={launched:.1} livery={:08x} second={:08x}", worn[0], worn[1]));
                 let camera = unsafe { n.call::<2>(CAM_COORD, &[]) }.map(unpack).map(|c| car_frame(from, way, c)).unwrap_or([0.; 3]);
                 self.spins.push(format!("shop {t} launched={launched:.1} ahead={ahead:.2} side={side:.2} up={up:.2} turn={:.2} v={v:.2} driving={driving} camera={:.1},{:.1},{:.1}",
                     heading - way, camera[0], camera[1], camera[2]));

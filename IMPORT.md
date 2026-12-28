@@ -167,7 +167,7 @@ price = 2400
 - **Not on any page?** Look at `slot`, `category` and `shops` (WOR-005) before anything else; `tools/lab/workshop.sh` logs what the shop lists for each slot.
 - **Liveries and wraps of the game** show on your car only if its painted corners have a place on the picture and a panel number other than 63. `newcar.sh` does both (`liverymap.py` and `livery-panels.patch`, WOR-006), `checkcar.py` tests both. Own workshop parts keep the paint and don't wear the livery.
 - Name and price are rows in the running game's lists, added by the test mod (`drive/parts.rs`). A save made with a part, loaded without the mod, keeps the car and loses the part (E078, `by9`).
-- **A stock car** can get a part too: `addparts.py FROM TO vitello PARTS.toml` (E080).
+- **A stock car:** `addparts.py FROM TO vitello PARTS.toml` builds the part, but it hasn't been seen in the game yet. The loader accepts part files only if their name begins with a car of the set; the rule for stock cars lies untested in `vfs-port/patches/own-part-files.patch` (E080).
 
 ### 8. Garage
 

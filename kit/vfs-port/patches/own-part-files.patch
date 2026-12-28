@@ -1,0 +1,28 @@
+--- a/vfs-port/stage3/lib.rs
++++ b/vfs-port/stage3/lib.rs
+@@ -210,6 +210,15 @@
+         accounted += out.iter().filter(|f| f.type_id == 3 && f.name.starts_with(&part)
+             && !["_hi.zft", "_mid.zft"].iter().any(|s| f.name == format!("{stem}{s}"))).count();
+     }
++    // Parts for a stock car (`own_CAR_PART.zft`, E080): each with its three files.
++    let own = |f: &&Fragment| f.type_id == 3 && f.name.starts_with("own_");
++    for f in out.iter().filter(own) {
++        let stem = f.name.trim_end_matches(".zft").trim_end_matches("_hi").trim_end_matches("_mid");
++        if !["", "_hi", "_mid"].iter().all(|t| has(&format!("{stem}{t}.zft"))) {
++            return Err(format!("incomplete part {stem}"));
++        }
++    }
++    accounted += out.iter().filter(own).count();
+     if accounted != out.len() {
+         return Err("files outside a complete set".into());
+     }
+@@ -1179,6 +1188,9 @@
+         assert!(parse_resources(&format!("{TSV}other.zft\t0000000000000001\n")).is_err());
+         let part = parse_resources(&format!("{TSV}phoenix77gt_spoiler_a.zft\t0000000000000001\n")).unwrap();
+         assert_eq!((part.len(), part[5].type_id), (6, 3));
++        let own = |tiers: &[&str]| parse_resources(&tiers.iter().fold(TSV.to_string(), |s, t| s+&format!("own_vitello_wing{t}.zft\t0000000000000001\n")));
++        assert_eq!(own(&["", "_hi", "_mid"]).unwrap().len(), 8);
++        assert!(own(&["", "_hi"]).is_err());
+         let far = parse_resources(&format!("{TSV}phoenix77gt_batchlod.zdr\t0000000000000001\n")).unwrap();
+         assert_eq!((far.len(), far[5].type_id), (6, FAR_TYPE));
+         let known = parse_resources(&format!("{TSV}phoenix77gt_batchlod.zdr\t0000000000000001\nphoenix77gt_batchlod.ztyp\t0000000000000001\n")).unwrap();

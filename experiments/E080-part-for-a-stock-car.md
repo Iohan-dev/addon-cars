@@ -1,5 +1,7 @@
 # E080: a new part for a stock car
 
+> **Read this first (28 December):** in all thirteen runs `stv1` to `stv13` our add-on set was **not active**. The loader takes part files only when their name begins with a car of the set, and refused the whole set because of `own_vitello_bigwing`. So none of the five tries has tested the part, and every "cause" below that rests on a run is void. See the end.
+
 27 December 2026, build 1.0.2.1. Allowed by the user on 26 December: own parts may be added to a stock car's list of parts in memory; nothing else about that car changes.
 
 - **Part:** `own_vitello_bigwing`, the test wing of E077 with stock spoiler 01 as its base, "Big Wing", 2,750. Car: the stock Vitello.
@@ -51,5 +53,30 @@ The mod looks the family up in the game's table of all families (+0xa922f20; the
 ## Result of the fourth try: refused again, nothing changed
 
 - `stv10`, `stv11`: the list of the 138 parts is now found, but the search for our part's record stops with "no table holds the stock parts". The Vitello stays as it is, the part doesn't go on. No exception, saves unchanged.
-- **Cause, from the files, without another run:** the check asks for one table that holds all 138 stock records. One of the 138, `166eefbb`, isn't in the vehicle table at all: it comes from the game's shared parts and so lies in another table. A search that asks for all 137 of the vehicle table would fit.
+- **Cause as written on 27 December (wrong, see the fifth try):** the check asks for one table that holds all 138 stock records. One of the 138, `166eefbb`, isn't in the vehicle table at all: it comes from the game's shared parts and so lies in another table. A search that asks for all 137 of the vehicle table would fit.
 - **Ended here,** as written before the runs. A fifth try waits for the user's word.
+
+## Fifth try, allowed by the user on 28 December
+
+- **Correction of the cause above.** It was a guess from the files. The mod looked in the wrong place: the workshop's own function (+0x32ecb40) reads the table of all parts at **+0xab83eb8** (pointer; number at +0x14, places at +0x18, counted from the heap at +0xab83ec0; a part's mark "loaded" at +0x19, its name at +0x20). The search of the fourth try covered only +0xa922e00 to +0xa923100. CarsVIMod names the same address.
+- **Change:** `part_records` in `parts.rs` reads that table directly, asks that all 138 stock records stand in it, and takes our part only once and only if it is marked as loaded. Six new tests; written by the Codex worker, checked and merged here.
+- **Part:** same name, slot and price; a new shape (`vfs-port/tools/shapes/vitello_wing.py`), because the box wing stood 19 cm outside the car's damage cage and `addparts.py` refuses that since E082. Set `startup-st5`, from `startup-garage`.
+
+**Limits, written before the runs**
+
+| Two runs each | Passed | Failed |
+|---|---|---|
+| on the car, `stv12`, `stv13` | the wing goes on; all stock spoilers still offered; the list has 139 parts instead of 138; no other field changed | the mod refuses, or anything else differs |
+| in the workshop, `stw1`, `stw2` | listed with name and price, exactly $2,750 paid, on the car afterwards, comes off again | not listed, wrong price, exception |
+
+If the mod refuses again: only read what stands there, write it down, stop.
+
+## Result of the fifth try: refused, but for a reason that voids all runs
+
+- `stv12`, `stv13`: the new lookup works. The table at +0xab83eb8 holds 52,783 parts, all marked as loaded, and all 138 stock parts of the Vitello are in it. Our part isn't, so the mod refused and changed nothing.
+- **Only reading, as agreed:** not one of our thirteen parts is in the table, not even those of the i8, which are known to work. So the fault lies before the lookup.
+- **Cause, from the log of the loader:** `NOT ACTIVE: files outside a complete set`. `parse_resources` in `vfs-port/stage3/lib.rs` accepts a part's file only if its name begins with a car of the set (`dybmwi8_...`). The files of a part for a stock car begin with `own_vitello_`, so the loader refused the whole set, with all cars and parts in it. A look at the logs of all 895 kept runs: it is so in `stv1` to `stv13` and in one measuring run of E087 (`pw1`), and in no other.
+- **What this voids:** the first way (table in the archive's place) counts as **not tested**, not as failed; so do the second way and its causes. What still stands was read from the files or from the running game's own records: the car's own metadata file, the layout of a list {number, room, place}, the table of all parts.
+- **Why nobody saw it:** the test spawned only the stock Vitello or went on without the i8, and the loader's line stands in another log. Now a run stops before the game starts if the loader would refuse the set (`the_set_of_this_run_is_accepted`), and the end of every run says so if the set wasn't active.
+- **Ended here,** as written before the runs: no sixth try without the user. It would need one rule in the loader (part files called `own_<stock car>_...` are allowed); the change lies ready and untested in the game in `vfs-port/patches/own-part-files.patch`.
+
