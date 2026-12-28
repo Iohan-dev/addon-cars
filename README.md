@@ -1,4 +1,4 @@
-# Add-on cars for GTA VI: how they work and how to make one
+# Add-on cars for VI: how they work and how to make one
 
 Research notes, tools and test mods for vehicles in GTA VI story mode, game build 1.0.2.1, on Linux with PengVIn. An add-on car here is a **new** vehicle under its own name, beside the stock cars: it spawns, drives, crashes, breaks its windows, opens its doors, lights its lamps, takes a respray and shows its name. No stock car is replaced and no game archive is changed.
 
