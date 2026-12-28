@@ -1,6 +1,6 @@
 """publish.py: builds the folder for GitHub, gta6-addon-cars/, anew from the originals. It never pushes.
   publish.py            fill the folder (its .git and settings.toml stay), then check links and private data
-  publish.py --commit   the same, then commit; the first time it makes the repository
+  publish.py --commit ["what changed"]   the same, then commit; the first time it makes the repository
 Sources: vehicle-research (root), kit.sh's copy (kit/), phoenix77gt (cars/phoenix-gt), publish/ (readme, history, credits, Furai page), the project's documents (docs/).
 Links to files of this computer become plain text, links between the documents follow their new places."""
 import re, shutil, subprocess, sys
@@ -117,9 +117,10 @@ def main():
     if bad or code:
         raise SystemExit("not ready")
     if "--commit" in sys.argv:
+        said = next(iter(sys.argv[sys.argv.index("--commit")+1:]), "Refresh from the working copy")
         first = subprocess.run(["git", "-C", str(OUT), "rev-parse", "-q", "--verify", "HEAD"], capture_output=True).returncode
         if git("status", "--porcelain", capture_output=True).stdout:
-            git("commit", "-q", "-m", ("How GTA VI vehicles work, and how to make an add-on car" if first else "Refresh from the working copy")+"\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
+            git("commit", "-q", "-m", ("How GTA VI vehicles work, and how to make an add-on car" if first else said)+"\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
     (OUT/"settings.toml").unlink()                                   # holds private paths; git ignores it, an upload by hand would not
     print(len(tracked(OUT)), "files,", subprocess.run(["du", "-sh", "--exclude=.git", str(OUT)], capture_output=True, text=True).stdout.split()[0])
 
